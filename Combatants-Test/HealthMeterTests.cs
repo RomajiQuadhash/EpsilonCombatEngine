@@ -160,7 +160,7 @@ public class HealthMeterTests
     }
     #endregion
     #region Defense changing while damage is running
-    [Fact(DisplayName = "A Defense buff partway through a tick keeps the tick's place, lands it with the new amount, and touches no damage")]
+    [Fact(DisplayName = "A Defense buff partway through a tick keeps the tick's place, lands it with what built up before and after, and touches no damage")]
     public void DefenseBuffMidTickKeepsTheTick()
     {
         Timeline<int> timeline = new();
@@ -185,7 +185,7 @@ public class HealthMeterTests
 
         Assert.Equal(1000, health.CurrentValue);
         Assert.Equal(3, health.TimeSinceLastIncrement);
-        Assert.Equal(-10, health.Derivative);
+        Assert.Equal(-16, health.Derivative); //12 for the 3 at the old Defense and 4 for the 2 at the new one
         Assert.Equal(new ModInstance<int, int>(200, 5), health.DamageModifiers[key]);
 
         while (!ReferenceEquals(reached.MostRecentEvent, end))
@@ -193,7 +193,7 @@ public class HealthMeterTests
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
-        Assert.Equal(990, health.CurrentValue);
+        Assert.Equal(984, health.CurrentValue);
         Assert.Equal(0, health.BlendPerTick);
         Assert.Equal(0, health.MidAdvanceRateChanges);
     }
@@ -441,7 +441,7 @@ public class HealthMeterTests
         Assert.Equal(990, health.CurrentValue);
         Assert.Equal(0, health.MidAdvanceRateChanges);
     }
-    [Fact(DisplayName = "A Defense change while paused changes nothing until the health meter is resumed, and then the tick in progress lands with the new amount")]
+    [Fact(DisplayName = "A Defense change while paused changes nothing until the health meter is resumed, and then the tick in progress lands with what built up before and after")]
     public void DefenseChangeWhilePausedAppliesOnResume()
     {
         Timeline<int> timeline = new();
@@ -474,7 +474,7 @@ public class HealthMeterTests
             timeline.SetOpen();
         }
         health.EndIntangible();
-        Assert.Equal(-10, health.Derivative);
+        Assert.Equal(-16, health.Derivative); //12 for the 3 before the pause and 4 for the 2 left at the new Defense
         Assert.Equal(3, health.TimeSinceLastIncrement);
 
         while (!ReferenceEquals(reached.MostRecentEvent, atTick))
@@ -482,7 +482,7 @@ public class HealthMeterTests
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
-        Assert.Equal(990, health.CurrentValue);
+        Assert.Equal(984, health.CurrentValue);
         Assert.Equal(0, health.BlendPerTick);
         Assert.Equal(0, health.MidAdvanceRateChanges);
     }
@@ -805,7 +805,7 @@ public class HealthMeterTests
 
         //Twice the Defense on the clone only
         defenseClone.AddInstantChange(new Rational<long>(1));
-        Assert.Equal(-5, healthClone.Derivative);
+        Assert.Equal(-11, healthClone.Derivative); //9 for the 3 so far and 2 for the 2 left in the tick at the new Defense
         Assert.Equal(-15, health.Derivative);
 
         while (reachedEnd.MostRecentEvent is null)
@@ -819,7 +819,7 @@ public class HealthMeterTests
             timelineClone.SetOpen();
         }
         Assert.Equal(970, health.CurrentValue);
-        Assert.Equal(990, healthClone.CurrentValue);
+        Assert.Equal(984, healthClone.CurrentValue);
         Assert.Equal(0, health.MidAdvanceRateChanges);
         Assert.Equal(0, healthClone.MidAdvanceRateChanges);
     }

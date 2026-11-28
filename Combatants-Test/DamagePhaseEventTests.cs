@@ -195,8 +195,9 @@ public class DamagePhaseEventTests
         }
         Assert.True(continuation.IsFinished);
         Assert.Empty(health.DamageModifiers);
-        //Ticks at 6 and 11 from the first part (the tick in progress at 8 still landed), and at 17, 22 and 27 from the second (the same at 25)
-        Assert.Equal(950, health.CurrentValue);
+        //From the first part, a tick of 10 at 6 and the 4 that the tick in progress had built up by 8, landing at 11.
+        //From the second, ticks of 10 at 17 and 22 and the 6 built up by 25, landing at 27. That is the full 40 for the 20 it ran.
+        Assert.Equal(960, health.CurrentValue);
         Assert.Equal(0, health.MidAdvanceRateChanges);
     }
     [Fact(DisplayName = "A damage phase ended early before it started never deals any damage, and says how long it still had to wait and to run")]
