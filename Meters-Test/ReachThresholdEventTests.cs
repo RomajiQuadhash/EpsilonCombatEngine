@@ -1,5 +1,6 @@
 using CoreMetrics;
 using Meters;
+using Rationalz;
 using Timeline;
 using Timeline.OkazoOptionalProperties;
 namespace Meters_Test;
@@ -312,6 +313,40 @@ public class ReachThresholdEventTests
         meter.OnAdvance(timeline, 5); //To 100, which got to 80 two time units ago
 
         Assert.Equal(new TimeOrNever<int>(-2), threshold.TimeRemaining);
+    }
+    [Theory(DisplayName = "On a floating point timeline a ReachThresholdEvent occurs when its time comes, even if rounding leaves the meter a hair off the threshold")]
+    [InlineData(49.0, 1.0)] //1/49 of a time unit at 49 per time unit comes to 0.9999999999999999
+    [InlineData(4.9, 5.0)]  //5/4.9 of a time unit at 4.9 per time unit comes to 5.000000000000001
+    public void OccursWhenRoundingLeavesTheMeterAHairOff(double rate, double thresholdPoint)
+    {
+        Timeline<double> timeline = new();
+        LinearContinuousMeter<double, double> meter = new(timeline, 0, 0, 100);
+        meter.SetDerivative(rate);
+        ReachThresholdEvent<double, double> threshold = new(meter, thresholdPoint, PriorityRank.MeterLimit, timeline);
+        timeline.AddEvent(threshold);
+        MostRecentEventHolder<double> occurred = new();
+        threshold.Occurring += occurred.OnTrigger;
+
+        foreach (StepReport<double> _ in timeline.TakeSteps()) { }
+
+        Assert.Same(threshold, occurred.MostRecentEvent);
+        Assert.NotEqual(thresholdPoint, meter.CurrentValue); //If this fails the numbers above no longer round the way this test needs
+    }
+    [Fact(DisplayName = "A ReachThresholdEvent occurs when its time comes, even if that time is too short to move its meter at all")]
+    public void OccursWhenTheTimeIsTooShortToMoveTheMeter()
+    {
+        Timeline<double> timeline = new();
+        //A billionth below 0. A billionth of a time unit is read as the fraction 0, since no fraction with a small enough denominator is closer to it.
+        LinearContinuousMeter<double, Rational<long>> meter = new(timeline, new Rational<long>(-1, 1_000_000_000), new Rational<long>(-1), new Rational<long>(1));
+        meter.SetDerivative(Rational<long>.One);
+        ReachThresholdEvent<double, Rational<long>> threshold = new(meter, Rational<long>.Zero, PriorityRank.MeterLimit, timeline) { Direction = ThresholdDirection.Up };
+        timeline.AddEvent(threshold);
+        MostRecentEventHolder<double> occurred = new();
+        threshold.Occurring += occurred.OnTrigger;
+
+        foreach (StepReport<double> _ in timeline.TakeSteps()) { }
+
+        Assert.Same(threshold, occurred.MostRecentEvent);
     }
     #endregion
     #region Staying on the timeline
