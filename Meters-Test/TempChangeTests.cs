@@ -221,6 +221,57 @@ public class TempChangeTests
         Assert.Equal(15, meter.CurrentValue);
         Assert.False(change.IsFinished);
     }
+    [Fact(DisplayName = "Ending an applied TempInstantChange early takes its change off at once, and nothing more comes off when it finishes")]
+    public void InstantChangeEndedEarlyAfterApplying()
+    {
+        Timeline<int> timeline = new();
+        InstantChangeMeter<int, int> meter = new(timeline, 10, 0, 100);
+        TempInstantChange<int, int> change = new(meter, 5, 3, 40, PriorityRank.MeterChangePhaseStart, PriorityRank.MeterChangePhaseEnd, timeline);
+        timeline.AddEvent(change);
+        foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+        timeline.SetOpen();
+        Assert.Equal(15, meter.CurrentValue);
+
+        change.EndEarly();
+
+        Assert.True(change.HasEndedEarly);
+        Assert.Equal(10, meter.CurrentValue);
+        Assert.False(change.IsFinished);
+        Assert.Equal(new TimeOrNever<int>(0), change.TimeRemaining);
+
+        //It occurs with no time passing, and is finished
+        int advanced = 0;
+        foreach (StepReport<int> report in timeline.TakeSteps())
+        {
+            advanced += report.AdvanceAmount;
+        }
+        Assert.True(change.IsFinished);
+        Assert.Equal(0, advanced);
+        Assert.Equal(10, meter.CurrentValue);
+    }
+    [Fact(DisplayName = "A TempInstantChange ended early before it applied never changes the meter")]
+    public void InstantChangeEndedEarlyBeforeApplying()
+    {
+        Timeline<int> timeline = new();
+        InstantChangeMeter<int, int> meter = new(timeline, 10, 0, 100);
+        TempInstantChange<int, int> change = new(meter, 5, 3, 40, PriorityRank.MeterChangePhaseStart, PriorityRank.MeterChangePhaseEnd, timeline);
+        timeline.AddEvent(change);
+        Card<int, string> longAfter = new(60, timeline, PriorityRank.None);
+        timeline.AddEvent(longAfter);
+        MostRecentEventHolder<int> reached = new();
+        longAfter.Occurring += reached.OnTrigger;
+
+        change.EndEarly();
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        Assert.True(change.IsFinished);
+        Assert.Equal(0, change.AppliedChange);
+        Assert.Equal(10, meter.CurrentValue);
+    }
     #endregion
     #region TempDerivativeChange
     [Fact(DisplayName = "TempContinuousChange adds to the meter's derivative only between applying and being removed")]
