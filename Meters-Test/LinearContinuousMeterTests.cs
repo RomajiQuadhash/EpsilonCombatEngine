@@ -164,6 +164,19 @@ public class LinearContinuousMeterTests
 
         Assert.Equal(Rational<long>.One, meter.CurrentValue);
     }
+    [Fact(DisplayName = "A meter of fractions on a floating point timeline stays right for a time that isn't a simple fraction")]
+    public void FractionsAndAnAwkwardTime()
+    {
+        Timeline<double> timeline = new();
+        //A rounding remainder, and the time worked out for it to get back to 0 at 7/34 per time unit
+        LinearContinuousMeter<double, Rational<long>> meter = new(timeline, new Rational<long>(-116089993, 79900000), new Rational<long>(-1_000_000_000), new Rational<long>(1_000_000_000));
+        meter.SetDerivative(new Rational<long>(7, 34));
+
+        meter.OnAdvance(timeline, 7.057142431610942);
+
+        //Back at 0, give or take rounding. Not thrown to a limit by a denominator too big to compare against it.
+        Assert.True(Rational<long>.Abs(meter.CurrentValue) < new Rational<long>(1, 1_000_000), $"The meter ended at {meter.CurrentValue}");
+    }
     #endregion
     #region AddLerp and CancelLerp
     [Fact(DisplayName = "AddLerp adds the derivative that makes the total change over the time given, and says the whole change fits")]

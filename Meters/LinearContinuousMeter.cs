@@ -37,8 +37,8 @@ namespace Meters
             if (!M.IsZero(Derivative)) //No point if the derivative is zero
             {
                 M oldValue = CurrentValue;
-                M nextValue = CurrentValue + 
-                    (RationalConversion.ConvertChecked<T, M>(timeElapsed)*Derivative); //This is why M needs to be high precision, at least as much as T.
+                //This is why M needs to be high precision, at least as much as T.
+                M nextValue = RationalConversion.AddOverTime(CurrentValue, timeElapsed, Derivative);
 
                 //Make sure we don't spill out of the range
                 _currentValue = M.Clamp(nextValue,MinValue,MaxValue);

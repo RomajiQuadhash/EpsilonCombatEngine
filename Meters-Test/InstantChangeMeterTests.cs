@@ -1,5 +1,6 @@
 using CoreMetrics;
 using Meters;
+using Rationalz;
 using Timeline;
 namespace Meters_Test;
 
@@ -132,6 +133,18 @@ public class InstantChangeMeterTests
 
         Assert.Equal(0, timesAnnounced);
         Assert.Equal(0, meter.InstantChange);
+    }
+    [Fact(DisplayName = "An instant change on a meter of fractions with awkward denominators still lands inside the limits")]
+    public void FractionsWithAwkwardDenominators()
+    {
+        Timeline<int> timeline = new();
+        InstantChangeMeter<int, Rational<long>> meter = new(timeline, new Rational<long>(1, 9_999_991), new Rational<long>(-1_000_000_000), new Rational<long>(1_000_000_000));
+
+        bool fit = meter.AddInstantChange(new Rational<long>(1, 9_999_973));
+
+        //About 2 ten-millionths. Added as plain fractions the denominator is too big to compare with the limits, and the meter jumped to one of them.
+        Assert.True(fit);
+        Assert.True(Rational<long>.Abs(meter.CurrentValue) < new Rational<long>(1, 1_000_000), $"The meter ended at {meter.CurrentValue}");
     }
     #endregion
     #region Advancing

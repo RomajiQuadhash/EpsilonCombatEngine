@@ -131,6 +131,42 @@ namespace Meters
             return TTo.CreateTruncating(value);
         }
         /// <summary>
+        /// Works out where a value moving at a steady rate is after some time: value + time × rate.
+        /// When the value is a Rational it is worked out in a wider type and brought back with LimitDenominator,
+        /// since a time that isn't a simple fraction (most times on a double timeline) would otherwise leave a denominator so large that the next multiplication or comparison overflows the long and gives nonsense.
+        /// The result is exact whenever its denominator is small enough. Other types are worked out directly.
+        /// </summary>
+        /// <typeparam name="TTime">The type the time is in</typeparam>
+        /// <typeparam name="TValue">The type the value and its rate are in</typeparam>
+        /// <param name="value">Where it starts</param>
+        /// <param name="time">How much time passes. Negative when rewinding</param>
+        /// <param name="rate">How much the value changes in one unit of time</param>
+        /// <exception cref="OverflowException">If the result is too large for a long numerator</exception>
+        public static TValue AddOverTime<TTime, TValue>(TValue value, TTime time, TValue rate) where TTime : INumber<TTime> where TValue : INumber<TValue>
+        {
+            if (value is Rational<long> rationalValue && rate is Rational<long> rationalRate)
+            {
+                Rational<Int128> moved = Widen(rationalValue) + Widen(ToRational(time)) * Widen(rationalRate);
+                return (TValue)(object)LimitDenominator(moved);
+            }
+            return value + ConvertChecked<TTime, TValue>(time) * rate;
+        }
+        /// <summary>
+        /// Adds two values. When they are Rationals the sum is worked out in a wider type and brought back with LimitDenominator.
+        /// Adding two fractions multiplies their denominators, and a Rational with a big denominator overflows as soon as it is compared
+        /// with a big number (a meter's minimum or maximum, say), which gives nonsense without any error.
+        /// The result is exact whenever its denominator is small enough. Other types are added directly.
+        /// </summary>
+        /// <exception cref="OverflowException">If the result is too large for a long numerator</exception>
+        public static TValue Sum<TValue>(TValue left, TValue right) where TValue : INumber<TValue>
+        {
+            if (left is Rational<long> rationalLeft && right is Rational<long> rationalRight)
+            {
+                return (TValue)(object)LimitDenominator(Widen(rationalLeft) + Widen(rationalRight));
+            }
+            return left + right;
+        }
+        /// <summary>
         /// Rounds a fraction to the closest one whose denominator is small enough. Does nothing if it already is.
         /// </summary>
         public static Rational<long> LimitDenominator(Rational<long> value, long maxDenominator = DefaultMaxDenominator)
