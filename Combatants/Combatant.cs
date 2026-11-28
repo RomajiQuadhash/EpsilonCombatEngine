@@ -256,6 +256,32 @@ namespace Combatants
             }
         }
         /// <summary>
+        /// Ends one status effect event for this combatant now, whatever time it had left. If it is the event that applied a status this combatant has,
+        /// the status comes off at once. If it hasn't applied yet, it never does. Either way the event is cancelled, so it does nothing later.
+        /// Does nothing if the event has already finished or been cancelled.
+        /// </summary>
+        /// <param name="statusEvent">The event to end. Must be for this combatant</param>
+        /// <exception cref="ArgumentException">If the event is for another combatant. Nothing is changed in that case</exception>
+        public void EndStatus(IStatusEvent<T> statusEvent)
+        {
+            if (!ReferenceEquals(statusEvent.Target, this))
+            {
+                throw new ArgumentException($"{statusEvent} is for another combatant, so {this} can't end it", nameof(statusEvent));
+            }
+            if (statusEvent.IsFinished || statusEvent.IsCancelled)
+            {
+                return;
+            }
+            statusEvent.Cancel();
+            StatusEffects status = statusEvent.Status;
+            if (_statusEvents.TryGetValue(status, out IStatusEvent<T>? applied) && ReferenceEquals(applied, statusEvent))
+            {
+                _statusOwners.Remove(status);
+                _statusEvents.Remove(status);
+                OnStatusEnded(status);
+            }
+        }
+        /// <summary>
         /// Takes every status effect off this combatant at once, and cancels the events that applied them so that none of them does anything later.
         /// </summary>
         private void ClearStatuses()
@@ -547,16 +573,106 @@ namespace Combatants
             }
         }
         #endregion
+        #region What ends when this combatant goes down
+        //Only the events that should end are kept here. Being in one of these lists is the whole of the choice: anything not handed to EndWhenDown runs its full time.
+        private readonly List<IStatusEvent<T>> _statusesEndingWhenDown = [];
+        private readonly List<TempInstantChange<T, Rational<long>>> _statChangesEndingWhenDown = [];
+        /// <summary>
+        /// The status effect events that will be ended if this combatant is knocked out or killed. Ones that are already over aren't listed.
+        /// </summary>
+        public IReadOnlyList<IStatusEvent<T>> StatusesEndingWhenDown
+        {
+            get
+            {
+                ForgetWhatIsOver();
+                return _statusesEndingWhenDown.ToList();
+            }
+        }
+        /// <summary>
+        /// The stat changes that will be ended if this combatant is knocked out or killed. Ones that are already over aren't listed.
+        /// </summary>
+        public IReadOnlyList<TempInstantChange<T, Rational<long>>> StatChangesEndingWhenDown
+        {
+            get
+            {
+                ForgetWhatIsOver();
+                return _statChangesEndingWhenDown.ToList();
+            }
+        }
+        /// <summary>
+        /// Says that a status effect event depends on this combatant staying up: if this combatant is knocked out or killed, the event is ended then,
+        /// taking the status off whoever has it (or keeping it from ever applying). Use it for a status this combatant is keeping up on anyone, itself included.
+        /// A status effect event that isn't handed to this runs its full time whatever happens to this combatant.
+        /// </summary>
+        /// <param name="statusEvent">The event to end. It can be for any combatant</param>
+        public void EndWhenDown(IStatusEvent<T> statusEvent)
+        {
+            ForgetWhatIsOver();
+            if (!_statusesEndingWhenDown.Contains(statusEvent))
+            {
+                _statusesEndingWhenDown.Add(statusEvent);
+            }
+        }
+        /// <summary>
+        /// Says that a stat change depends on this combatant staying up: if this combatant is knocked out or killed, the change is ended then,
+        /// taking back what it added (or keeping it from ever applying). A stat change that isn't handed to this runs its full time whatever happens to this combatant.
+        /// </summary>
+        /// <param name="statChange">The change to end, as StatChange.Create makes them. It can be to any combatant's stat</param>
+        public void EndWhenDown(TempInstantChange<T, Rational<long>> statChange)
+        {
+            ForgetWhatIsOver();
+            if (!_statChangesEndingWhenDown.Contains(statChange))
+            {
+                _statChangesEndingWhenDown.Add(statChange);
+            }
+        }
+        /// <summary>
+        /// Drops the events that have finished or been ended some other way, so neither list keeps growing over a long combat.
+        /// Called whenever another event is handed over and whenever either list is read.
+        /// </summary>
+        private void ForgetWhatIsOver()
+        {
+            _statusesEndingWhenDown.RemoveAll(statusEvent => statusEvent.IsFinished || statusEvent.IsCancelled);
+            _statChangesEndingWhenDown.RemoveAll(statChange => statChange.IsFinished || statChange.HasEndedEarly);
+        }
+        /// <summary>
+        /// Ends everything that was handed to EndWhenDown and forgets it.
+        /// </summary>
+        private void EndWhatEndsWhenDown()
+        {
+            foreach (IStatusEvent<T> statusEvent in _statusesEndingWhenDown.ToList())
+            {
+                if (statusEvent.Target is Combatant<T> target)
+                {
+                    target.EndStatus(statusEvent);
+                }
+                else
+                {
+                    //A combatant with no status effects of its own. Cancelling is all there is to do
+                    statusEvent.Cancel();
+                }
+            }
+            _statusesEndingWhenDown.Clear();
+            foreach (TempInstantChange<T, Rational<long>> statChange in _statChangesEndingWhenDown)
+            {
+                statChange.EndEarly();
+            }
+            _statChangesEndingWhenDown.Clear();
+        }
+        #endregion
         #region Going down and coming back
         /// <summary>
-        /// A knocked out combatant deals no damage, so everything it was dealing ends. Its status effects stay, and are cleared if it is revived.
+        /// A knocked out combatant deals no damage, so everything it was dealing ends, and so does whatever was handed to EndWhenDown.
+        /// The status effects on it stay (other than any of its own it was told to end), and are cleared if it is revived.
         /// </summary>
         protected override void OnKnockedOut()
         {
             EndDealing();
+            EndWhatEndsWhenDown();
         }
         /// <summary>
-        /// Kills the combatant, whether it was up or knocked out. Everything it was dealing ends, and its status effects and bleeds are cleared, since nothing can happen to the dead.
+        /// Kills the combatant, whether it was up or knocked out. Everything it was dealing ends, so does whatever was handed to EndWhenDown,
+        /// and its status effects and bleeds are cleared, since nothing can happen to the dead.
         /// </summary>
         /// <returns>True if it is now dead. False if it can't be killed, in which case nothing changes</returns>
         public override bool Kill()
@@ -569,6 +685,7 @@ namespace Combatants
             if (!wasDead)
             {
                 EndDealing();
+                EndWhatEndsWhenDown(); //Nothing left to end if it was knocked out first
                 ClearStatuses();
                 ClearBleeds();
             }
@@ -640,6 +757,14 @@ namespace Combatants
                 combatantClone._bleeds.Add((BleedEvent<T>)context.GetOrClone<DamagePhaseEvent<T>>(bleed));
             }
             combatantClone._deathWatch = _deathWatch is null ? null : context.GetOrClone(_deathWatch);
+            foreach (IStatusEvent<T> statusEvent in StatusesEndingWhenDown)
+            {
+                combatantClone._statusesEndingWhenDown.Add((IStatusEvent<T>)context.GetOrClone(statusEvent.AsOkazo));
+            }
+            foreach (TempInstantChange<T, Rational<long>> statChange in StatChangesEndingWhenDown)
+            {
+                combatantClone._statChangesEndingWhenDown.Add((TempInstantChange<T, Rational<long>>)context.GetOrClone<TimedTempChange<T, Rational<long>>>(statChange));
+            }
         }
         #endregion
         public override string ToString()
