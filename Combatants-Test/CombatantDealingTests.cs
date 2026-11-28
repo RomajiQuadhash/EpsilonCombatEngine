@@ -88,8 +88,8 @@ public class CombatantDealingTests
         Assert.True(damagePhase.IsFinished);
         Assert.Empty(attacker.Dealing);
         Assert.Empty(targetHealth.DamageModifiers);
-        //The tick at 6, and the one that was in progress at 8 and landed at 11. Nothing after that
-        Assert.Equal(980, targetHealth.CurrentValue);
+        //The tick of 10 at 6, and the 4 that the tick in progress had built up by 8, which landed at 11. Nothing after that
+        Assert.Equal(986, targetHealth.CurrentValue);
     }
     [Fact(DisplayName = "Killing a combatant ends the damage it was dealing")]
     public void KillEndsWhatItWasDealing()
@@ -181,6 +181,38 @@ public class CombatantDealingTests
         //One tick, at 21, where the whole attack would have been four
         Assert.Equal(990, targetHealth.CurrentValue);
     }
+    [Fact(DisplayName = "Nullified that starts and ends partway through ticks takes away the damage for exactly the time it lasted")]
+    public void NullifiedPartwayThroughTicks()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
+        //Runs from 1 to 21 at 10 a tick, which is 2 for each unit of time and 40 left alone
+        DamagePhaseEvent<int> damagePhase = attacker.CreateDamagePhase(targetHealth, new ModInstance<int, int>(100, 5), 1, 20, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd);
+        timeline.AddEvent(damagePhase);
+        //Nullified from 8 to 13: 2 into the tick that would land at 11, until 2 into the one that would land at 16
+        timeline.AddEvent(new StatusCard<int>(attacker, StatusEffects.Nullified, null, 8, 5, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline));
+        Card<int, string> longAfter = new(40, timeline, PriorityRank.None);
+        timeline.AddEvent(longAfter);
+        MostRecentEventHolder<int> reached = new();
+        longAfter.Occurring += reached.OnTrigger;
+
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        Assert.True(damagePhase.IsFinished);
+        Assert.False(damagePhase.HasEndedEarly);
+        Assert.Empty(targetHealth.DamageModifiers);
+        //It dealt for 7 before and 8 after, so 30 of its 40. The 10 for the 5 it was Nullified is gone.
+        Assert.Equal(970, targetHealth.CurrentValue);
+    }
     [Fact(DisplayName = "An attack that runs out while its dealer is Nullified deals nothing at all, and an attack made while Nullified starts out dealing nothing")]
     public void NullifiedCanOutlastAnAttack()
     {
@@ -222,9 +254,9 @@ public class CombatantDealingTests
         Assert.True(damagePhase.IsFinished);
         Assert.False(damagePhase.HasEndedEarly);
         Assert.Null(damagePhase.Key);
-        //The second dealt from 30: ticks at 35, 40, 45 and 50, and the one in progress when it ended at 51 landed at 55
+        //The second dealt from 30: ticks of 10 at 35, 40, 45 and 50, and the 2 built up when it ended at 51 landed at 55
         Assert.True(madeWhileNullified.IsFinished);
-        Assert.Equal(950, targetHealth.CurrentValue);
+        Assert.Equal(958, targetHealth.CurrentValue);
         Assert.Empty(targetHealth.DamageModifiers);
         Assert.Empty(attacker.Dealing);
     }
@@ -284,7 +316,8 @@ public class CombatantDealingTests
         Assert.True(continuation.IsFinished);
         Assert.Empty(targetHealth.DamageModifiers);
         Assert.Empty(attacker.Dealing);
-        //Ticks at 6 and 11 before the pause (the one in progress at 8 still landed), and at 23, 28 and 33 after it
-        Assert.Equal(950, targetHealth.CurrentValue);
+        //Before the pause, a tick of 10 at 6 and the 4 that the tick in progress had built up by 8, landing at 11.
+        //After it, ticks of 10 at 23 and 28 and the 6 built up by 31, landing at 33. That is the full 40, the same as if it had never been paused.
+        Assert.Equal(960, targetHealth.CurrentValue);
     }
 }

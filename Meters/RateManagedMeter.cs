@@ -77,6 +77,15 @@ namespace Meters
         /// </summary>
         public M BlendTicksLeft { get; private set; } = M.Zero;
         /// <summary>
+        /// What the tick in progress had built up, not counting a blend's share, the last time the rate changed partway through it.
+        /// 0 for a tick that nothing has changed during. From that point the tick builds up evenly from this to what it will add when it lands.
+        /// </summary>
+        public Rational<long> BuiltUpAtLastChange { get; private set; } = Rational<long>.Zero;
+        /// <summary>
+        /// How far into the tick in progress it was when BuiltUpAtLastChange was worked out. 0 for a tick that nothing has changed during.
+        /// </summary>
+        public T TimeIntoTickAtLastChange { get; private set; } = T.Zero;
+        /// <summary>
         /// True while the meter is paused: time passing doesn't move it, and it answers threshold questions as a meter that isn't moving.
         /// Its modifiers, its place in the tick in progress, its leap year and its blend are all kept for when it is resumed.
         /// </summary>
@@ -117,6 +126,10 @@ namespace Meters
         /// Value that has been earned but not added to the meter yet. Negative if the meter is ahead of what it has earned.
         /// </summary>
         public Rational<long> CurrentSpilloverFraction => _spilloverFraction.CurrentValue;
+        /// <summary>
+        /// True if the meter given is the one this meter keeps its spillover in. For this meter's leap year events to recognise its tick card.
+        /// </summary>
+        internal bool IsSpillover(AbstractMeter<T, Rational<long>> meter) => ReferenceEquals(meter, _spilloverFraction);
         /// <summary>
         /// Far more than the spillover should ever hold, but small enough that comparing against it can't overflow.
         /// </summary>
@@ -237,8 +250,22 @@ namespace Meters
         /// <param name="LeapYear">The leap year the ticks are in</param>
         /// <param name="BlendPerTick">How much extra each tick adds for a blend</param>
         /// <param name="BlendTicksLeft">How many more ticks add that extra</param>
-        private readonly record struct Plan(LeapYearState LeapYear, M BlendPerTick, M BlendTicksLeft);
-        private Plan CurrentPlan => new(CurrentLeapYear, BlendPerTick, BlendTicksLeft);
+        /// <param name="BuiltUp">What the tick in progress had built up at the last change during it, not counting a blend's share. 0 if there hasn't been one</param>
+        /// <param name="BuiltUpAt">How far into the tick in progress that change was</param>
+        private readonly record struct Plan(LeapYearState LeapYear, M BlendPerTick, M BlendTicksLeft, Rational<long> BuiltUp, T BuiltUpAt);
+        private Plan CurrentPlan => new(CurrentLeapYear, BlendPerTick, BlendTicksLeft, BuiltUpAtLastChange, TimeIntoTickAtLastChange);
+        /// <summary>
+        /// What a tick in progress has built up so far, not counting a blend's share: the part of what it will add that belongs to the time already passed.
+        /// A tick nothing has changed during builds up evenly from 0. One that the rate changed during builds up evenly from what it had at that change.
+        /// </summary>
+        private static Rational<Int128> BuiltUpSoFar(TickState state, Plan plan)
+        {
+            Rational<Int128> atChange = RationalConversion.Widen(plan.BuiltUp);
+            Rational<Int128> whenItLands = RationalConversion.Widen(RationalConversion.ToRational(state.Derivative - plan.BlendPerTick));
+            Rational<Int128> sinceChange = RationalConversion.Widen(RationalConversion.ToRational(state.TimeSinceLastIncrement - plan.BuiltUpAt));
+            Rational<Int128> changeToLanding = RationalConversion.Widen(RationalConversion.ToRational(state.DerivativeDenominator - plan.BuiltUpAt));
+            return atChange + (whenItLands - atChange) * sinceChange / changeToLanding;
+        }
         /// <summary>
         /// Works out what the modifiers alone ask for, with no leap year or blend.
         /// </summary>
@@ -335,36 +362,58 @@ namespace Meters
                 StartNewTick();
                 return;
             }
-            bool hasRate = ComputeBaseRate(DerivativeDenominator, out M basePerTick, out T targetTickRate);
-            if (!hasRate)
+            if (RationalConversion.ToRational(TimeUntilTick(M.One)).Numerator == 0)
             {
-                //The tick in progress still lands with what it was going to add, and then the meter stops (after paying out any blend).
-                //The spillover keeps its rate until then too, so that last tick is treated like any other.
+                //Only on a floating point timeline: the tick is a hair from landing, too little time to write as a fraction or to be worth anything.
+                //It lands as it is, and the change is made then.
                 IsRateChangePending = true;
                 UpdateTickCard();
                 return;
             }
-            if (targetTickRate == DerivativeDenominator)
+            bool hasRate = ComputeBaseRate(DerivativeDenominator, out _, out T targetTickRate);
+            if (hasRate && targetTickRate < TimeUntilTick(M.One))
             {
-                //Same schedule, so the tick in progress just lands with the new amount. It stays in the leap year and blend it started in.
-                SetDerivativeKeepingPhase(WithExtras(basePerTick, true, CurrentLeapYear, BlendPerTick));
-                IsRateChangePending = false;
-                UpdateSpilloverRate();
-                UpdateTickCard();
-                return;
-            }
-            M perTickOnOldSchedule = TruncatedPerTick(DerivativeDenominator);
-            if (targetTickRate < TimeUntilTick(M.One) || M.IsZero(perTickOnOldSchedule))
-            {
-                //A tick on the new schedule lands before the one in progress would have (or the one in progress would add nothing),
+                //A tick on the new schedule lands before the one in progress would have,
                 //so the tick in progress is cancelled and what it had built up is blended into the next ticks.
                 StartNewTick();
                 return;
             }
-            //Otherwise the tick in progress lands on its old schedule with the new amount, and then the new schedule starts.
-            SetDerivativeKeepingPhase(WithExtras(perTickOnOldSchedule, true, CurrentLeapYear, BlendPerTick));
+            //Otherwise the tick in progress keeps its place and lands with what builds up over the whole of it:
+            //what it has built up so far, plus the new rate for the time it has left. It stays in the leap year and blend it started in.
+            TickState now = CurrentTickState;
+            Rational<Int128> builtUp = BuiltUpSoFar(now, CurrentPlan);
+            Rational<Int128> perWholeTick = new(Int128.Zero, Int128.One);
+            if (hasRate)
+            {
+                perWholeTick = RationalConversion.Widen(RationalConversion.ToRational(now.DerivativeDenominator)) * RationalConversion.Widen(TrueRate);
+                //A leap year does nothing while the modifiers ask for nothing
+                if (CurrentLeapYear == LeapYearState.Positive)
+                {
+                    perWholeTick += new Rational<Int128>(Int128.One, Int128.One);
+                }
+                else if (CurrentLeapYear == LeapYearState.Negative)
+                {
+                    perWholeTick -= new Rational<Int128>(Int128.One, Int128.One);
+                }
+            }
+            Rational<Int128> shareOfTickLeft = RationalConversion.Widen(RationalConversion.ToRational(TimeUntilTick(M.One, now)))
+                / RationalConversion.Widen(RationalConversion.ToRational(now.DerivativeDenominator));
+            Rational<Int128> exact = builtUp + perWholeTick * shareOfTickLeft;
+            M whenItLands = M.CreateChecked(exact.Numerator / exact.Denominator) + BlendPerTick; //Dropping any fraction, toward zero. The spillover's rate makes up for it
+            if (M.IsZero(whenItLands))
+            {
+                //There is no point waiting for a tick that adds nothing, so it is cancelled.
+                //What it had built up (less than 1, unless a blend's share is cancelling it out) goes to the next ticks or the spillover.
+                StartNewTick();
+                return;
+            }
+            BuiltUpAtLastChange = RationalConversion.LimitDenominator(builtUp);
+            TimeIntoTickAtLastChange = now.TimeSinceLastIncrement;
+            SetDerivativeKeepingPhase(whenItLands);
+            //The ticks after this one add a different amount (and may be on a different tick rate), which starts when this one lands.
             IsRateChangePending = true;
             UpdateSpilloverRate();
+            PutLeapYearEventsOnTimeline(); //In case the new rate has the spillover heading further out from past a start threshold
             UpdateTickCard();
         }
         /// <summary>
@@ -372,6 +421,25 @@ namespace Meters
         /// If a tick was in progress it is cancelled, and what it had built up is blended into the next ticks.
         /// </summary>
         private void StartNewTick()
+        {
+            Rational<long> owed = BeginTick();
+            LeapYearState upcomingBefore = UpcomingLeapYear;
+            //The new rate can leave the spillover past a start threshold and heading further out, which no start event would see.
+            PutLeapYearEventsOnTimeline();
+            if (UpcomingLeapYear != upcomingBefore)
+            {
+                //That leap year has just been started. This tick has only just begun, so it is begun again in the leap year.
+                owed += BeginTick();
+            }
+            UpdateTickCard();
+            //Last, since the leap year events can react to this straight away.
+            _spilloverFraction.AddInstantChange(owed);
+        }
+        /// <summary>
+        /// The part of StartNewTick that changes the schedule: the tick, the leap year it is in, the blend and the spillover's rate.
+        /// </summary>
+        /// <returns>What has to go into the spillover because it didn't divide evenly into a blend</returns>
+        private Rational<long> BeginTick()
         {
             TickState now = CurrentTickState;
             Plan plan;
@@ -383,11 +451,11 @@ namespace Meters
             CurrentLeapYear = plan.LeapYear;
             BlendPerTick = plan.BlendPerTick;
             BlendTicksLeft = plan.BlendTicksLeft;
+            BuiltUpAtLastChange = plan.BuiltUp;
+            TimeIntoTickAtLastChange = plan.BuiltUpAt;
             IsRateChangePending = false;
             UpdateSpilloverRate();
-            UpdateTickCard();
-            //Last, since the leap year events can react to this straight away.
-            _spilloverFraction.AddInstantChange(owed);
+            return owed;
         }
         /// <summary>
         /// Works out the tick that starts when the one before it has just landed (or when nothing was ticking). Changes nothing.
@@ -415,7 +483,7 @@ namespace Meters
                 T timeItHad = T.CreateChecked(blendTicksLeft) * atBoundary.DerivativeDenominator;
                 SpreadOverTicks(stillOwed, timeItHad, tickRate, out blendPerTick, out blendTicksLeft, out owed);
             }
-            newPlan = new(UpcomingLeapYear, blendPerTick, blendTicksLeft);
+            newPlan = new(UpcomingLeapYear, blendPerTick, blendTicksLeft, Rational<long>.Zero, T.Zero); //A new tick has built up nothing
             return atBoundary with
             {
                 Derivative = WithExtras(basePerTick, hasRate, UpcomingLeapYear, blendPerTick),
@@ -435,21 +503,19 @@ namespace Meters
         private TickState NewTickCancelling(TickState now, Plan plan, out Plan newPlan, out Rational<long> owed)
         {
             bool hasRate = ComputeBaseRate(now.DerivativeDenominator, out M basePerTick, out T tickRate);
-            Rational<Int128> phase = RationalConversion.Widen(RationalConversion.ToRational(now.TimeSinceLastIncrement))
-                / RationalConversion.Widen(RationalConversion.ToRational(now.DerivativeDenominator));
             //What the cancelled tick had built up, which it would have delivered when it landed
-            Rational<Int128> total = RationalConversion.Widen(RationalConversion.ToRational(now.Derivative)) * phase;
+            Rational<Int128> total = BuiltUpSoFar(now, plan);
             T latestItWouldHaveLanded = TimeUntilTick(M.One, now);
             if (!M.IsZero(plan.BlendPerTick) && plan.BlendTicksLeft > M.Zero)
             {
-                //A blend was still running. All of its ticks left are owed, but the built up part of this tick's share was already counted above.
+                //A blend was still running. All of its ticks left are owed, this tick's share included, since what is built up above doesn't count the blend.
                 Rational<Int128> share = RationalConversion.Widen(RationalConversion.ToRational(plan.BlendPerTick));
                 Rational<Int128> ticksLeft = new(Int128.CreateChecked(plan.BlendTicksLeft), Int128.One);
-                total = total + share * ticksLeft - share * phase;
+                total += share * ticksLeft;
                 latestItWouldHaveLanded = TimeUntilTick(plan.BlendTicksLeft, now);
             }
             SpreadOverTicks(total, latestItWouldHaveLanded, tickRate, out M blendPerTick, out M blendTicksLeft, out owed);
-            newPlan = new(UpcomingLeapYear, blendPerTick, blendTicksLeft);
+            newPlan = new(UpcomingLeapYear, blendPerTick, blendTicksLeft, Rational<long>.Zero, T.Zero); //A new tick has built up nothing
             return now with
             {
                 Derivative = WithExtras(basePerTick, hasRate, UpcomingLeapYear, blendPerTick),
@@ -489,7 +555,9 @@ namespace Meters
             leftover = RationalConversion.LimitDenominator(total - new Rational<Int128>(share * count, Int128.One));
         }
         /// <summary>
-        /// The rate the spillover should change at for a schedule: what the modifiers ask for minus what the ticks apply, not counting a blend's share.
+        /// The rate the spillover should change at for a schedule: what the modifiers ask for minus what the tick in progress is building up, not counting a blend's share.
+        /// A tick nothing has changed during builds up what it adds over its whole length.
+        /// One that the rate changed during builds up the rest of what it adds over the time it had left at that change.
         /// </summary>
         private Rational<long> SpilloverRateFor(TickState state, Plan plan)
         {
@@ -498,8 +566,8 @@ namespace Meters
                 //Nothing is ticking, so nothing is being lost to rounding
                 return Rational<long>.Zero;
             }
-            Rational<Int128> appliedRate = RationalConversion.Widen(RationalConversion.ToRational(state.Derivative - plan.BlendPerTick))
-                / RationalConversion.Widen(RationalConversion.ToRational(state.DerivativeDenominator));
+            Rational<Int128> stillToBuildUp = RationalConversion.Widen(RationalConversion.ToRational(state.Derivative - plan.BlendPerTick)) - RationalConversion.Widen(plan.BuiltUp);
+            Rational<Int128> appliedRate = stillToBuildUp / RationalConversion.Widen(RationalConversion.ToRational(state.DerivativeDenominator - plan.BuiltUpAt));
             return RationalConversion.LimitDenominator(RationalConversion.Widen(TrueRate) - appliedRate);
         }
         /// <summary>
@@ -540,6 +608,8 @@ namespace Meters
             }
             IsRateChangePending = false;
             CurrentLeapYear = plan.LeapYear;
+            BuiltUpAtLastChange = plan.BuiltUp;
+            TimeIntoTickAtLastChange = plan.BuiltUpAt;
             UpdateSpilloverRate();
             MidAdvanceRateChanges += midAdvanceChanges;
             _spilloverFraction.AddInstantChange(spilloverOwed);
@@ -638,8 +708,11 @@ namespace Meters
         /// each start event unless its own leap year is the upcoming one, and the end event only if a leap year is upcoming.
         /// </summary>
         /// <remarks>
-        /// An event only occurs when the spillover crosses its threshold, so one made when the spillover is already past it would wait forever.
-        /// In that case the change it stands for is made here instead, and the events are worked out again.
+        /// An event only occurs when the spillover crosses its threshold, so if the spillover is already past a start event's threshold
+        /// and isn't on its way back, the event would wait forever. In that case the leap year is started here instead, and the events are worked out again.
+        /// If the spillover is past the threshold but on its way back, the leap year is not started: it is getting paid back without one.
+        /// That happens when an end event occurs early on a whole-number timeline while the spillover is still past the start threshold,
+        /// and starting the leap year again there would make another end event that also occurs at once, forever.
         /// </remarks>
         private void PutLeapYearEventsOnTimeline()
         {
@@ -649,6 +722,7 @@ namespace Meters
                 changed = false;
                 Rational<long> spillover = _spilloverFraction.CurrentValue;
                 int spilloverSign = Math.Sign(spillover.Numerator);
+                int spilloverHeading = Math.Sign(_spilloverFraction.Derivative.Numerator);
                 if (UpcomingLeapYear == LeapYearState.None)
                 {
                     DropLeapYearEnd();
@@ -666,27 +740,29 @@ namespace Meters
                     _leapYearEnd = MakeLeapYearEvent(Rational<long>.Zero,
                         UpcomingLeapYear == LeapYearState.Positive ? ThresholdDirection.Down : ThresholdDirection.Up);
                 }
-                if (UpcomingLeapYear != LeapYearState.Positive && _positiveLeapYearStart is null)
+                if (UpcomingLeapYear != LeapYearState.Positive)
                 {
-                    if (RationalConversion.Compare(spillover, Rational<long>.One) >= 0)
+                    if (RationalConversion.Compare(spillover, Rational<long>.One) >= 0 && spilloverHeading >= 0)
                     {
+                        DropLeapYearStart(ref _positiveLeapYearStart); //If there is one, it can no longer be crossed going up
                         UpcomingLeapYear = LeapYearState.Positive;
                         DropLeapYearEnd(); //If there is one, it is for a negative leap year
                         changed = true;
                         continue;
                     }
-                    _positiveLeapYearStart = MakeLeapYearEvent(Rational<long>.One, ThresholdDirection.Up);
+                    _positiveLeapYearStart ??= MakeLeapYearEvent(Rational<long>.One, ThresholdDirection.Up);
                 }
-                if (UpcomingLeapYear != LeapYearState.Negative && _negativeLeapYearStart is null)
+                if (UpcomingLeapYear != LeapYearState.Negative)
                 {
-                    if (RationalConversion.Compare(spillover, -Rational<long>.One) <= 0)
+                    if (RationalConversion.Compare(spillover, -Rational<long>.One) <= 0 && spilloverHeading <= 0)
                     {
+                        DropLeapYearStart(ref _negativeLeapYearStart); //If there is one, it can no longer be crossed going down
                         UpcomingLeapYear = LeapYearState.Negative;
                         DropLeapYearEnd(); //If there is one, it is for a positive leap year
                         changed = true;
                         continue;
                     }
-                    _negativeLeapYearStart = MakeLeapYearEvent(-Rational<long>.One, ThresholdDirection.Down);
+                    _negativeLeapYearStart ??= MakeLeapYearEvent(-Rational<long>.One, ThresholdDirection.Down);
                 }
             }
         }
@@ -695,7 +771,8 @@ namespace Meters
         /// </summary>
         private ReachThresholdEvent<T, Rational<long>> MakeLeapYearEvent(Rational<long> threshold, ThresholdDirection direction)
         {
-            ReachThresholdEvent<T, Rational<long>> leapYearEvent = new(_spilloverFraction, threshold, PriorityRank.MeterBookkeeping, OwningTimeline)
+            //Its own kind of event, so that it has a set place when it is due at the same moment as the tick card (after it)
+            LeapYearEvent<T, M> leapYearEvent = new(_spilloverFraction, threshold, PriorityRank.MeterBookkeeping, OwningTimeline)
             {
                 Direction = direction
             };
@@ -716,6 +793,20 @@ namespace Meters
             _leapYearEnd.Occurring -= OnLeapYearEvent;
             _leapYearEnd.CouldOccur = false;
             _leapYearEnd = null;
+        }
+        /// <summary>
+        /// Stops caring about a leap year start event, for when its leap year is started without it.
+        /// Like the end event, it is told it can't occur and is no longer listened to.
+        /// </summary>
+        private void DropLeapYearStart(ref ReachThresholdEvent<T, Rational<long>>? startEvent)
+        {
+            if (startEvent is null)
+            {
+                return;
+            }
+            startEvent.Occurring -= OnLeapYearEvent;
+            startEvent.CouldOccur = false;
+            startEvent = null;
         }
         /// <summary>
         /// Called when a leap year event occurs. Notes which leap year the ticks should be in from the next tick on,
@@ -902,6 +993,8 @@ namespace Meters
             IsRateChangePending = false;
             BlendPerTick = M.Zero;
             BlendTicksLeft = M.Zero;
+            BuiltUpAtLastChange = Rational<long>.Zero;
+            TimeIntoTickAtLastChange = T.Zero;
             CurrentLeapYear = LeapYearState.None;
             UpcomingLeapYear = LeapYearState.None;
 
@@ -995,6 +1088,8 @@ namespace Meters
             UpcomingLeapYear = original.UpcomingLeapYear;
             BlendPerTick = original.BlendPerTick;
             BlendTicksLeft = original.BlendTicksLeft;
+            BuiltUpAtLastChange = original.BuiltUpAtLastChange;
+            TimeIntoTickAtLastChange = original.TimeIntoTickAtLastChange;
             IsPaused = original.IsPaused;
             _spilloverRateBeforePause = original._spilloverRateBeforePause;
             _rateChangedWhilePaused = original._rateChangedWhilePaused;
@@ -1007,6 +1102,7 @@ namespace Meters
                 + (CurrentLeapYear != LeapYearState.None ? $", in a {CurrentLeapYear} leap year" : "")
                 + (IsBlendRunning ? $", blending {BlendPerTick} extra into each of the next {BlendTicksLeft} ticks" : "")
                 + (IsRateChangePending ? ", rate change waiting for the tick in progress" : "")
+                + (!T.IsZero(TimeIntoTickAtLastChange) ? $", which had built up {BuiltUpAtLastChange} by {TimeIntoTickAtLastChange} into it" : "")
                 + (UpcomingLeapYear != CurrentLeapYear ? $", leap year changing to {UpcomingLeapYear} when the tick in progress lands" : "");
         }
     }

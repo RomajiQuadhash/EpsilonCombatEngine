@@ -73,6 +73,7 @@ namespace Meters_Test
                 + $"true rate {meter.TrueRate}, spillover {meter.CurrentSpilloverFraction}, "
                 + $"leap year {meter.CurrentLeapYear} then {meter.UpcomingLeapYear}, "
                 + $"blend {meter.BlendPerTick} for {meter.BlendTicksLeft}, waiting {meter.IsRateChangePending}, "
+                + $"built up {meter.BuiltUpAtLastChange} by {meter.TimeIntoTickAtLastChange} in, "
                 + $"mid advance changes {meter.MidAdvanceRateChanges}, UUID {meter.UUID}, "
                 + $"modifiers {string.Join("; ", meter.Modifiers.OrderBy(pair => pair.Key.Id).Select(pair => $"{pair.Key.Id}: {pair.Value}"))}";
         }
