@@ -24,8 +24,9 @@ namespace Combatants
         public abstract HealthMeter<T> HealthMeter { get; }
         /// <summary>
         /// Shared across all combatants in a combat, holds who has the next turn
+        /// A combatant's turn card puts that combatant here when it occurs. Whatever runs the turn clears it when the turn is over.
         /// </summary>
-        public abstract CurrentTurnHolder<AbstractCombatant<T>> TurnHolder { get;}
+        public abstract CurrentTurnHolder<AbstractCombatant<T>> TurnHolder { get; init; }
 
         public abstract object Clone(CloneContext context);
 
