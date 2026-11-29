@@ -142,6 +142,21 @@ namespace Combatants
             {
                 OnBleedEvent(bleed);
             }
+            else if (okazo is TurnRetimeCard<T> retime && ReferenceEquals(retime, _turnRetime))
+            {
+                OnAttackOver(retime);
+            }
+            else if (okazo is TurnCard<T> turn && ReferenceEquals(turn, _turnCard))
+            {
+                //The turn has come, so there is nothing scheduled until the next action is chosen
+                _turnCard = null;
+                _turnRetime = null;
+                if (!HasStatus(Combatants.StatusEffects.Unaware))
+                {
+                    TurnStarted?.Invoke(this);
+                }
+                //An Unaware combatant's turn passes with nobody told. It gets a new one the moment it stops being Unaware.
+            }
         }
         #endregion
         #region Status effects
@@ -226,6 +241,7 @@ namespace Combatants
                     break;
                 case Combatants.StatusEffects.Paused:
                     PauseDealing();
+                    HoldTurn(true);
                     break;
                 case Combatants.StatusEffects.Nullified:
                     SuppressDealing();
@@ -244,9 +260,13 @@ namespace Combatants
                     break;
                 case Combatants.StatusEffects.Paused:
                     ResumeDealing();
+                    HoldTurn(false);
                     break;
                 case Combatants.StatusEffects.Nullified:
                     UnsuppressDealing();
+                    break;
+                case Combatants.StatusEffects.Unaware:
+                    TakeTurnNowIfNoneIsScheduled();
                     break;
             }
         }
@@ -572,6 +592,137 @@ namespace Combatants
             }
         }
         #endregion
+        #region Turns
+        private TurnCard<T>? _turnCard;
+        private TurnRetimeCard<T>? _turnRetime;
+        /// <summary>
+        /// Raised when this combatant's turn starts, with this combatant. This is what a Commander listens to, to know it has a decision to make.
+        /// Not raised if the combatant is Unaware when its turn card occurs.
+        /// </summary>
+        /// <remarks>
+        /// Unlike the events on the timeline, whoever listens to this is not carried over to a clone: a cloned combatant starts with nobody listening.
+        /// Commanders aren't cloned, so whatever runs a simulation on the clone decides what, if anything, listens there.
+        /// </remarks>
+        public event Action<Combatant<T>>? TurnStarted;
+        /// <summary>
+        /// The priority this combatant's turn cards have: ReturnPlayerControl if a player controls it, ReturnAIControl if not.
+        /// </summary>
+        public PriorityRank TurnPriority => IsPlayerControlled ? PriorityRank.ReturnPlayerControl : PriorityRank.ReturnAIControl;
+        /// <summary>
+        /// The card for this combatant's next turn. Null if none is scheduled: before its first action, or once its turn has come and it hasn't chosen what to do yet.
+        /// </summary>
+        /// <remarks>Setting it is ignored. CreateTurn is what schedules a turn.</remarks>
+        public override AbstractTurnCard<T, AbstractCombatant<T>>? TurnCard { get => _turnCard; set { } }
+        /// <summary>
+        /// The card for the end of the attack this combatant is making, which sets the turn card again when it occurs. Null once it has, or if no turn is scheduled.
+        /// </summary>
+        public TurnRetimeCard<T>? TurnRetime => _turnRetime;
+        /// <summary>
+        /// Stretches a length of time by this combatant's speed as it is right now: the time is multiplied by the speed's DelayMultiplier,
+        /// which is 1 for the fastest combatant and more for anyone slower. If the timeline can't hold the answer exactly, it is the nearest time it can hold (halves go up).
+        /// </summary>
+        /// <param name="baseTime">How long it would take at the highest speed. 0 or more</param>
+        /// <exception cref="ArgumentOutOfRangeException">If baseTime is negative</exception>
+        public T SpeedAdjusted(T baseTime)
+        {
+            if (T.IsNegative(baseTime))
+            {
+                throw new ArgumentOutOfRangeException(nameof(baseTime), baseTime, "A length of time can't be negative");
+            }
+            Rational<Int128> exact = RationalConversion.Widen(RationalConversion.ToRational(baseTime)) * RationalConversion.Widen(Speed.DelayMultiplier);
+            if (T.One / (T.One + T.One) == T.Zero)
+            {
+                //A whole-number timeline. Adding a half before the fraction is dropped gives the nearest whole number.
+                return T.CreateChecked((exact.Numerator * 2 + exact.Denominator) / (exact.Denominator * 2));
+            }
+            return RationalConversion.FromRational<T>(RationalConversion.LimitDenominator(exact));
+        }
+        /// <summary>
+        /// Schedules this combatant's next turn for an action it is taking now, and makes the card that sets that turn again when the attack ends.
+        /// The windup is stretched by the combatant's speed now and is fixed from then on, so the attack ends at SpeedAdjusted(windup) + unaffectedTime whatever happens to its speed.
+        /// The turn is put at that plus SpeedAdjusted(afterDelay), which is an estimate: when the attack ends, the delay after it is worked out again from the speed at that moment.
+        /// Each of the two is rounded by itself, so the estimate is always the sum of times that can really happen.
+        /// The turn card's priority is TurnPriority. If the combatant is Paused, both cards start out held.
+        /// </summary>
+        /// <remarks>Like other events, neither card is put on the timeline. Use AddEvent or AddPossibleEvent for both once they are made.</remarks>
+        /// <param name="windup">How long before the attack starts, at the highest speed. 0 or more</param>
+        /// <param name="unaffectedTime">How long the attack itself takes, which speed doesn't change. 0 or more</param>
+        /// <param name="afterDelay">How long after the attack until the next turn, at the highest speed. 0 or more</param>
+        /// <param name="retimePriority">The priority of the card for the end of the attack</param>
+        /// <param name="retime">The card for the end of the attack</param>
+        /// <returns>The turn card</returns>
+        /// <exception cref="InvalidOperationException">If a turn is already scheduled. Nothing is changed in that case</exception>
+        /// <exception cref="ArgumentOutOfRangeException">If any of the three times is negative</exception>
+        public TurnCard<T> CreateTurn(T windup, T unaffectedTime, T afterDelay, PriorityRank? retimePriority, out TurnRetimeCard<T> retime)
+        {
+            if (_turnCard is not null)
+            {
+                throw new InvalidOperationException($"{this} already has a turn scheduled");
+            }
+            if (T.IsNegative(unaffectedTime))
+            {
+                throw new ArgumentOutOfRangeException(nameof(unaffectedTime), unaffectedTime, "A length of time can't be negative");
+            }
+            T attackEnds = SpeedAdjusted(windup) + unaffectedTime;
+            T turnComes = attackEnds + SpeedAdjusted(afterDelay);
+            TurnCard<T> turnCard = new(this, turnComes, TurnPriority, OwningTimeline);
+            retime = new TurnRetimeCard<T>(this, afterDelay, attackEnds, retimePriority, OwningTimeline);
+            _turnCard = turnCard;
+            _turnRetime = retime;
+            HoldTurn(HasStatus(Combatants.StatusEffects.Paused));
+            return turnCard;
+        }
+        /// <summary>
+        /// For when the combatant stops being Unaware: if its turn passed while it was (so none is scheduled), it gets a turn right now.
+        /// The new turn card is put on the timeline here, with no time to wait. Nothing happens if a turn is still scheduled or the combatant isn't up.
+        /// </summary>
+        private void TakeTurnNowIfNoneIsScheduled()
+        {
+            if (_turnCard is not null || !IsActive)
+            {
+                return;
+            }
+            TurnCard<T> turnCard = new(this, T.Zero, TurnPriority, OwningTimeline) { IsHeld = HasStatus(Combatants.StatusEffects.Paused) };
+            _turnCard = turnCard;
+            OwningTimeline.AddPossibleEvent(turnCard);
+        }
+        /// <summary>
+        /// Holds or lets go of whatever this combatant has scheduled: its turn and the end of its attack.
+        /// </summary>
+        private void HoldTurn(bool held)
+        {
+            if (_turnCard is not null)
+            {
+                _turnCard.IsHeld = held;
+            }
+            if (_turnRetime is not null)
+            {
+                _turnRetime.IsHeld = held;
+            }
+        }
+        /// <summary>
+        /// Gives up the turn this combatant had scheduled and the card for the end of its attack, so that neither ever occurs.
+        /// It has no turn after this until CreateTurn is called again.
+        /// </summary>
+        private void DropTurn()
+        {
+            _turnCard?.Drop();
+            _turnRetime?.Drop();
+            _turnCard = null;
+            _turnRetime = null;
+        }
+        /// <summary>
+        /// The attack this combatant was making has ended, so the delay until its turn starts now, at the speed it has now.
+        /// </summary>
+        private void OnAttackOver(TurnRetimeCard<T> retime)
+        {
+            _turnRetime = null;
+            if (_turnCard is not null)
+            {
+                _turnCard.TimeToEvent = SpeedAdjusted(retime.BaseDelay);
+            }
+        }
+        #endregion
         #region What ends when this combatant goes down
         //Only the events that should end are kept here. Being in one of these lists is the whole of the choice: anything not handed to EndWhenDown runs its full time.
         private readonly List<IStatusEvent<T>> _statusesEndingWhenDown = [];
@@ -662,12 +813,14 @@ namespace Combatants
         #region Going down and coming back
         /// <summary>
         /// A knocked out combatant deals no damage, so everything it was dealing ends, and so does whatever was handed to EndWhenDown.
+        /// The turn it had scheduled is dropped. If it is revived, it has no turn until one is made for it.
         /// The status effects on it stay (other than any of its own it was told to end), and are cleared if it is revived.
         /// </summary>
         protected override void OnKnockedOut()
         {
             EndDealing();
             EndWhatEndsWhenDown();
+            DropTurn();
         }
         /// <summary>
         /// Kills the combatant, whether it was up or knocked out. Everything it was dealing ends, so does whatever was handed to EndWhenDown,
@@ -685,6 +838,7 @@ namespace Combatants
             {
                 EndDealing();
                 EndWhatEndsWhenDown(); //Nothing left to end if it was knocked out first
+                DropTurn();
                 ClearStatuses();
                 ClearBleeds();
             }
@@ -756,6 +910,9 @@ namespace Combatants
                 combatantClone._bleeds.Add((BleedEvent<T>)context.GetOrClone<DamagePhaseEvent<T>>(bleed));
             }
             combatantClone._deathWatch = _deathWatch is null ? null : context.GetOrClone(_deathWatch);
+            combatantClone._turnCard = _turnCard is null ? null : (TurnCard<T>)context.GetOrClone<BaseCard<T>>(_turnCard);
+            combatantClone._turnRetime = _turnRetime is null ? null : (TurnRetimeCard<T>)context.GetOrClone<BaseCard<T>>(_turnRetime);
+            //Whoever listens to TurnStarted is left behind on purpose
             foreach (IStatusEvent<T> statusEvent in StatusesEndingWhenDown)
             {
                 combatantClone._statusesEndingWhenDown.Add((IStatusEvent<T>)context.GetOrClone(statusEvent.AsOkazo));
