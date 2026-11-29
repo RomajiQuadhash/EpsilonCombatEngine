@@ -39,6 +39,14 @@ Damage goes in through `AddDamage` and healing through the ordinary `Add`. They 
 
 Use those two, or the events that call them, and not a plain `AddInstantChange`. A plain instant change knows nothing about Intangible or Cursed.
 
+### Health can settle after the last source has gone
+
+A health meter rounds each tick, and keeps what the rounding lost to pay back later. If every source of damage and healing ends while it still holds 1 or more of that, the health moves by 1 every `BattleTuning.SpilloverLeachTime` (provisionally 50) until less than 1 is left. That is the meter's doing, not the combatant's, and `Meters/RateManagedMeter.md` has the detail under "Leaching what is left".
+
+It does mean a combatant can lose its last health, and be knocked out, some time after anything last hit it. Health that is knocked out doesn't do this, since time doesn't move it at all.
+
+Intangible and Cursed hold it back the same way they hold back everything else: the health doesn't settle downward while Intangible, or upward while Cursed. What is owed waits, and the settling starts over when the status ends.
+
 ### The Guard
 
 A health meter can be given a Guard: a meter of its own, plus a GuardStrength stat. `BuildGuard` makes both from one number so that they can't disagree. A health meter without a Guard behaves as if none of this existed.

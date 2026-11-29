@@ -130,6 +130,8 @@ The meter keeps two things for this: what the tick in progress had built up at t
 
 When the sum becomes 0 partway through a tick, the tick lands when it was due with what it had built up, and then the meter stops. 50 every 10, removed at 4, adds 20 at 10. Going to 0 never starts a blend. If what had built up is less than 1 there is nothing to land, so it goes to the spillover and the meter stops straight away.
 
+"Stops" has one exception: if the spillover holds 1 or more by then, the meter leaches it (see "Leaching what is left").
+
 *Why it lands when it was due and not at once:* it is the same rule as for every other change that isn't sooner. The tick keeps its place and only its amount changes.
 
 ## Spillover and leap years
@@ -215,6 +217,23 @@ Holding makes the later events late by under 1 time unit where the first was ear
 - **A held event that is due when time moves is marked due the way an instant change marks it.** A threshold event that was passed during an advance can't be left to notice by itself on a whole-number timeline: how long ago it was passed rounds to 0, and the next advance of 0 (another event at the same moment occurring first) makes it forget.
 - **On a floating point timeline nothing is held.** Times aren't rounded down there, so an event that is due now really is.
 
+### Leaching what is left
+
+A leap year only pays the spillover back while there are ticks to add its 1 to. When the sources go away there are none, so whatever the spillover held would sit there until something next acted on the meter. That is often 1 or more: a leap year cut short leaves between 1 and 2, and a cancelled tick that was too small to blend can leave several.
+
+So a meter with nothing acting on it leaches. While its sources ask for nothing, no blend is being paid out, and its spillover holds 1 or more either way, it ticks 1 toward the spillover every `BattleTuning.SpilloverLeachTime` (provisionally 50). The spillover gives that 1 up evenly over the tick, the same way it follows any other tick. When a leach tick lands the meter looks again, and stops once the spillover holds less than 1. `IsLeaching` says whether it is doing this.
+
+-21/4 left with nothing acting: -1 at 50, 100, 150, 200 and 250 from then, and -1/4 stays in the spillover.
+
+- **A leach tick always has a tick card,** since whether there is another is decided when it lands.
+- **A source that arrives during a leach tick is treated like any other change partway through a tick.** If it ticks sooner, the leach tick is cancelled and what it had paid off goes back to the spillover (it is under 1, so it can't be blended). If not, the leach tick keeps its place and lands with what both built up.
+- **Anything that changes the rate without making it something other than 0 leaves a leach alone.** A subclass can ask for the rate to be worked out again for its own reasons, and that shouldn't start the leach tick over.
+- **A paused meter doesn't leach.** It carries on from where it was if it is resumed.
+- **A subclass can refuse a leach in one direction** by overriding `CanLeach`. A leach tick that is running when it becomes refused is cancelled like any other, so what it had paid off goes back to the spillover, and the leach starts again from nothing once it is allowed. `HealthMeter` uses this for Intangible and Cursed.
+- **Setting the leach time to 0 or less turns leaching off.**
+
+*Why slowly:* this is value that was earned while something was acting on the meter, arriving after that thing has gone. One at a time and far apart, it reads as the meter settling. All at once it would be a jump with nothing visibly causing it.
+
 ## Blends
 
 ### What they are for
@@ -254,7 +273,7 @@ In each case the rule is the same as for the first blend: nothing lands sooner t
 
 Several things wait for the tick in progress to land: any change to the sources partway through it (the ticks after it add a different amount, maybe on a new tick rate, or the meter stops), and a leap year starting or ending. A blend also ends on a particular tick.
 
-Whenever any of those is pending, the meter keeps a card on the timeline at that tick. When it occurs, the meter starts its next tick with whatever is now due. The card's face is the meter itself, so in a debugger the card's description is the meter's, which says what is waiting.
+A leach tick is one more: what happens after it is decided when it lands. Whenever any of those is pending, the meter keeps a card on the timeline at that tick. When it occurs, the meter starts its next tick with whatever is now due. The card's face is the meter itself, so in a debugger the card's description is the meter's, which says what is waiting.
 
 *Why a card and not handling it inside the advance:* if the timeline moved past the tick, the meter's rate would change between two events. Any other event on this meter (reaching a maximum, say) predicts its time from the current rate, so it could be missed, or could fire for something that was no longer going to happen. Stopping the timeline at the tick lets every event work out its time again from the new rate.
 

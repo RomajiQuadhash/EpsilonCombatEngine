@@ -55,6 +55,28 @@ namespace Meters
         /// </summary>
         public bool IsRateChangePending { get; private set; }
         /// <summary>
+        /// True while the meter is leaching: its modifiers ask for nothing, but its spillover holds 1 or more,
+        /// so it ticks 1 at a time toward paying that off, every BattleTuning.SpilloverLeachTime. It stops once the spillover holds less than 1.
+        /// </summary>
+        /// <remarks>
+        /// Without this, whole amounts that were earned but never added would sit in the spillover until something next acted on the meter:
+        /// a leap year only pays the spillover off while there are ticks to add its 1 to.
+        /// </remarks>
+        public bool IsLeaching { get; private set; }
+        /// <summary>
+        /// The time between ticks while leaching, in the timeline's number type. Rounded up if it can't be written exactly. 0 or less if leaching is turned off.
+        /// </summary>
+        private static readonly T LeachTickRate = RationalConversion.FromRational<T>(BattleTuning.SpilloverLeachTime, FractionRounding.AtLeast);
+        /// <summary>
+        /// Whether the meter may leach in a direction right now. Always true for this class.
+        /// </summary>
+        /// <remarks>
+        /// A subclass that keeps some kind of change out while it is in a state overrides this, so that a leach can't bring that change in.
+        /// It calls ApplyRateChange whenever what this gives has changed, which stops a leach that is no longer allowed and starts one that now is.
+        /// </remarks>
+        /// <param name="upward">True for a leach that raises the meter, false for one that lowers it</param>
+        protected virtual bool CanLeach(bool upward) => true;
+        /// <summary>
         /// How many times a waiting change had to be applied partway through an advance, since the timeline moved past the tick it was waiting for.
         /// Should stay 0, since a card stops the timeline at that tick.
         /// </summary>
@@ -252,8 +274,8 @@ namespace Meters
         /// <param name="BlendTicksLeft">How many more ticks add that extra</param>
         /// <param name="BuiltUp">What the tick in progress had built up at the last change during it, not counting a blend's share. 0 if there hasn't been one</param>
         /// <param name="BuiltUpAt">How far into the tick in progress that change was</param>
-        private readonly record struct Plan(LeapYearState LeapYear, M BlendPerTick, M BlendTicksLeft, Rational<long> BuiltUp, T BuiltUpAt);
-        private Plan CurrentPlan => new(CurrentLeapYear, BlendPerTick, BlendTicksLeft, BuiltUpAtLastChange, TimeIntoTickAtLastChange);
+        private readonly record struct Plan(LeapYearState LeapYear, M BlendPerTick, M BlendTicksLeft, Rational<long> BuiltUp, T BuiltUpAt, bool Leaching);
+        private Plan CurrentPlan => new(CurrentLeapYear, BlendPerTick, BlendTicksLeft, BuiltUpAtLastChange, TimeIntoTickAtLastChange, IsLeaching);
         /// <summary>
         /// What a tick in progress has built up so far, not counting a blend's share: the part of what it will add that belongs to the time already passed.
         /// A tick nothing has changed during builds up evenly from 0. One that the rate changed during builds up evenly from what it had at that change.
@@ -356,6 +378,11 @@ namespace Meters
                 _rateChangedWhilePaused = true;
                 return;
             }
+            if (IsLeaching && TrueRate.Numerator == 0 && CanLeach(Derivative > M.Zero))
+            {
+                //Still nothing acting on the meter and the leach is still allowed, so it carries on from where it is
+                return;
+            }
             if (!IsTickInProgress)
             {
                 //Nothing has built up, so the new rate can just start.
@@ -409,6 +436,7 @@ namespace Meters
             }
             BuiltUpAtLastChange = RationalConversion.LimitDenominator(builtUp);
             TimeIntoTickAtLastChange = now.TimeSinceLastIncrement;
+            IsLeaching = false; //If this was a leach tick, it now lands with more than the leach's 1
             SetDerivativeKeepingPhase(whenItLands);
             //The ticks after this one add a different amount (and may be on a different tick rate), which starts when this one lands.
             IsRateChangePending = true;
@@ -422,14 +450,15 @@ namespace Meters
         /// </summary>
         private void StartNewTick()
         {
-            Rational<long> owed = BeginTick();
+            Rational<long> owed = BeginTick(_spilloverFraction.CurrentValue);
             LeapYearState upcomingBefore = UpcomingLeapYear;
             //The new rate can leave the spillover past a start threshold and heading further out, which no start event would see.
             PutLeapYearEventsOnTimeline();
             if (UpcomingLeapYear != upcomingBefore)
             {
                 //That leap year has just been started. This tick has only just begun, so it is begun again in the leap year.
-                owed += BeginTick();
+                //What is owed so far hasn't reached the spillover yet, so it is counted in here.
+                owed += BeginTick(RationalConversion.Sum(_spilloverFraction.CurrentValue, owed));
             }
             UpdateTickCard();
             //Last, since the leap year events can react to this straight away.
@@ -438,21 +467,23 @@ namespace Meters
         /// <summary>
         /// The part of StartNewTick that changes the schedule: the tick, the leap year it is in, the blend and the spillover's rate.
         /// </summary>
+        /// <param name="spillover">What the spillover holds right now, counting anything owed to it that hasn't been put in yet</param>
         /// <returns>What has to go into the spillover because it didn't divide evenly into a blend</returns>
-        private Rational<long> BeginTick()
+        private Rational<long> BeginTick(Rational<long> spillover)
         {
             TickState now = CurrentTickState;
             Plan plan;
             Rational<long> owed;
             TickState next = IsTickInProgress
-                ? NewTickCancelling(now, CurrentPlan, out plan, out owed)
-                : NewTickAtBoundary(now, CurrentPlan, out plan, out owed);
+                ? NewTickCancelling(now, CurrentPlan, spillover, out plan, out owed)
+                : NewTickAtBoundary(now, CurrentPlan, spillover, out plan, out owed);
             base.SetDerivative(next.Derivative, next.DerivativeDenominator, out _); //What was built up has already been counted above
             CurrentLeapYear = plan.LeapYear;
             BlendPerTick = plan.BlendPerTick;
             BlendTicksLeft = plan.BlendTicksLeft;
             BuiltUpAtLastChange = plan.BuiltUp;
             TimeIntoTickAtLastChange = plan.BuiltUpAt;
+            IsLeaching = plan.Leaching;
             IsRateChangePending = false;
             UpdateSpilloverRate();
             return owed;
@@ -463,9 +494,10 @@ namespace Meters
         /// </summary>
         /// <param name="atBoundary">The meter with no tick in progress</param>
         /// <param name="plan">The leap year and blend before this</param>
+        /// <param name="spillover">What the spillover holds at that moment, which decides whether a meter with nothing acting on it leaches</param>
         /// <param name="newPlan">The leap year and blend from this tick on</param>
         /// <param name="owed">What has to go into the spillover because it didn't divide evenly into the blend</param>
-        private TickState NewTickAtBoundary(TickState atBoundary, Plan plan, out Plan newPlan, out Rational<long> owed)
+        private TickState NewTickAtBoundary(TickState atBoundary, Plan plan, Rational<long> spillover, out Plan newPlan, out Rational<long> owed)
         {
             bool hasRate = ComputeBaseRate(atBoundary.DerivativeDenominator, out M basePerTick, out T tickRate);
             M blendPerTick = plan.BlendPerTick;
@@ -483,10 +515,12 @@ namespace Meters
                 T timeItHad = T.CreateChecked(blendTicksLeft) * atBoundary.DerivativeDenominator;
                 SpreadOverTicks(stillOwed, timeItHad, tickRate, out blendPerTick, out blendTicksLeft, out owed);
             }
-            newPlan = new(UpcomingLeapYear, blendPerTick, blendTicksLeft, Rational<long>.Zero, T.Zero); //A new tick has built up nothing
+            M perTick = WithExtras(basePerTick, hasRate, UpcomingLeapYear, blendPerTick);
+            bool leaching = LeachIfIdle(hasRate, blendPerTick, RationalConversion.Sum(spillover, owed), ref perTick, ref tickRate);
+            newPlan = new(UpcomingLeapYear, blendPerTick, blendTicksLeft, Rational<long>.Zero, T.Zero, leaching); //A new tick has built up nothing
             return atBoundary with
             {
-                Derivative = WithExtras(basePerTick, hasRate, UpcomingLeapYear, blendPerTick),
+                Derivative = perTick,
                 DerivativeDenominator = tickRate,
                 TimeSinceLastIncrement = T.Zero
             };
@@ -498,9 +532,10 @@ namespace Meters
         /// </summary>
         /// <param name="now">The meter with a tick in progress</param>
         /// <param name="plan">The leap year and blend before this</param>
+        /// <param name="spillover">What the spillover holds right now, which decides whether a meter with nothing acting on it leaches</param>
         /// <param name="newPlan">The leap year and blend from this tick on</param>
         /// <param name="owed">What has to go into the spillover because it didn't divide evenly into the blend</param>
-        private TickState NewTickCancelling(TickState now, Plan plan, out Plan newPlan, out Rational<long> owed)
+        private TickState NewTickCancelling(TickState now, Plan plan, Rational<long> spillover, out Plan newPlan, out Rational<long> owed)
         {
             bool hasRate = ComputeBaseRate(now.DerivativeDenominator, out M basePerTick, out T tickRate);
             //What the cancelled tick had built up, which it would have delivered when it landed
@@ -515,13 +550,38 @@ namespace Meters
                 latestItWouldHaveLanded = TimeUntilTick(plan.BlendTicksLeft, now);
             }
             SpreadOverTicks(total, latestItWouldHaveLanded, tickRate, out M blendPerTick, out M blendTicksLeft, out owed);
-            newPlan = new(UpcomingLeapYear, blendPerTick, blendTicksLeft, Rational<long>.Zero, T.Zero); //A new tick has built up nothing
+            M perTick = WithExtras(basePerTick, hasRate, UpcomingLeapYear, blendPerTick);
+            bool leaching = LeachIfIdle(hasRate, blendPerTick, RationalConversion.Sum(spillover, owed), ref perTick, ref tickRate);
+            newPlan = new(UpcomingLeapYear, blendPerTick, blendTicksLeft, Rational<long>.Zero, T.Zero, leaching); //A new tick has built up nothing
             return now with
             {
-                Derivative = WithExtras(basePerTick, hasRate, UpcomingLeapYear, blendPerTick),
+                Derivative = perTick,
                 DerivativeDenominator = tickRate,
                 TimeSinceLastIncrement = T.Zero
             };
+        }
+        /// <summary>
+        /// Decides whether a tick that is about to start is a leach tick, and if so makes it one: 1 toward what the spillover holds, a leach's length from now.
+        /// It is one when nothing else would move the meter (the modifiers ask for nothing and no blend is being paid out), the spillover holds 1 or more either way,
+        /// and the meter may leach in that direction.
+        /// </summary>
+        /// <param name="hasRate">True if the modifiers ask for any change</param>
+        /// <param name="blendPerTick">What a blend adds to this tick. 0 if there is none</param>
+        /// <param name="spillover">What the spillover will hold as the tick starts</param>
+        /// <param name="perTick">What the tick adds. Changed to 1 or -1 for a leach tick</param>
+        /// <param name="tickRate">How long the tick is. Changed to the leach's length for a leach tick</param>
+        /// <returns>True if it is a leach tick</returns>
+        private bool LeachIfIdle(bool hasRate, M blendPerTick, Rational<long> spillover, ref M perTick, ref T tickRate)
+        {
+            if (hasRate || !M.IsZero(blendPerTick) || LeachTickRate <= T.Zero
+                || RationalConversion.Compare(Rational<long>.Abs(spillover), Rational<long>.One) < 0
+                || !CanLeach(spillover.Numerator > 0))
+            {
+                return false;
+            }
+            perTick = spillover.Numerator < 0 ? -M.One : M.One;
+            tickRate = LeachTickRate;
+            return true;
         }
         /// <summary>
         /// Splits an amount evenly over however many ticks it takes to reach the time it would have been delivered by.
@@ -607,6 +667,7 @@ namespace Meters
                 return;
             }
             IsRateChangePending = false;
+            IsLeaching = plan.Leaching;
             CurrentLeapYear = plan.LeapYear;
             BuiltUpAtLastChange = plan.BuiltUp;
             TimeIntoTickAtLastChange = plan.BuiltUpAt;
@@ -636,6 +697,8 @@ namespace Meters
             midAdvanceChanges = 0;
             bool waiting = IsWaitingForTick;
             Rational<long> spilloverRate = _spilloverFraction.Derivative;
+            //What the spillover holds at the point the walk has got to. It hasn't advanced yet, so this starts as what it holds now.
+            Rational<Int128> spilloverSoFar = RationalConversion.Widen(_spilloverFraction.CurrentValue);
             Rational<Int128> owed = new(Int128.Zero, Int128.One);
             List<(Rational<long> rate, T time)>? timeAtEarlierRates = null;
             while (timeElapsed > T.Zero)
@@ -653,6 +716,11 @@ namespace Meters
                 {
                     ticksFirst = plan.BlendTicksLeft;
                 }
+                else if (plan.Leaching && !M.IsZero(state.Derivative))
+                {
+                    //Each leach tick is looked at again when it lands, in case the spillover has less than 1 left by then
+                    ticksFirst = M.One;
+                }
                 else
                 {
                     break;
@@ -667,12 +735,14 @@ namespace Meters
                     }
                     state = base.AdvanceTicks(timeFirst, state);
                     timeElapsed -= timeFirst;
+                    spilloverSoFar += RationalConversion.Widen(spilloverRate) * RationalConversion.Widen(RationalConversion.ToRational(timeFirst));
                     plan = plan with { BlendTicksLeft = BlendTicksAfter(plan, ticksFirst) };
                     (timeAtEarlierRates ??= []).Add((spilloverRate, timeFirst));
                     midAdvanceChanges++;
                 }
-                state = NewTickAtBoundary(state, plan, out plan, out Rational<long> owedNow);
+                state = NewTickAtBoundary(state, plan, RationalConversion.LimitDenominator(spilloverSoFar), out plan, out Rational<long> owedNow);
                 owed += RationalConversion.Widen(owedNow);
+                spilloverSoFar += RationalConversion.Widen(owedNow);
                 spilloverRate = SpilloverRateFor(state, plan);
                 waiting = false;
                 startedNewTick = true;
@@ -886,7 +956,7 @@ namespace Meters
         }
         /// <summary>
         /// Makes sure a card is on the timeline wherever the timeline has to stop for this meter:
-        /// at the tick in progress if anything is waiting for it, or otherwise at the last tick of a blend.
+        /// at the tick in progress if anything is waiting for it or it is a leach tick, or otherwise at the last tick of a blend.
         /// </summary>
         private void UpdateTickCard()
         {
@@ -897,8 +967,9 @@ namespace Meters
                 RemoveTickCard();
                 return;
             }
-            if (IsWaitingForTick && IsTickInProgress)
+            if ((IsWaitingForTick && IsTickInProgress) || IsLeaching)
             {
+                //A leach tick always gets a card, even one that has only just begun, since whether there is another is decided when it lands
                 untilTick = TimeUntilTick(M.One);
             }
             else if (!IsWaitingForTick && IsBlendRunning)
@@ -946,7 +1017,7 @@ namespace Meters
             {
                 return; //It couldn't be taken off when the pause started. Resuming puts one wherever it is needed then.
             }
-            if (IsWaitingForTick && !IsTickInProgress)
+            if ((IsWaitingForTick || IsLeaching) && !IsTickInProgress)
             {
                 StartNewTick();
                 return;
@@ -1023,6 +1094,7 @@ namespace Meters
             //The schedule. Setting the derivative directly is what drops the tick in progress.
             base.SetDerivative(M.Zero, DerivativeDenominator, out _);
             IsRateChangePending = false;
+            IsLeaching = false;
             BlendPerTick = M.Zero;
             BlendTicksLeft = M.Zero;
             BuiltUpAtLastChange = Rational<long>.Zero;
@@ -1115,6 +1187,7 @@ namespace Meters
             base.SetDerivative(original.Derivative, original.DerivativeDenominator, out _);
             SetTimeSinceLastIncrement(original.TimeSinceLastIncrement);
             IsRateChangePending = original.IsRateChangePending;
+            IsLeaching = original.IsLeaching;
             MidAdvanceRateChanges = original.MidAdvanceRateChanges;
             CurrentLeapYear = original.CurrentLeapYear;
             UpcomingLeapYear = original.UpcomingLeapYear;
@@ -1134,6 +1207,7 @@ namespace Meters
                 + (IsPaused ? ", paused" : "")
                 + (CurrentLeapYear != LeapYearState.None ? $", in a {CurrentLeapYear} leap year" : "")
                 + (IsBlendRunning ? $", blending {BlendPerTick} extra into each of the next {BlendTicksLeft} ticks" : "")
+                + (IsLeaching ? ", leaching what its spillover holds" : "")
                 + (IsRateChangePending ? ", rate change waiting for the tick in progress" : "")
                 + (!T.IsZero(TimeIntoTickAtLastChange) ? $", which had built up {BuiltUpAtLastChange} by {TimeIntoTickAtLastChange} into it" : "")
                 + (UpcomingLeapYear != CurrentLeapYear ? $", leap year changing to {UpcomingLeapYear} when the tick in progress lands" : "");

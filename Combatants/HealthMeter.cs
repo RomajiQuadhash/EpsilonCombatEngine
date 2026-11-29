@@ -755,6 +755,14 @@ namespace Combatants
             ApplyRateChange();
         }
         /// <summary>
+        /// A leach can't lower the health while it is Intangible, or raise it while it is Cursed.
+        /// What is left in the spillover is damage or healing that was earned earlier, and it waits like any other until the status is over.
+        /// </summary>
+        protected override bool CanLeach(bool upward)
+        {
+            return upward ? !IsCursed : !IsIntangible;
+        }
+        /// <summary>
         /// Lets damage reach this meter again. Damage over time counts from this moment,
         /// and sources of damage that started in the meantime chip the Guard now, which can Stagger or Break it.
         /// </summary>
