@@ -153,6 +153,8 @@ namespace Combatants
                 _turnRetime = null;
                 if (!HasStatus(Combatants.StatusEffects.Unaware))
                 {
+                    //Says whose turn it is. This throws if the last turn was never cleared.
+                    TurnHolder.Claim(this);
                     TurnStarted?.Invoke(this);
                 }
                 //An Unaware combatant's turn passes with nobody told. It gets a new one the moment it stops being Unaware.
@@ -647,8 +649,9 @@ namespace Combatants
         private TurnCard<T>? _turnCard;
         private TurnRetimeCard<T>? _turnRetime;
         /// <summary>
-        /// Raised when this combatant's turn starts, with this combatant. This is what a Commander listens to, to know it has a decision to make.
-        /// Not raised if the combatant is Unaware when its turn card occurs.
+        /// Raised when this combatant's turn starts, with this combatant. This is what a combat listens to, to know a decision has to be made.
+        /// Just before it is raised, this combatant is put in the TurnHolder. Whatever handles the turn clears the holder when the turn is over.
+        /// Neither happens if the combatant is Unaware when its turn card occurs.
         /// </summary>
         /// <remarks>
         /// Unlike the events on the timeline, whoever listens to this is not carried over to a clone: a cloned combatant starts with nobody listening.

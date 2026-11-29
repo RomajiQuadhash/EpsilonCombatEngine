@@ -182,9 +182,11 @@ namespace Combatants
         /// </summary>
         public override AbstractTurnCard<T, AbstractCombatant<T>>? TurnCard { get => null; set { } }
         /// <summary>
-        /// Not implemented in BaseCombatant: it takes no turns, so this is a holder of its own that nothing else shares and nothing ever claims.
+        /// The holder for whose turn it is. A combat gives every combatant the same one as they are made.
+        /// A combatant that isn't given one has a holder of its own that nothing else shares. BaseCombatant takes no turns, so it never claims it.
         /// </summary>
-        public override CurrentTurnHolder<AbstractCombatant<T>> TurnHolder { get; } = new();
+        public override CurrentTurnHolder<AbstractCombatant<T>> TurnHolder { get => _turnHolder; init => _turnHolder = value; }
+        private CurrentTurnHolder<AbstractCombatant<T>> _turnHolder = new();
         /// <summary>
         /// Not implemented in BaseCombatant: it does nothing about events it is told of.
         /// </summary>
@@ -364,6 +366,8 @@ namespace Combatants
             clone.CanBeKilled = CanBeKilled;
             clone.State = State;
             clone.PendingKnockOut = PendingKnockOut is null ? null : context.GetOrClone(PendingKnockOut);
+            //Here and not as the clone is made: if this combatant is the one being held, cloning the holder comes back for this combatant's clone
+            clone._turnHolder = context.GetOrClone(_turnHolder);
         }
         #endregion
         public override string ToString()

@@ -431,4 +431,161 @@ public class CombatantTurnTests
         Assert.Null(slowClone.TurnRetime);
         Assert.Null(slow.TurnRetime);
     }
+    [Fact(DisplayName = "A turn card puts its combatant in the turn holder when it occurs, and the next turn can't start until the holder is cleared")]
+    public void TurnCardClaimsTheSharedHolder()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        CurrentTurnHolder<AbstractCombatant<int>> holder = new();
+        StatModificationMeter<int> firstDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> firstHealth = new(timeline, 100, 0, 100, firstDefense, new ModifierGroupCounter());
+        Combatant<int> first = new(firstHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { TurnHolder = holder };
+        StatModificationMeter<int> secondDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> secondHealth = new(timeline, 100, 0, 100, secondDefense, new ModifierGroupCounter());
+        Combatant<int> second = new(secondHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { TurnHolder = holder };
+        AbstractCombatant<int>? heldWhenFirstStarted = null;
+        first.TurnStarted += who => heldWhenFirstStarted = who.TurnHolder.Current;
+        //Turns at 5 and at 8
+        TurnCard<int> firstTurn = first.CreateTurn(0, 0, 5, PriorityRank.None, out TurnRetimeCard<int> firstRetime);
+        timeline.AddEvent(firstTurn);
+        timeline.AddEvent(firstRetime);
+        TurnCard<int> secondTurn = second.CreateTurn(0, 0, 8, PriorityRank.None, out TurnRetimeCard<int> secondRetime);
+        timeline.AddEvent(secondTurn);
+        timeline.AddEvent(secondRetime);
+        MostRecentEventHolder<int> reached = new();
+        firstTurn.Occurring += reached.OnTrigger;
+        secondTurn.Occurring += reached.OnTrigger;
+        Assert.Same(holder, first.TurnHolder);
+        Assert.Null(holder.Current);
+
+        while (!ReferenceEquals(reached.MostRecentEvent, firstTurn))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //Already there by the time the combatant says its turn has started
+        Assert.Same(first, heldWhenFirstStarted);
+        Assert.Same(first, holder.Current);
+
+        //Nobody cleared it, so the second combatant's turn has nowhere to go
+        Assert.Throws<TurnClashException>(() =>
+        {
+            while (!ReferenceEquals(reached.MostRecentEvent, secondTurn))
+            {
+                foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+                timeline.SetOpen();
+            }
+        });
+    }
+    [Fact(DisplayName = "Once the turn holder is cleared, the next combatant to have a turn takes it")]
+    public void ClearedHolderGoesToTheNextTurn()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        CurrentTurnHolder<AbstractCombatant<int>> holder = new();
+        StatModificationMeter<int> firstDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> firstHealth = new(timeline, 100, 0, 100, firstDefense, new ModifierGroupCounter());
+        Combatant<int> first = new(firstHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { TurnHolder = holder };
+        StatModificationMeter<int> secondDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> secondHealth = new(timeline, 100, 0, 100, secondDefense, new ModifierGroupCounter());
+        Combatant<int> second = new(secondHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { TurnHolder = holder };
+        //Turns at 5 and at 8
+        TurnCard<int> firstTurn = first.CreateTurn(0, 0, 5, PriorityRank.None, out TurnRetimeCard<int> firstRetime);
+        timeline.AddEvent(firstTurn);
+        timeline.AddEvent(firstRetime);
+        TurnCard<int> secondTurn = second.CreateTurn(0, 0, 8, PriorityRank.None, out TurnRetimeCard<int> secondRetime);
+        timeline.AddEvent(secondTurn);
+        timeline.AddEvent(secondRetime);
+        MostRecentEventHolder<int> reached = new();
+        firstTurn.Occurring += reached.OnTrigger;
+        secondTurn.Occurring += reached.OnTrigger;
+        while (!ReferenceEquals(reached.MostRecentEvent, firstTurn))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        holder.Clear();
+        while (!ReferenceEquals(reached.MostRecentEvent, secondTurn))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        Assert.Same(second, holder.Current);
+    }
+    [Fact(DisplayName = "An Unaware combatant's turn card doesn't take the turn holder")]
+    public void UnawareLeavesTheHolderAlone()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
+        Combatant<int> combatant = new(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        //The turn is at 5, in the middle of being Unaware from 2 to 12
+        TurnCard<int> turn = combatant.CreateTurn(0, 0, 5, PriorityRank.None, out TurnRetimeCard<int> retime);
+        timeline.AddEvent(turn);
+        timeline.AddEvent(retime);
+        timeline.AddEvent(new StatusCard<int>(combatant, StatusEffects.Unaware, null, 2, 10, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline));
+        Card<int, string> whileUnaware = new(8, timeline, PriorityRank.None);
+        timeline.AddEvent(whileUnaware);
+        Card<int, string> afterItEnds = new(13, timeline, PriorityRank.None);
+        timeline.AddEvent(afterItEnds);
+        MostRecentEventHolder<int> reached = new();
+        whileUnaware.Occurring += reached.OnTrigger;
+        afterItEnds.Occurring += reached.OnTrigger;
+
+        while (!ReferenceEquals(reached.MostRecentEvent, whileUnaware))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Null(combatant.TurnHolder.Current);
+
+        while (!ReferenceEquals(reached.MostRecentEvent, afterItEnds))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //The turn it was given when Unaware ended put it in the holder
+        Assert.Same(combatant, combatant.TurnHolder.Current);
+    }
+    [Fact(DisplayName = "Cloned combatants share the clone of the turn holder, which holds the clone of the combatant that was in it")]
+    public void CloneSharesTheClonedHolder()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        CurrentTurnHolder<AbstractCombatant<int>> holder = new();
+        StatModificationMeter<int> firstDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> firstHealth = new(timeline, 100, 0, 100, firstDefense, new ModifierGroupCounter());
+        Combatant<int> first = new(firstHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { TurnHolder = holder };
+        StatModificationMeter<int> secondDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> secondHealth = new(timeline, 100, 0, 100, secondDefense, new ModifierGroupCounter());
+        Combatant<int> second = new(secondHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { TurnHolder = holder };
+        //The first combatant's turn is at 5
+        TurnCard<int> firstTurn = first.CreateTurn(0, 0, 5, PriorityRank.None, out TurnRetimeCard<int> firstRetime);
+        timeline.AddEvent(firstTurn);
+        timeline.AddEvent(firstRetime);
+        MostRecentEventHolder<int> reached = new();
+        firstTurn.Occurring += reached.OnTrigger;
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        CloneContext context = new();
+        timeline.Clone(context);
+        Combatant<int> firstClone = (Combatant<int>)context.GetOrClone<AbstractCombatant<int>>(first);
+        Combatant<int> secondClone = (Combatant<int>)context.GetOrClone<AbstractCombatant<int>>(second);
+        context.GetOrClone(reached);
+        timeline.RewireAllEvents(context);
+
+        Assert.NotSame(holder, firstClone.TurnHolder);
+        Assert.Same(firstClone.TurnHolder, secondClone.TurnHolder);
+        Assert.Same(firstClone, firstClone.TurnHolder.Current);
+        //Clearing the clone's holder leaves the real one as it was
+        firstClone.TurnHolder.Clear();
+        Assert.Same(first, holder.Current);
+    }
 }
