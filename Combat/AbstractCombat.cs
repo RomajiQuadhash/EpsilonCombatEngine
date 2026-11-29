@@ -10,11 +10,11 @@ namespace Combat
         /// <summary>
         /// Contains what combatants are present and what commander if any are assigned. If there is no commander assigned, the turns are skipped.
         /// </summary>
-        public abstract IReadOnlyDictionary<AbstractCombatant<T>,ICommander<T>?> CombatantsAndCommanders { get; }
+        public abstract IReadOnlyDictionary<Combatant<T>,ICommander<T>?> CombatantsAndCommanders { get; }
         /// <summary>
         /// Takes the UUID of a combatant and returns what combatant they are. Useful from mapping actions back from clones.
         /// </summary>
-        public abstract IReadOnlyDictionary<int,AbstractCombatant<T>> ConvertToCombatant { get; }
+        public abstract IReadOnlyDictionary<int,Combatant<T>> ConvertToCombatant { get; }
         //The combat is not responsible for storing them in an order. That is the UI's job
 
         /// <summary>
@@ -42,15 +42,15 @@ namespace Combat
         /// </summary>
         /// <typeparam name="C">What kind of combatant is added. Must match the types allowed by the commander if present</typeparam>
         /// <param name="combatant">The combatant that will be added to the combat</param>
-        /// <param name="commander">What commander is in charge of this combatant. Null means they will take no turns</param>
-        public abstract void RegisterNewCombatant<C>(C combatant, AbstractCommander<T,C>? commander) where C : AbstractCombatant<T>;
+        /// <param name="commander">What commander is in charge of this combatant. Null means they will take no turns. The combat listens to the combatant's TurnStarted and calls its commander's TakeTurn when it is raised</param>
+        public abstract void RegisterNewCombatant<C>(C combatant, AbstractCommander<T,C>? commander) where C : Combatant<T>;
         /// <summary>
         /// Removes a combatant entirely from the simulation. Mostly a cleanup thing if nothing involving it exists anymore. 
         /// Don't do this for say, being knocked out, since it can invalidate anything planning to go that way
         /// </summary>
         /// <param name="combatant">What combatant us to be removed.</param>
         /// <returns>True if successfully removed</returns>
-        public abstract bool RemoveCombatant(AbstractCombatant<T> combatant);
+        public abstract bool RemoveCombatant(Combatant<T> combatant);
         //Tagging out would be removing and registering,
         //using the same UUID for the new combatant if anything going to the old combatant should instead go to the new one
         #endregion
