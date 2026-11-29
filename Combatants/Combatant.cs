@@ -197,6 +197,7 @@ namespace Combatants
         /// <summary>
         /// A status effect event for this combatant is applying or being removed.
         /// A status this combatant already has is not applied again: the second event is cancelled, so it never removes anything either.
+        /// The one exception is a status that was taken over. Its new owner's event is kept, as the event that will remove it.
         /// A status is only removed by an event with the same owner as the status has.
         /// </summary>
         private void OnStatusEvent(IStatusEvent<T> statusEvent)
@@ -208,8 +209,17 @@ namespace Combatants
             StatusEffects status = statusEvent.Status;
             if (statusEvent.LifeCyclePhase == ApplyOrRemove.Apply)
             {
-                if (_statusOwners.ContainsKey(status))
+                if (_statusOwners.TryGetValue(status, out AbstractCombatant<T>? currentOwner))
                 {
+                    IStatusEvent<T> appliedBy = _statusEvents[status];
+                    if (ReferenceEquals(currentOwner, statusEvent.Owner) && !ReferenceEquals(appliedBy.Owner, currentOwner))
+                    {
+                        //The status was taken over, and this is its new owner's event. It doesn't apply the status again.
+                        //It becomes the event that removes it, in place of the old owner's, which could no longer do that anyway.
+                        appliedBy.Cancel();
+                        _statusEvents[status] = statusEvent;
+                        return;
+                    }
                     //Immune to what it already has
                     statusEvent.Cancel();
                     return;
@@ -271,8 +281,28 @@ namespace Combatants
             }
         }
         /// <summary>
+        /// Hands a status effect this combatant has to a new owner. Nothing else about the status changes.
+        /// The event that applied it belongs to the old owner, so from now on it no longer removes the status: not when its time comes,
+        /// and not if the old owner goes down having said it should end then.
+        /// The new owner decides when it ends. It can put a status effect event of its own for the same status on the timeline,
+        /// which doesn't apply the status again but removes it when its time (or its meter) says so. Or it can end the status at once with EndStatus.
+        /// </summary>
+        /// <param name="status">The status to hand over</param>
+        /// <param name="newOwner">The combatant that owns it from now on. Null for nobody</param>
+        /// <returns>True if the owner was changed. False if this combatant doesn't have that status, in which case nothing changes</returns>
+        public bool TakeOverStatus(StatusEffects status, AbstractCombatant<T>? newOwner)
+        {
+            if (!_statusOwners.ContainsKey(status))
+            {
+                return false;
+            }
+            _statusOwners[status] = newOwner;
+            return true;
+        }
+        /// <summary>
         /// Ends one status effect event for this combatant now, whatever time it had left. If it is the event that applied a status this combatant has,
-        /// the status comes off at once. If it hasn't applied yet, it never does. Either way the event is cancelled, so it does nothing later.
+        /// the status comes off at once, unless another combatant has taken the status over since. If it hasn't applied yet, it never does.
+        /// Either way the event is cancelled, so it does nothing later.
         /// Does nothing if the event has already finished or been cancelled.
         /// </summary>
         /// <param name="statusEvent">The event to end. Must be for this combatant</param>
@@ -289,12 +319,33 @@ namespace Combatants
             }
             statusEvent.Cancel();
             StatusEffects status = statusEvent.Status;
-            if (_statusEvents.TryGetValue(status, out IStatusEvent<T>? applied) && ReferenceEquals(applied, statusEvent))
+            //A status that someone else has taken over since is no longer this event's to remove
+            if (_statusEvents.TryGetValue(status, out IStatusEvent<T>? applied) && ReferenceEquals(applied, statusEvent)
+                && ReferenceEquals(_statusOwners[status], statusEvent.Owner))
             {
                 _statusOwners.Remove(status);
                 _statusEvents.Remove(status);
                 OnStatusEnded(status);
             }
+        }
+        /// <summary>
+        /// Takes a status effect off this combatant now, on behalf of its owner. Whatever event was going to remove it is cancelled.
+        /// Like a status effect event, this only removes a status that the combatant given owns.
+        /// </summary>
+        /// <param name="status">The status to take off</param>
+        /// <param name="owner">The combatant ending it, which has to be the one that owns it. Null for a status nobody owns</param>
+        /// <returns>True if the status was taken off. False if this combatant doesn't have it or someone else owns it, in which case nothing changes</returns>
+        public bool EndStatus(StatusEffects status, AbstractCombatant<T>? owner)
+        {
+            if (!_statusOwners.TryGetValue(status, out AbstractCombatant<T>? currentOwner) || !ReferenceEquals(currentOwner, owner))
+            {
+                return false;
+            }
+            _statusEvents[status].Cancel();
+            _statusOwners.Remove(status);
+            _statusEvents.Remove(status);
+            OnStatusEnded(status);
+            return true;
         }
         /// <summary>
         /// Takes every status effect off this combatant at once, and cancels the events that applied them so that none of them does anything later.
