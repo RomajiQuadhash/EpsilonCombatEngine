@@ -90,7 +90,17 @@ namespace Meters
                 }
                 if (T.IsZero(timeRemaining.Time))
                 {
-                   return new(_owningMeter.InstantChange, _owningMeter.CurrentValue, _owningMeter.Derivative, _owningMeter.Range, ThresholdPoint);
+                    if (_owningMeter.DidInstantlyCross(ThresholdPoint, true))
+                    {
+                        return new(_owningMeter.InstantChange, _owningMeter.CurrentValue, _owningMeter.Derivative, _owningMeter.Range, ThresholdPoint);
+                    }
+                    //Due now, but not from an instant change the meter still remembers. Either the time was rounded down to 0 on a whole-number timeline,
+                    //or the instant change that made this due was forgotten when another event at the same moment occurred first (the meter forgets on every advance, even one of 0).
+                    //What the meter remembers now is no use, so this goes by how fast the meter is moving, or says nothing if it isn't moving.
+                    if (M.IsZero(_owningMeter.Derivative))
+                    {
+                        return null;
+                    }
                 }
                 return new(M.Zero, ThresholdPoint, _owningMeter.Derivative, _owningMeter.Range, ThresholdPoint);
             } }

@@ -443,6 +443,55 @@ public class ReachThresholdEventTests
         Assert.Equal(20, data.After);
         Assert.Equal(0, data.ProgressiveChange);
     }
+    [Fact(DisplayName = "An event made due by an instant change has no transition data once its meter has forgotten the change and isn't moving")]
+    public void NoTransitionDataOnceTheJumpIsForgotten()
+    {
+        Timeline<int> timeline = new();
+        InstantChangeMeter<int, int> meter = new(timeline, 50, 0, 100);
+        ReachThresholdEvent<int, int> threshold = new(meter, 60, PriorityRank.MeterLimit, timeline);
+        meter.AddInstantChange(30);
+
+        meter.OnAdvance(timeline, 0); //What another event at the same moment occurring first does
+
+        Assert.Equal(new TimeOrNever<int>(0), threshold.TimeRemaining); //Still due
+        Assert.Null(threshold.TransitionData);
+    }
+    [Fact(DisplayName = "An event made due by an instant change has transition data from its meter's rate once the meter has forgotten the change but is moving")]
+    public void TransitionDataFromTheRateOnceTheJumpIsForgotten()
+    {
+        Timeline<int> timeline = new();
+        LinearContinuousMeter<int, double> meter = new(timeline, 50, 0, 100);
+        meter.SetDerivative(-10);
+        ReachThresholdEvent<int, double> threshold = new(meter, 20, PriorityRank.MeterLimit, timeline);
+        meter.AddInstantChange(-40);
+
+        meter.OnAdvance(timeline, 0);
+
+        Assert.Equal(new TimeOrNever<int>(0), threshold.TimeRemaining);
+        TransitionData<double>? data = threshold.TransitionData;
+        Assert.NotNull(data);
+        Assert.Equal(0, data.Before);
+        Assert.Equal(0, data.After);
+        Assert.Equal(10, data.ProgressiveChange);
+    }
+    [Fact(DisplayName = "On a whole-number timeline, an event due now only because its time was rounded down has transition data from its meter's rate, whatever instant change the meter has just had")]
+    public void TransitionDataWhenTheTimeWasRoundedDown()
+    {
+        Timeline<int> timeline = new();
+        LinearContinuousMeter<int, double> meter = new(timeline, 50, 0, 100);
+        meter.SetDerivative(40);
+        ReachThresholdEvent<int, double> threshold = new(meter, 80, PriorityRank.MeterLimit, timeline);
+        //A jump that stops well short of 80. From 55 it is 5/8 of a time unit away, which on this timeline is now
+        meter.AddInstantChange(5);
+        Assert.Equal(new TimeOrNever<int>(0), threshold.TimeRemaining);
+
+        TransitionData<double>? data = threshold.TransitionData;
+
+        Assert.NotNull(data);
+        Assert.Equal(0, data.Before);
+        Assert.Equal(0, data.After);
+        Assert.Equal(40, data.ProgressiveChange);
+    }
     #endregion
     #region Cloning
     [Fact(DisplayName = "A clone of a ReachThresholdEvent watches the clone of its meter and keeps its settings")]
