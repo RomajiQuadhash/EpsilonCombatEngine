@@ -477,12 +477,14 @@ namespace Combatants
             }
             _dealing.Clear();
             _pausedDealing.Clear();
+            _pausedBundles.Clear(); //Nothing is carried on, so there is nothing to bundle again
         }
         /// <summary>
         /// Ends every damage phase and bleed this combatant is dealing, and keeps them so that ResumeDealing can carry each one on for the time it had left.
         /// </summary>
         private void PauseDealing()
         {
+            EndBundlesForPause();
             foreach (DamagePhaseEvent<T> damagePhase in _dealing)
             {
                 if (IsOver(damagePhase))
@@ -503,13 +505,112 @@ namespace Combatants
         /// </summary>
         private void ResumeDealing()
         {
+            Dictionary<DamagePhaseEvent<T>, DamagePhaseEvent<T>> continuations = [];
             foreach (DamagePhaseEvent<T> paused in _pausedDealing)
             {
                 DamagePhaseEvent<T> continuation = paused.CreateContinuation(paused.WaitLeftWhenEnded);
                 RememberDealing(continuation);
                 OwningTimeline.AddPossibleEvent(continuation);
+                continuations[paused] = continuation;
             }
             _pausedDealing.Clear();
+            RemakeBundlesAfterPause(continuations);
+        }
+        #endregion
+        #region Bundles
+        //Bundles do nothing to the combat. They mark which of this combatant's events belong together, for whatever draws the timeline.
+        private readonly List<IEventBundle<T>> _bundles = [];
+        /// <summary>
+        /// The bundles that were ended when this combatant was Paused, each with the damage phases in it that the pause stopped.
+        /// </summary>
+        private readonly List<(IEventBundle<T> Bundle, List<DamagePhaseEvent<T>> Stopped)> _pausedBundles = [];
+        /// <summary>
+        /// The bundles this combatant made that haven't ended yet.
+        /// </summary>
+        public IReadOnlyList<IEventBundle<T>> Bundles
+        {
+            get
+            {
+                _bundles.RemoveAll(bundle => bundle.HasEnded);
+                return _bundles.ToList();
+            }
+        }
+        /// <summary>
+        /// Bundles a set of events together so that they show on the timeline as one thing. The bundle is an event of its own, which occurs when the first of them occurs
+        /// and again when the last of them has finished. Use it for everything one of this combatant's actions sets going.
+        /// It changes nothing about the events. If this combatant is Paused, the bundle is ended then, and a new one with the same face is made
+        /// (and put on the timeline) when the pause ends, for what the pause stopped and whatever else in the bundle is still running.
+        /// </summary>
+        /// <remarks>Like other events, it isn't put on the timeline. Use AddEvent or AddPossibleEvent once it is made.</remarks>
+        /// <typeparam name="F">Type of the data the bundle carries for display</typeparam>
+        /// <param name="face">What to show for this set of events</param>
+        /// <param name="members">The events. They don't have to be on the timeline yet</param>
+        /// <returns>The bundle</returns>
+        public EventBundle<T, F> CreateBundle<F>(F face, params Okazo<T>[] members)
+        {
+            return CreateBundle(face, false, members);
+        }
+        /// <summary>
+        /// The same as the other CreateBundle, for when the bundle may stand for an animation.
+        /// </summary>
+        /// <typeparam name="F">Type of the data the bundle carries for display</typeparam>
+        /// <param name="face">What to show for this set of events</param>
+        /// <param name="isAnim">
+        /// True if the bundle stands for an animation: a sequence of events that playback shows as one thing playing out.
+        /// It then occurs with the animation priorities and not the Complex ones
+        /// </param>
+        /// <param name="members">The events. They don't have to be on the timeline yet</param>
+        /// <returns>The bundle</returns>
+        public EventBundle<T, F> CreateBundle<F>(F face, bool isAnim, params Okazo<T>[] members)
+        {
+            EventBundle<T, F> bundle = new(face, OwningTimeline, members) { IsAnim = isAnim };
+            _bundles.RemoveAll(ended => ended.HasEnded);
+            _bundles.Add(bundle);
+            return bundle;
+        }
+        /// <summary>
+        /// Ends every bundle this combatant has under way, and keeps them so that RemakeBundlesAfterPause can carry each one on.
+        /// Called before the damage phases are stopped, while it can still be seen which of them each bundle was waiting on.
+        /// </summary>
+        private void EndBundlesForPause()
+        {
+            foreach (IEventBundle<T> bundle in _bundles)
+            {
+                if (bundle.HasEnded)
+                {
+                    continue;
+                }
+                List<DamagePhaseEvent<T>> stopped = bundle.Unfinished.OfType<DamagePhaseEvent<T>>().Where(_dealing.Contains).ToList();
+                bundle.End();
+                _pausedBundles.Add((bundle, stopped));
+            }
+            _bundles.Clear();
+        }
+        /// <summary>
+        /// Makes a new bundle for each one the pause ended: the damage phases that carry on what it stopped, and whatever else in the old bundle hasn't finished.
+        /// One with nothing left gets no new bundle.
+        /// </summary>
+        /// <param name="continuations">For each damage phase the pause stopped that had time left, the one that carries it on</param>
+        private void RemakeBundlesAfterPause(Dictionary<DamagePhaseEvent<T>, DamagePhaseEvent<T>> continuations)
+        {
+            foreach ((IEventBundle<T> bundle, List<DamagePhaseEvent<T>> stopped) in _pausedBundles)
+            {
+                List<Okazo<T>> members = [.. bundle.Unfinished];
+                foreach (DamagePhaseEvent<T> damagePhase in stopped)
+                {
+                    if (continuations.TryGetValue(damagePhase, out DamagePhaseEvent<T>? continuation))
+                    {
+                        members.Add(continuation);
+                    }
+                }
+                if (members.Count > 0)
+                {
+                    IEventBundle<T> followUp = bundle.CreateFollowUp(members);
+                    _bundles.Add(followUp);
+                    OwningTimeline.AddPossibleEvent(followUp.AsOkazo);
+                }
+            }
+            _pausedBundles.Clear();
         }
         #endregion
         #region Bleeding
@@ -970,6 +1071,14 @@ namespace Combatants
                 combatantClone._bleeds.Add((BleedEvent<T>)context.GetOrClone<DamagePhaseEvent<T>>(bleed));
             }
             combatantClone._deathWatch = _deathWatch is null ? null : context.GetOrClone(_deathWatch);
+            foreach (IEventBundle<T> bundle in Bundles)
+            {
+                combatantClone._bundles.Add(context.GetOrClone(bundle));
+            }
+            foreach ((IEventBundle<T> bundle, List<DamagePhaseEvent<T>> stopped) in _pausedBundles)
+            {
+                combatantClone._pausedBundles.Add((context.GetOrClone(bundle), stopped.Select(damagePhase => context.GetOrClone(damagePhase)).ToList()));
+            }
             combatantClone._turnCard = _turnCard is null ? null : (TurnCard<T>)context.GetOrClone<BaseCard<T>>(_turnCard);
             combatantClone._turnRetime = _turnRetime is null ? null : (TurnRetimeCard<T>)context.GetOrClone<BaseCard<T>>(_turnRetime);
             //Whoever listens to TurnStarted is left behind on purpose
