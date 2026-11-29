@@ -35,7 +35,7 @@ namespace Combat
             CommitValidatedAction(combat, combatant);
             return true;
         }
-        protected AbstractCombatant<T> TryGetCombatantByUUID(AbstractCombat<T> combat,int UUID)
+        protected Combatant<T> TryGetCombatantByUUID(AbstractCombat<T> combat,int UUID)
         {
             if (!combat.ConvertToCombatant.TryGetValue(UUID, out var combatant))
             {
@@ -51,12 +51,12 @@ namespace Combat
         /// <param name="combatant">Which combatant are we?</param>
         /// <returns>True if we shouldn't do the action but it isn't worth throwing an exception</returns>
         /// <exception cref="InvalidActionException">If something is so dramatically wrong it should be an exception</exception>
-        protected virtual bool OtherInvalidatingIssues(AbstractCombat<T> combat, AbstractCombatant<T> combatant){ return false; }
+        protected virtual bool OtherInvalidatingIssues(AbstractCombat<T> combat, Combatant<T> combatant){ return false; }
         /// <summary>
         /// This is the method that actually modifies the Combat to do the action
         /// </summary>
         /// <param name="combat">What combat are we trying to do this action in?</param>
         /// <param name="combatant">Which combatant are we?</param>
-        protected abstract void CommitValidatedAction(AbstractCombat<T> combat, AbstractCombatant<T> combatant);
+        protected abstract void CommitValidatedAction(AbstractCombat<T> combat, Combatant<T> combatant);
     }
 }
