@@ -29,10 +29,29 @@ namespace Combatants
         /// </summary>
         public override SpeedMeter<T> Speed { get; }
         /// <summary>
-        /// The priority this combatant's knock out events are given: PlayerKO or EnemyKO. It is the only thing here that depends on whose side it is on,
-        /// and only since the timeline orders the two differently.
+        /// True if a player decides what this combatant does. False unless it is set as the combatant is made, which is the only time it can be.
+        /// It only picks priorities, since the timeline orders a player's knock out, death, bleeding and turn differently from anyone else's.
         /// </summary>
-        public PriorityRank KnockOutPriority { get; }
+        /// <remarks>
+        /// The constructor has already put the knock out event on the timeline by the time this is set, so setting it gives that event its priority again.
+        /// </remarks>
+        public override bool IsPlayerControlled
+        {
+            get => _isPlayerControlled;
+            init
+            {
+                _isPlayerControlled = value;
+                if (PendingKnockOut is not null)
+                {
+                    PendingKnockOut.SettablePriority = KnockOutPriority;
+                }
+            }
+        }
+        private readonly bool _isPlayerControlled;
+        /// <summary>
+        /// The priority this combatant's knock out events are given: PlayerKO if a player controls it, EnemyKO if not.
+        /// </summary>
+        public PriorityRank KnockOutPriority => IsPlayerControlled ? PriorityRank.PlayerKO : PriorityRank.EnemyKO;
         /// <summary>
         /// Whether Kill does anything. Might be set per combatant or per battle (a human enemy that can't be killed while the aliens can).
         /// </summary>
@@ -76,10 +95,9 @@ namespace Combatants
         /// <param name="speedStat">The speed with no buffs or debuffs. More than 0</param>
         /// <param name="minSpeedRatio">The lowest Ratio the speed can be debuffed to. 0 or less</param>
         /// <param name="maxSpeedRatio">The highest Ratio the speed can be buffed to. 0 or more</param>
-        /// <param name="knockOutPriority">The priority for this combatant's knock out events: PlayerKO or EnemyKO</param>
         [SetsRequiredMembers]
-        public BaseCombatant(HealthMeter<T> healthMeter, MaxStatAggregator<T, SpeedMeter<T>> speedAggregator, int speedStat, Rational<long> minSpeedRatio, Rational<long> maxSpeedRatio, PriorityRank knockOutPriority)
-            : this(healthMeter, new SpeedMeter<T>(healthMeter.OwningTimeline, speedStat, minSpeedRatio, maxSpeedRatio, speedAggregator), knockOutPriority)
+        public BaseCombatant(HealthMeter<T> healthMeter, MaxStatAggregator<T, SpeedMeter<T>> speedAggregator, int speedStat, Rational<long> minSpeedRatio, Rational<long> maxSpeedRatio)
+            : this(healthMeter, new SpeedMeter<T>(healthMeter.OwningTimeline, speedStat, minSpeedRatio, maxSpeedRatio, speedAggregator), false)
         {
             WatchForKnockOut();
         }
@@ -88,14 +106,14 @@ namespace Combatants
         /// </summary>
         /// <param name="healthMeter">The meter for this combatant's health</param>
         /// <param name="speed">This combatant's speed meter, already made</param>
-        /// <param name="knockOutPriority">The priority for this combatant's knock out events</param>
+        /// <param name="isPlayerControlled">True if a player decides what this combatant does</param>
         [SetsRequiredMembers]
-        protected BaseCombatant(HealthMeter<T> healthMeter, SpeedMeter<T> speed, PriorityRank knockOutPriority)
+        protected BaseCombatant(HealthMeter<T> healthMeter, SpeedMeter<T> speed, bool isPlayerControlled)
         {
             OwningTimeline = healthMeter.OwningTimeline;
             HealthMeter = healthMeter;
             Speed = speed;
-            KnockOutPriority = knockOutPriority;
+            _isPlayerControlled = isPlayerControlled;
         }
 
         #region Combat stats
@@ -272,19 +290,21 @@ namespace Combatants
         /// Makes the card that revives this combatant at a given health after a length of time. The health to come back at is the card's face.
         /// If the combatant isn't knocked out when the card occurs, the card does nothing.
         /// </summary>
-        /// <remarks>Like other cards, it isn't put on the timeline. Use AddEvent or AddPossibleEvent once it is made.</remarks>
+        /// <remarks>
+        /// Like other cards, it isn't put on the timeline. Use AddEvent or AddPossibleEvent once it is made.
+        /// Its priority is PlayerRes if a player controls this combatant, and EnemyRes if not.
+        /// </remarks>
         /// <param name="timeToEvent">How long from now until the revive</param>
         /// <param name="newHealth">The health to come back at. Must be more than 0 and no more than the health meter's maximum</param>
-        /// <param name="priority">PlayerRes for a player's combatant. Enemies have no priority of their own for this yet</param>
         /// <returns>The card, which revives this combatant when it occurs</returns>
         /// <exception cref="ArgumentOutOfRangeException">If newHealth is 0 or less, or above the health meter's maximum</exception>
-        public Card<T, int> CreateReviveCard(T timeToEvent, int newHealth, PriorityRank priority)
+        public Card<T, int> CreateReviveCard(T timeToEvent, int newHealth)
         {
             if (newHealth <= 0 || newHealth > HealthMeter.MaxValue)
             {
                 throw new ArgumentOutOfRangeException(nameof(newHealth), newHealth, $"The health to come back at must be more than 0 and at most {HealthMeter.MaxValue}");
             }
-            Card<T, int> revive = new(timeToEvent, OwningTimeline, priority) { Face = newHealth };
+            Card<T, int> revive = new(timeToEvent, OwningTimeline, IsPlayerControlled ? PriorityRank.PlayerRes : PriorityRank.EnemyRes) { Face = newHealth };
             revive.Occurring += OnReviveCard;
             return revive;
         }
@@ -331,7 +351,7 @@ namespace Combatants
         /// <param name="context">The clone context, for the clones of the meters</param>
         protected virtual BaseCombatant<T> CreateEmptyForClone(CloneContext context)
         {
-            return new BaseCombatant<T>(context.GetOrClone(HealthMeter), context.GetOrClone(Speed), KnockOutPriority);
+            return new BaseCombatant<T>(context.GetOrClone(HealthMeter), context.GetOrClone(Speed), IsPlayerControlled);
         }
         /// <summary>
         /// Fills in a clone to match this combatant. Override this (but always call base.CopyPropertiesForClone) in subclasses to copy any additional properties.

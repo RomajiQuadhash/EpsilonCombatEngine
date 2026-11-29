@@ -20,7 +20,7 @@ public class BaseCombatantTests
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 80, 0, 100, defense, new ModifierGroupCounter());
 
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
 
         Assert.Equal(CombatantState.Up, combatant.State);
         Assert.True(combatant.IsActive);
@@ -42,8 +42,8 @@ public class BaseCombatantTests
         HealthMeter<int> otherHealth = new(timeline, 80, 0, 100, otherDefense, new ModifierGroupCounter());
         MaxStatAggregator<int, SpeedMeter<int>> aggregator = new();
 
-        BaseCombatant<int> slow = new(health, aggregator, 10, new Rational<long>(-4), new Rational<long>(3), PriorityRank.PlayerKO);
-        BaseCombatant<int> fast = new(otherHealth, aggregator, 20, new Rational<long>(-4), new Rational<long>(3), PriorityRank.EnemyKO);
+        BaseCombatant<int> slow = new(health, aggregator, 10, new Rational<long>(-4), new Rational<long>(3)) { IsPlayerControlled = true };
+        BaseCombatant<int> fast = new(otherHealth, aggregator, 20, new Rational<long>(-4), new Rational<long>(3));
 
         Assert.Equal(10, slow.Speed.BaseStat);
         Assert.Equal(new Rational<long>(-4), slow.Speed.MinValue);
@@ -61,11 +61,11 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 80, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> guardedDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int>.BuildGuard(timeline, 25, new Rational<long>(-4), new Rational<long>(3), out LinearContinuousMeter<int, double> guard, out StatModificationMeter<int> guardStrength);
         HealthMeter<int> guardedHealth = new(timeline, 80, 0, 100, guardedDefense, new ModifierGroupCounter(), guard, guardStrength);
-        BaseCombatant<int> guarded = new(guardedHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> guarded = new(guardedHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
 
         Assert.Same(defense, combatant.ChangeableStats[CombatStats.Defense]);
         Assert.Same(combatant.Speed, combatant.ChangeableStats[CombatStats.Speed]);
@@ -89,7 +89,7 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 80, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
 
         combatant.StatusEffects = new Dictionary<StatusEffects, AbstractCombatant<int>?> { [StatusEffects.Sleep] = combatant };
         combatant.StatusEffects.Add(StatusEffects.Silence, null);
@@ -114,7 +114,7 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         //10 a tick, so 0 at 10
         health.AddDamage(new ModInstance<int, int>(100, 5));
         Card<int, string> beforeKnockOut = new(9, timeline, PriorityRank.None);
@@ -151,7 +151,7 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         Card<int, string> afterKnockOut = new(1, timeline, PriorityRank.None);
         timeline.AddEvent(afterKnockOut);
         Card<int, string> afterHeal = new(20, timeline, PriorityRank.None);
@@ -188,7 +188,7 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         Card<int, string> afterFirstKnockOut = new(1, timeline, PriorityRank.None);
         timeline.AddEvent(afterFirstKnockOut);
         Card<int, string> afterSecondKnockOut = new(2, timeline, PriorityRank.None);
@@ -226,7 +226,7 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         health.AddDamage(new ModInstance<int, int>(10, 5));
 
         Assert.False(combatant.Revive(50));
@@ -235,8 +235,8 @@ public class BaseCombatantTests
         Assert.Single(health.DamageModifiers);
         Assert.Throws<ArgumentOutOfRangeException>(() => combatant.Revive(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => combatant.Revive(101));
-        Assert.Throws<ArgumentOutOfRangeException>(() => combatant.CreateReviveCard(5, 0, PriorityRank.PlayerRes));
-        Assert.Throws<ArgumentOutOfRangeException>(() => combatant.CreateReviveCard(5, 101, PriorityRank.PlayerRes));
+        Assert.Throws<ArgumentOutOfRangeException>(() => combatant.CreateReviveCard(5, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => combatant.CreateReviveCard(5, 101));
     }
     [Fact(DisplayName = "A revive card brings a knocked out combatant back up when it occurs, at the health on its face")]
     public void ReviveCardRevivesWhenItOccurs()
@@ -244,8 +244,8 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
-        timeline.AddEvent(combatant.CreateReviveCard(5, 60, PriorityRank.PlayerRes));
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
+        timeline.AddEvent(combatant.CreateReviveCard(5, 60));
         Card<int, string> beforeRevive = new(4, timeline, PriorityRank.None);
         timeline.AddEvent(beforeRevive);
         Card<int, string> afterRevive = new(6, timeline, PriorityRank.None);
@@ -279,8 +279,8 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
-        timeline.AddEvent(combatant.CreateReviveCard(5, 60, PriorityRank.PlayerRes));
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
+        timeline.AddEvent(combatant.CreateReviveCard(5, 60));
         Card<int, string> afterRevive = new(6, timeline, PriorityRank.None);
         timeline.AddEvent(afterRevive);
         MostRecentEventHolder<int> reached = new();
@@ -314,7 +314,7 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO) { CanBeKilled = true };
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         Card<int, string> afterKnockOut = new(1, timeline, PriorityRank.None);
         timeline.AddEvent(afterKnockOut);
         MostRecentEventHolder<int> reached = new();
@@ -341,7 +341,7 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO) { CanBeKilled = true };
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         health.AddDamage(new ModInstance<int, int>(100, 5));
         Card<int, string> longAfter = new(40, timeline, PriorityRank.None);
         timeline.AddEvent(longAfter);
@@ -386,7 +386,7 @@ public class BaseCombatantTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         Card<int, string> afterKnockOut = new(1, timeline, PriorityRank.None);
         timeline.AddEvent(afterKnockOut);
         MostRecentEventHolder<int> reached = new();
@@ -414,4 +414,25 @@ public class BaseCombatantTests
         Assert.Equal(0, combatant.Health);
     }
     #endregion
+    [Fact(DisplayName = "A combatant's knock out event and revive card have the player's priorities if a player controls it, and the enemy's if nothing says so")]
+    public void KnockOutPriorityFollowsWhoControlsIt()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
+        StatModificationMeter<int> otherDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> otherHealth = new(timeline, 100, 0, 100, otherDefense, new ModifierGroupCounter());
+
+        BaseCombatant<int> players = new(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
+        BaseCombatant<int> other = new(otherHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+
+        Assert.True(players.IsPlayerControlled);
+        Assert.Equal(PriorityRank.PlayerKO, players.PendingKnockOut!.Priority);
+        Assert.False(other.IsPlayerControlled);
+        Assert.Equal(PriorityRank.EnemyKO, other.PendingKnockOut!.Priority);
+        //The card that revives it goes the same way
+        Assert.Equal(PriorityRank.PlayerRes, players.CreateReviveCard(5, 50).Priority);
+        Assert.Equal(PriorityRank.EnemyRes, other.CreateReviveCard(5, 50).Priority);
+    }
 }

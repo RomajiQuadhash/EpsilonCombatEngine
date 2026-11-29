@@ -19,8 +19,8 @@ public class CombatantBleedTests
         Timeline<int> timeline = new();
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
-        Combatant<int> even = new(new HealthMeter<int>(timeline, 100, 0, 100, defense, new ModifierGroupCounter()), speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
-        Combatant<int> uneven = new(new HealthMeter<int>(timeline, 95, 0, 95, defense, new ModifierGroupCounter()), speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> even = new(new HealthMeter<int>(timeline, 100, 0, 100, defense, new ModifierGroupCounter()), speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
+        Combatant<int> uneven = new(new HealthMeter<int>(timeline, 95, 0, 95, defense, new ModifierGroupCounter()), speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         Rational<long> limit = BattleTuning.BleedLimit;
 
         Assert.Equal(-(int)((100 * limit.Numerator + limit.Denominator - 1) / limit.Denominator), even.BleedMinimum);
@@ -34,7 +34,7 @@ public class CombatantBleedTests
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         //A maximum of 1000, so that the bleed minimum is far enough below 0 not to be reached here
         HealthMeter<int> health = new(timeline, 15, 0, 1000, defense, new ModifierGroupCounter());
-        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath) { CanBeKilled = true };
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         //From 1 to 13 at 10 a tick: 5 at 6 and -5 at 11
         BleedEvent<int> bleed = new(combatant, null, new ModInstance<int, int>(100, 5), 1, 12, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd);
         timeline.AddEvent(bleed);
@@ -77,7 +77,7 @@ public class CombatantBleedTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath) { CanBeKilled = true };
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         //From 1 to 7
         timeline.AddEvent(new BleedEvent<int>(combatant, null, new ModInstance<int, int>(100, 5), 1, 6, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd));
         Card<int, string> afterBleeding = new(20, timeline, PriorityRank.None);
@@ -114,7 +114,7 @@ public class CombatantBleedTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 5, 0, 100, defense, new ModifierGroupCounter());
-        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath) { CanBeKilled = true };
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         //Far more than it takes to get from 5 to the minimum
         timeline.AddEvent(new BleedEvent<int>(combatant, null, new ModInstance<int, int>(1000, 5), 1, 50, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd));
         Card<int, string> longAfter = new(60, timeline, PriorityRank.None);
@@ -139,7 +139,7 @@ public class CombatantBleedTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 100, defense, new ModifierGroupCounter());
-        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         //10 a tick: 10 at 6 and 0 at 11
         timeline.AddEvent(new BleedEvent<int>(combatant, null, new ModInstance<int, int>(100, 5), 1, 50, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd));
         Card<int, string> during = new(8, timeline, PriorityRank.None);
@@ -174,7 +174,7 @@ public class CombatantBleedTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath) { CanBeKilled = true };
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         //One from 1 to 6 and one from 2 to 22, each 1 a tick
         timeline.AddEvent(new BleedEvent<int>(combatant, null, new ModInstance<int, int>(10, 5), 1, 5, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd));
         timeline.AddEvent(new BleedEvent<int>(combatant, null, new ModInstance<int, int>(10, 5), 2, 20, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd));
@@ -209,7 +209,7 @@ public class CombatantBleedTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 1000, defense, new ModifierGroupCounter());
-        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath) { CanBeKilled = true };
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         //A heal that is running when it is knocked out, which should be gone once the bleed starts
         health.Add(new ModInstance<int, int>(50, 5));
         //From 2 to 32, at 2 a tick: -2 at 7 and -4 at 12
@@ -268,7 +268,7 @@ public class CombatantBleedTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 20, 0, 1000, defense, new ModifierGroupCounter());
-        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath) { CanBeKilled = true };
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         //From 2 to 32
         BleedEvent<int> bleed = new(combatant, null, new ModInstance<int, int>(20, 5), 2, 30, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd);
         timeline.AddEvent(bleed);

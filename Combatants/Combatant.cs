@@ -18,9 +18,9 @@ namespace Combatants
     public class Combatant<T> : BaseCombatant<T> where T : INumber<T>
     {
         /// <summary>
-        /// The priority this combatant's death event is given: PlayerDeath or EnemyDeath.
+        /// The priority this combatant's death event is given: PlayerDeath if a player controls it, EnemyDeath if not.
         /// </summary>
-        public PriorityRank DeathPriority { get; }
+        public PriorityRank DeathPriority => IsPlayerControlled ? PriorityRank.PlayerDeath : PriorityRank.EnemyDeath;
         private readonly Dictionary<CombatStats, StatModificationMeter<T>> _otherStats;
         private readonly Dictionary<MeterTypes, IMeter<T>> _otherMeters;
 
@@ -32,8 +32,6 @@ namespace Combatants
         /// <param name="speedStat">The speed with no buffs or debuffs. More than 0</param>
         /// <param name="minSpeedRatio">The lowest Ratio the speed can be debuffed to. 0 or less</param>
         /// <param name="maxSpeedRatio">The highest Ratio the speed can be buffed to. 0 or more</param>
-        /// <param name="knockOutPriority">The priority for this combatant's knock out events: PlayerKO or EnemyKO</param>
-        /// <param name="deathPriority">The priority for this combatant's death event: PlayerDeath or EnemyDeath</param>
         /// <param name="otherStats">
         /// The stats this combatant has besides Speed, Defense and GuardStrength (which come from its speed and health): any of Attack, Precision and Evasion.
         /// Leave out the ones it doesn't have, or all of them
@@ -42,11 +40,9 @@ namespace Combatants
         /// <exception cref="ArgumentException">If otherStats has Speed, Defense or GuardStrength, or otherMeters has Guard, or one of the meters can't be cloned</exception>
         [SetsRequiredMembers]
         public Combatant(HealthMeter<T> healthMeter, MaxStatAggregator<T, SpeedMeter<T>> speedAggregator, int speedStat, Rational<long> minSpeedRatio, Rational<long> maxSpeedRatio,
-            PriorityRank knockOutPriority, PriorityRank deathPriority,
             IReadOnlyDictionary<CombatStats, StatModificationMeter<T>>? otherStats = null, IReadOnlyDictionary<MeterTypes, IMeter<T>>? otherMeters = null)
-            : base(healthMeter, speedAggregator, speedStat, minSpeedRatio, maxSpeedRatio, knockOutPriority)
+            : base(healthMeter, speedAggregator, speedStat, minSpeedRatio, maxSpeedRatio)
         {
-            DeathPriority = deathPriority;
             _otherStats = [];
             _otherMeters = [];
             if (otherStats is not null)
@@ -80,11 +76,10 @@ namespace Combatants
         /// Constructor that only sets what it is given, for clones. It puts nothing on the timeline.
         /// </summary>
         [SetsRequiredMembers]
-        protected Combatant(HealthMeter<T> healthMeter, SpeedMeter<T> speed, PriorityRank knockOutPriority, PriorityRank deathPriority,
+        protected Combatant(HealthMeter<T> healthMeter, SpeedMeter<T> speed, bool isPlayerControlled,
             Dictionary<CombatStats, StatModificationMeter<T>> otherStats, Dictionary<MeterTypes, IMeter<T>> otherMeters)
-            : base(healthMeter, speed, knockOutPriority)
+            : base(healthMeter, speed, isPlayerControlled)
         {
-            DeathPriority = deathPriority;
             _otherStats = otherStats;
             _otherMeters = otherMeters;
         }
@@ -345,16 +340,20 @@ namespace Combatants
         /// <summary>
         /// Makes a bleed that this combatant causes on another (or on itself), owned by this combatant, and remembers it the same way as a damage phase.
         /// </summary>
-        /// <remarks>Like other events, it isn't put on the timeline. Use AddEvent or AddPossibleEvent once it is made.</remarks>
+        /// <remarks>
+        /// Like other events, it isn't put on the timeline. Use AddEvent or AddPossibleEvent once it is made.
+        /// Its priorities are the player's bleed priorities if a player controls the target, and the enemy's if not.
+        /// </remarks>
         /// <param name="target">The combatant that will bleed</param>
         /// <param name="damage">The damage as it is before Defense: how much per tick (more than 0) and how often it ticks</param>
         /// <param name="waitingTime">How long from now until the bleed starts</param>
         /// <param name="applyTime">How long the bleed lasts. More than 0</param>
-        /// <param name="applyPriority">The priority while it is waiting to start: PlayerBleedStart or EnemyBleedStart</param>
-        /// <param name="removePriority">The priority while it is waiting to stop: PlayerBleedEnd or EnemyBleedEnd</param>
-        public BleedEvent<T> CreateBleed(AbstractCombatant<T> target, ModInstance<T, int> damage, T waitingTime, T applyTime, PriorityRank? applyPriority, PriorityRank? removePriority)
+        public BleedEvent<T> CreateBleed(AbstractCombatant<T> target, ModInstance<T, int> damage, T waitingTime, T applyTime)
         {
-            BleedEvent<T> bleed = new(target, this, damage, waitingTime, applyTime, applyPriority, removePriority);
+            //The priorities go by who is bleeding, not by who caused it
+            PriorityRank startPriority = target.IsPlayerControlled ? PriorityRank.PlayerBleedStart : PriorityRank.EnemyBleedStart;
+            PriorityRank endPriority = target.IsPlayerControlled ? PriorityRank.PlayerBleedEnd : PriorityRank.EnemyBleedEnd;
+            BleedEvent<T> bleed = new(target, this, damage, waitingTime, applyTime, startPriority, endPriority);
             RememberDealing(bleed);
             return bleed;
         }
@@ -723,7 +722,7 @@ namespace Combatants
                 //The constructor checked that every one of these can be cloned
                 otherMeters.Add(meter.Key, (IMeter<T>)context.GetOrClone((ICombatCloneable)meter.Value));
             }
-            return new Combatant<T>(context.GetOrClone(HealthMeter), context.GetOrClone(Speed), KnockOutPriority, DeathPriority, otherStats, otherMeters);
+            return new Combatant<T>(context.GetOrClone(HealthMeter), context.GetOrClone(Speed), IsPlayerControlled, otherStats, otherMeters);
         }
         protected override void CopyPropertiesForClone(BaseCombatant<T> clone, CloneContext context)
         {

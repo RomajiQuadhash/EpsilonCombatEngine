@@ -22,9 +22,9 @@ public class CombatantTests
         StatModificationMeter<int> attack = new(timeline, 12, new Rational<long>(-6), new Rational<long>(6));
         StatModificationMeter<int> precision = new(timeline, 8, new Rational<long>(-6), new Rational<long>(6));
         LinearDiscreteMeter<int, int> mp = new(timeline, 30, 0, 50);
-        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath,
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6),
             new Dictionary<CombatStats, StatModificationMeter<int>> { [CombatStats.Attack] = attack, [CombatStats.Precision] = precision },
-            new Dictionary<MeterTypes, IMeter<int>> { [MeterTypes.MP] = mp });
+            new Dictionary<MeterTypes, IMeter<int>> { [MeterTypes.MP] = mp }) { IsPlayerControlled = true };
 
         Assert.Same(attack, combatant.ChangeableStats[CombatStats.Attack]);
         Assert.Same(precision, combatant.ChangeableStats[CombatStats.Precision]);
@@ -51,11 +51,11 @@ public class CombatantTests
         StatModificationMeter<int> another = new(timeline, 12, new Rational<long>(-6), new Rational<long>(6));
         LinearContinuousMeter<int, double> anotherGuard = new(timeline, 10, 0, 10);
 
-        Assert.Throws<ArgumentException>(() => new Combatant<int>(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath,
+        Assert.Throws<ArgumentException>(() => new Combatant<int>(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6),
             new Dictionary<CombatStats, StatModificationMeter<int>> { [CombatStats.Defense] = another }));
-        Assert.Throws<ArgumentException>(() => new Combatant<int>(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath,
+        Assert.Throws<ArgumentException>(() => new Combatant<int>(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6),
             new Dictionary<CombatStats, StatModificationMeter<int>> { [CombatStats.Speed] = another }));
-        Assert.Throws<ArgumentException>(() => new Combatant<int>(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath,
+        Assert.Throws<ArgumentException>(() => new Combatant<int>(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6),
             null, new Dictionary<MeterTypes, IMeter<int>> { [MeterTypes.Guard] = anotherGuard }));
     }
     [Fact(DisplayName = "A cloned combatant has its own stats and meters, its statuses name the cloned owners, and what happens to the clone leaves the original as it was")]
@@ -67,14 +67,14 @@ public class CombatantTests
         HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
         StatModificationMeter<int> attack = new(timeline, 12, new Rational<long>(-6), new Rational<long>(6));
         LinearDiscreteMeter<int, int> mp = new(timeline, 30, 0, 50);
-        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath,
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6),
             new Dictionary<CombatStats, StatModificationMeter<int>> { [CombatStats.Attack] = attack },
-            new Dictionary<MeterTypes, IMeter<int>> { [MeterTypes.MP] = mp });
+            new Dictionary<MeterTypes, IMeter<int>> { [MeterTypes.MP] = mp }) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO, PriorityRank.EnemyDeath) { CanBeKilled = true };
+        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { CanBeKilled = true };
         //The attacker's bleed on the target runs from 1 to 11 at 1 a tick, and its Silence on the target from 1 to 31
-        BleedEvent<int> bleed = attacker.CreateBleed(target, new ModInstance<int, int>(10, 5), 1, 10, PriorityRank.EnemyBleedStart, PriorityRank.EnemyBleedEnd);
+        BleedEvent<int> bleed = attacker.CreateBleed(target, new ModInstance<int, int>(10, 5), 1, 10);
         timeline.AddEvent(bleed);
         StatusCard<int> silence = new(target, StatusEffects.Silence, attacker, 1, 30, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
         timeline.AddEvent(silence);
@@ -153,10 +153,10 @@ public class CombatantTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
-        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO, PriorityRank.EnemyDeath) { CanBeKilled = true };
+        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { CanBeKilled = true };
         LinearContinuousMeter<int, double> meter = new(timeline, 0, -100, 100);
         //One status of each kind on the target, all owned by the attacker, and a bleed. Everything applies at 1 and none of it ends before 3
         StatusCard<int> byTime = new(target, StatusEffects.Silence, attacker, 1, 30, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
@@ -165,7 +165,7 @@ public class CombatantTests
         timeline.AddEvent(byMeter);
         StatusDiscreteThresholdEvent<int, int> byTicks = new(target, StatusEffects.Unaware, attacker, 1, attackerHealth, 10, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
         timeline.AddEvent(byTicks);
-        BleedEvent<int> bleed = attacker.CreateBleed(target, new ModInstance<int, int>(10, 5), 1, 30, PriorityRank.EnemyBleedStart, PriorityRank.EnemyBleedEnd);
+        BleedEvent<int> bleed = attacker.CreateBleed(target, new ModInstance<int, int>(10, 5), 1, 30);
         timeline.AddEvent(bleed);
         Card<int, string> cloneAt = new(3, timeline, PriorityRank.None);
         timeline.AddEvent(cloneAt);
@@ -212,7 +212,7 @@ public class CombatantTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
-        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
         //Would run from 1 to 21, and is paused from 8 to 18
