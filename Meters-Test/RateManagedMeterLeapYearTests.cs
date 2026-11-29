@@ -1,3 +1,4 @@
+using CoreMetrics;
 using Meters;
 using Rationalz;
 using System.Numerics;
@@ -351,6 +352,125 @@ namespace Meters_Test
             Assert.Equal(Fraction(1011), Fraction(meter.CurrentValue) + meter.CurrentSpilloverFraction);
             Assert.True(Rational<long>.Abs(meter.CurrentSpilloverFraction) < Fraction(2), $"Spillover ended at {meter.CurrentSpilloverFraction}");
             Assert.Equal(0, meter.MidAdvanceRateChanges);
+        }
+        [Fact(DisplayName = "On a whole-number timeline only one leap year event occurs for a meter at any one moment, so a source joining partway through a slower tick can't set them off forever")]
+        public void OneLeapYearEventPerMoment()
+        {
+            Timeline<int> timeline = new();
+            RateManagedMeter<int, int> meter = new(timeline, 0, -1000, 1000);
+            meter.Add(new ModInstance<int, int>(3, 3));
+            //At 1 the tick has built up 1. Joined by -2 every 1, the meter ticks every 1 and loses 1 per time unit from then on.
+            //The 1 that was built up starts a positive leap year, whose end is under 1 time unit away, which on this timeline is now.
+            //Ending it there leaves the spillover where it was, which would start it again, and so on without the timeline moving.
+            Marker(timeline, 1, () => meter.Add(new ModInstance<int, int>(-2, 1)));
+            int at3 = 0;
+            Marker(timeline, 3, () => at3 = meter.CurrentValue);
+            Card<int, string> end = Marker(timeline, 14);
+            MostRecentEventHolder<int> reached = new();
+            end.Occurring += reached.OnTrigger;
+            Dictionary<int, int> leapYearEventsAt = [];
+            int clock = 0;
+            int steps = 0;
+            while (reached.MostRecentEvent is null)
+            {
+                foreach (StepReport<int> report in timeline.TakeSteps())
+                {
+                    Assert.True(++steps < 2000, "The leap year events kept setting each other off.");
+                    clock += report.AdvanceAmount;
+                    if (report.OccurredEvent is LeapYearEvent<int, int>)
+                    {
+                        leapYearEventsAt[clock] = leapYearEventsAt.GetValueOrDefault(clock) + 1;
+                    }
+                }
+                timeline.SetOpen();
+            }
+
+            Assert.NotEmpty(leapYearEventsAt);
+            Assert.All(leapYearEventsAt.Values, count => Assert.Equal(1, count));
+            //1 built up by 1 and then -1 per time unit, so 2 less the time
+            Assert.Equal(-1, at3);
+            Assert.Equal(-12, meter.CurrentValue);
+            Assert.Equal(Fraction(0), meter.CurrentSpilloverFraction);
+        }
+        [Fact(DisplayName = "On a whole-number timeline, a held leap year event that would be due now is due in 1 instead, and is due once the timeline has moved and the spillover has got to its threshold")]
+        public void HeldLeapYearEventWaitsForTimeToMove()
+        {
+            Timeline<int> timeline = new();
+            LinearContinuousMeter<int, Rational<long>> spillover = new(timeline, Fraction(1, 2), Fraction(-10), Fraction(10));
+            spillover.SetDerivative(Fraction(3, 4)); //At 1 in 2/3 of a time unit, which on this timeline is now
+            LeapYearEvent<int, int> start = new(spillover, Fraction(1), PriorityRank.MeterBookkeeping, timeline) { Direction = ThresholdDirection.Up };
+            Assert.Equal(new TimeOrNever<int>(0), start.TimeRemaining);
+
+            start.HoldUntilTimeMoves = true;
+            Assert.Equal(new TimeOrNever<int>(1), start.TimeRemaining);
+
+            //The timeline moves by 0 for each event at the same moment. That isn't time moving.
+            spillover.OnAdvance(timeline, 0);
+            start.OnAdvance(timeline, 0);
+            Assert.True(start.HoldUntilTimeMoves);
+            Assert.Equal(new TimeOrNever<int>(1), start.TimeRemaining);
+
+            spillover.OnAdvance(timeline, 1);
+            start.OnAdvance(timeline, 1);
+            Assert.Equal(Fraction(5, 4), spillover.CurrentValue);
+            Assert.False(start.HoldUntilTimeMoves);
+            Assert.Equal(new TimeOrNever<int>(0), start.TimeRemaining);
+
+            //It stays due while other events at this new moment occur first
+            spillover.OnAdvance(timeline, 0);
+            start.OnAdvance(timeline, 0);
+            Assert.Equal(new TimeOrNever<int>(0), start.TimeRemaining);
+        }
+        [Fact(DisplayName = "A held leap year event is still due at once when an instant change takes the spillover over its threshold")]
+        public void HeldLeapYearEventStillAnswersAnInstantChange()
+        {
+            Timeline<int> timeline = new();
+            LinearContinuousMeter<int, Rational<long>> spillover = new(timeline, Fraction(1, 2), Fraction(-10), Fraction(10));
+            LeapYearEvent<int, int> start = new(spillover, Fraction(1), PriorityRank.MeterBookkeeping, timeline)
+            {
+                Direction = ThresholdDirection.Up,
+                HoldUntilTimeMoves = true
+            };
+            Assert.True(start.TimeRemaining.IsNever); //The spillover isn't moving
+
+            spillover.AddInstantChange(Fraction(1));
+
+            Assert.Equal(new TimeOrNever<int>(0), start.TimeRemaining);
+        }
+        [Fact(DisplayName = "On a floating point timeline holding a leap year event changes nothing, since its time is never rounded down to now")]
+        public void HoldingDoesNothingOnAFloatingPointTimeline()
+        {
+            Timeline<double> timeline = new();
+            LinearContinuousMeter<double, Rational<long>> spillover = new(timeline, Fraction(1), Fraction(-10), Fraction(10));
+            spillover.SetDerivative(Fraction(1, 4));
+            LeapYearEvent<double, int> start = new(spillover, Fraction(1), PriorityRank.MeterBookkeeping, timeline)
+            {
+                Direction = ThresholdDirection.Up,
+                HoldUntilTimeMoves = true
+            };
+
+            //On the threshold, so due now, held or not
+            Assert.Equal(new TimeOrNever<double>(0), start.TimeRemaining);
+        }
+        [Fact(DisplayName = "A clone of a held leap year event is held too")]
+        public void CloneOfAHeldLeapYearEventIsHeld()
+        {
+            Timeline<int> timeline = new();
+            LinearContinuousMeter<int, Rational<long>> spillover = new(timeline, Fraction(1, 2), Fraction(-10), Fraction(10));
+            spillover.SetDerivative(Fraction(3, 4));
+            LeapYearEvent<int, int> start = new(spillover, Fraction(1), PriorityRank.MeterBookkeeping, timeline)
+            {
+                Direction = ThresholdDirection.Up,
+                HoldUntilTimeMoves = true
+            };
+            timeline.AddEvent(start);
+            CloneContext context = new();
+            timeline.Clone(context);
+
+            Assert.True(context.TryGet(start, out ReachThresholdEvent<int, Rational<long>> clone));
+            LeapYearEvent<int, int> startClone = Assert.IsType<LeapYearEvent<int, int>>(clone);
+            Assert.True(startClone.HoldUntilTimeMoves);
+            Assert.Equal(new TimeOrNever<int>(1), startClone.TimeRemaining);
         }
         [Fact(DisplayName = "On a floating point timeline a leap year can end partway through a tick, and nothing is lost")]
         public void FloatingPointTimelineLosesNothing()

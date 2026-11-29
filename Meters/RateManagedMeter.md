@@ -198,6 +198,23 @@ A threshold event's time is turned into the timeline's number type. On a whole-n
 
 Since the event only sets a flag for the next tick, this changes which tick a leap year starts on by at most one, and the totals still come out exact. On a `double` timeline the time is the closest representable value and this doesn't happen.
 
+### One leap year event per moment
+
+On a whole-number timeline, once one of a meter's leap year events has occurred, the meter's other leap year events are held until the timeline moves. That covers the ones already waiting and any the meter makes before then. A held event whose time would be now counts as 1 time unit away instead. When the timeline has moved the hold is over, and a held event whose threshold the spillover has got to by then is due at once.
+
+*Why:* one event occurring early is harmless, but what it changes can leave the next event under 1 time unit away too, and that one's change the one after. All of those times round down to now, so the events set each other off forever without the timeline moving. Two ways into that were found:
+
+- A start event occurs early while the spillover is still on the far side of 0. The leap year looks already over, so it is ended on the spot, the start event is made again, and it is due now again.
+- The spillover is moving by more than 1 per time unit both in the leap year and out of it (a blend can do this), so the start and the end are each under 1 time unit apart and take turns.
+
+A source of 3 every 3 that is joined at 1 by a source of -2 every 1 is enough to do it.
+
+Holding makes the later events late by under 1 time unit where the first was early by under 1. An event still only sets a flag for the next tick, so this also moves a leap year by at most one tick, and the meter plus its spillover is still exact. The meter itself can read 1 off for a tick while that happens.
+
+- **An instant change that jumps the spillover over a threshold isn't held.** That isn't rounding, and it can't feed itself.
+- **A held event that is due when time moves is marked due the way an instant change marks it.** A threshold event that was passed during an advance can't be left to notice by itself on a whole-number timeline: how long ago it was passed rounds to 0, and the next advance of 0 (another event at the same moment occurring first) makes it forget.
+- **On a floating point timeline nothing is held.** Times aren't rounded down there, so an event that is due now really is.
+
 ## Blends
 
 ### What they are for
