@@ -9,7 +9,7 @@ namespace Combatants_Test;
 /// <summary>
 /// Tests for BaseCombatant, the bare minimum of a combatant: health, speed, and being up, knocked out or dead.
 /// </summary>
-/// <remarks>Claude written, Romaji </remarks>
+/// <remarks>Claude written, Romaji approved</remarks>
 public class BaseCombatantTests
 {
     #region Up

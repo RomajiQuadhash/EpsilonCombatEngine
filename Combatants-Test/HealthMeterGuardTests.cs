@@ -12,7 +12,7 @@ namespace Combatants_Test;
 /// The amounts chipped and the time a heal takes are worked out from BattleTuning, so the tests don't depend on what those are set to
 /// (as long as a rate of 200 is enough to take a Guard of 10 to 0 and a rate of 4 isn't, and a heal takes at least 1).
 /// </summary>
-/// <remarks>Claude written, Romaji </remarks>
+/// <remarks>Claude written, Romaji approved</remarks>
 public class HealthMeterGuardTests
 {
     #region The Guard and the Defense

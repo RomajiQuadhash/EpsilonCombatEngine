@@ -9,7 +9,7 @@ namespace Meters
     /// A RateManagedMeter has one of these. A meter that treats some of its sources differently from others has one for each category,
     /// and decides for itself how their totals go together.
     /// </summary>
-    /// <remarks>Claude written, Romaji </remarks>
+    /// <remarks>Claude written, Romaji approved</remarks>
     /// <typeparam name="T">The time unit of the timeline</typeparam>
     /// <typeparam name="M">The numeric type the sources change</typeparam>
     public class ModifierGroup<T, M> : ICombatCloneable where T : INumber<T> where M : INumber<M>

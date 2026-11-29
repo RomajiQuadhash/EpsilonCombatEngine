@@ -11,7 +11,7 @@ namespace Combatants
     /// for when the Guard is put back to full and nothing from before should carry on.
     /// A HealthMeter makes these when a source of damage ends.
     /// </summary>
-    /// <remarks>Claude written, Romaji </remarks>
+    /// <remarks>Claude written, Romaji approved</remarks>
     /// <typeparam name="T">The numeric type used for the timeline</typeparam>
     /// <param name="guard">The Guard meter that heals</param>
     /// <param name="rate">How much the Guard heals per unit of time while this is applied</param>
