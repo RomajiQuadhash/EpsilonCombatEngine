@@ -107,6 +107,25 @@ public class ThresholdEventOrderingTests
         Assert.True(barelyPastButUrgent.CompareTo(wellPast) < 0);
         Assert.True(wellPast.CompareTo(barelyPastButUrgent) > 0);
     }
+    [Fact(DisplayName = "A threshold made due by an instant change that its meter has since forgotten can still be put in order with another threshold due at the same moment")]
+    public void ForgottenJumpCanStillBeOrdered()
+    {
+        Timeline<int> timeline = new();
+        LinearContinuousMeter<int, double> jumpedMeter = new(timeline, 50, 0, 100);
+        LinearContinuousMeter<int, double> steadyMeter = new(timeline, 80, 0, 100);
+        steadyMeter.SetDerivative(10);
+        ReachThresholdEvent<int, double> jumped = new(jumpedMeter, 60, PriorityRank.MeterLimit, timeline) { CouldOccur = true };
+        ReachThresholdEvent<int, double> steady = new(steadyMeter, 80, PriorityRank.MeterLimit, timeline) { CouldOccur = true };
+        jumpedMeter.AddInstantChange(30);
+        //Another event at the same moment occurs first. The timeline moves by 0 for it, and the meter forgets the jump.
+        jumpedMeter.OnAdvance(timeline, 0);
+        Assert.Equal(jumped.TimeRemaining, steady.TimeRemaining); //Both now
+
+        //Which way round is up to the comparison. What matters is that it gives an order, the same one from both sides.
+        int order = jumped.CompareTo(steady);
+        Assert.NotEqual(0, order);
+        Assert.Equal(-order, steady.CompareTo(jumped));
+    }
     #endregion
     #region Discrete meters
     [Fact(DisplayName = "Of two discrete thresholds reached by ticks at the same moment, the one on the faster tick rate comes first")]
