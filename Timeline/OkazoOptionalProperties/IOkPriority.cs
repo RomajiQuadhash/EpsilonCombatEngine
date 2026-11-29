@@ -68,6 +68,7 @@ namespace Timeline.OkazoOptionalProperties
         EnemyDeath,
         EnemyBleedStart,
         EnemyKO,
+        EnemyRes, //Done so a spawn fails if it would go over enemy cap, but res can't fail
         EnemySpawn, //If an enemy spawns, that should occur before a "no enemies remain" victory
         NoEnemiesRemain,
 

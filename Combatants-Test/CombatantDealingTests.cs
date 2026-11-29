@@ -19,16 +19,16 @@ public class CombatantDealingTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
-        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
-        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO, PriorityRank.EnemyDeath);
+        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         Assert.Empty(attacker.Dealing);
 
         //From 1 to 6, and a bleed from 1 to 21
         DamagePhaseEvent<int> damagePhase = attacker.CreateDamagePhase(targetHealth, new ModInstance<int, int>(100, 5), 1, 5, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd);
         timeline.AddEvent(damagePhase);
-        BleedEvent<int> bleed = attacker.CreateBleed(target, new ModInstance<int, int>(50, 5), 1, 20, PriorityRank.EnemyBleedStart, PriorityRank.EnemyBleedEnd);
+        BleedEvent<int> bleed = attacker.CreateBleed(target, new ModInstance<int, int>(50, 5), 1, 20);
         timeline.AddEvent(bleed);
         Card<int, string> afterFirstEnds = new(8, timeline, PriorityRank.None);
         timeline.AddEvent(afterFirstEnds);
@@ -56,7 +56,7 @@ public class CombatantDealingTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
-        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
         //Would run from 1 to 51 at 10 a tick
@@ -98,7 +98,7 @@ public class CombatantDealingTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
-        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath) { CanBeKilled = true };
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
         DamagePhaseEvent<int> damagePhase = attacker.CreateDamagePhase(targetHealth, new ModInstance<int, int>(100, 5), 1, 50, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd);
@@ -127,7 +127,7 @@ public class CombatantDealingTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
-        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
         //Runs from 1 to 21 at 10 a tick, which left alone would be 4 ticks
@@ -188,7 +188,7 @@ public class CombatantDealingTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
-        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
         //Runs from 1 to 21 at 10 a tick, which is 2 for each unit of time and 40 left alone
@@ -220,7 +220,7 @@ public class CombatantDealingTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
-        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
         //Runs from 1 to 21, all of it inside the Nullified from 0 to 30
@@ -267,7 +267,7 @@ public class CombatantDealingTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
-        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
         //Would run from 1 to 21

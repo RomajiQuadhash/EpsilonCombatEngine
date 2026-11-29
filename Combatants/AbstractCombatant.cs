@@ -45,6 +45,11 @@ namespace Combatants
         /// <remarks>Likely similar to TurnCard is not null, but there might be cases where they're different</remarks>
         public abstract bool IsActive { get; }
         /// <summary>
+        /// True if a player decides what this combatant does, false if something else does.
+        /// Wherever the timeline has one priority for players and another for everyone else (knock out, death, bleeding, getting control back), this picks between them.
+        /// </summary>
+        public abstract bool IsPlayerControlled { get; init; }
+        /// <summary>
         /// Might be per enemy or battle generally (like a human enemy combatant not killable but the aliens are)
         /// </summary>
         public abstract bool CanBeKilled { get; set; }

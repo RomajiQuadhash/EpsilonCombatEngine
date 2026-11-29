@@ -20,10 +20,10 @@ public class CombatantEndWhenDownTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> ownerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> ownerHealth = new(timeline, 100, 0, 100, ownerDefense, new ModifierGroupCounter());
-        Combatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO, PriorityRank.EnemyDeath);
+        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         //Both would be on from 1 to 31
         StatusCard<int> silence = new(target, StatusEffects.Silence, owner, 1, 30, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
         timeline.AddEvent(silence);
@@ -66,10 +66,10 @@ public class CombatantEndWhenDownTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> ownerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> ownerHealth = new(timeline, 100, 0, 100, ownerDefense, new ModifierGroupCounter());
-        Combatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO, PriorityRank.EnemyDeath);
+        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         //Would be on from 10 to 40
         StatusCard<int> silence = new(target, StatusEffects.Silence, owner, 10, 30, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
         timeline.AddEvent(silence);
@@ -104,10 +104,10 @@ public class CombatantEndWhenDownTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> ownerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> ownerHealth = new(timeline, 100, 0, 100, ownerDefense, new ModifierGroupCounter());
-        Combatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath);
+        Combatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO, PriorityRank.EnemyDeath);
+        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         //Two buffs of 1 from 1 to 31, and one of 2 that would be on from 10 to 40
         TempInstantChange<int, Rational<long>> tiedToOwner = StatChange.Create(target, CombatStats.Defense, new Rational<long>(1), 1, 30, PriorityRank.MeterChangePhaseStart, PriorityRank.MeterChangePhaseEnd);
         timeline.AddEvent(tiedToOwner);
@@ -162,10 +162,10 @@ public class CombatantEndWhenDownTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> ownerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> ownerHealth = new(timeline, 100, 0, 100, ownerDefense, new ModifierGroupCounter());
-        Combatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath) { CanBeKilled = true };
+        Combatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO, PriorityRank.EnemyDeath);
+        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         //Both would be on from 1 to 31
         StatusCard<int> silence = new(target, StatusEffects.Silence, owner, 1, 30, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
         timeline.AddEvent(silence);
@@ -197,10 +197,10 @@ public class CombatantEndWhenDownTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> ownerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> ownerHealth = new(timeline, 100, 0, 100, ownerDefense, new ModifierGroupCounter());
-        Combatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO, PriorityRank.PlayerDeath) { CanBeKilled = true };
+        Combatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO, PriorityRank.EnemyDeath);
+        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         //Both would be on from 1 to 31
         StatusCard<int> silence = new(target, StatusEffects.Silence, owner, 1, 30, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
         timeline.AddEvent(silence);

@@ -17,7 +17,7 @@ public class StatChangeTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         //Applies at 2 and is removed at 9
         TempInstantChange<int, Rational<long>> buff = StatChange.Create(combatant, CombatStats.Defense, new Rational<long>(1, 2), 2, 7, PriorityRank.MeterChangePhaseStart, PriorityRank.MeterChangePhaseEnd);
         timeline.AddEvent(buff);
@@ -63,7 +63,7 @@ public class StatChangeTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         TempInstantChange<int, Rational<long>> debuff = StatChange.Create(combatant, CombatStats.Speed, new Rational<long>(-1), 1, 50, PriorityRank.MeterChangePhaseStart, PriorityRank.MeterChangePhaseEnd);
         timeline.AddEvent(debuff);
         Card<int, string> whileApplied = new(2, timeline, PriorityRank.None);
@@ -86,7 +86,7 @@ public class StatChangeTests
         //The Ratio can't go above +3
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(3));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         //The first is on from 1 to 11 and the second from 2 to 12
         TempInstantChange<int, Rational<long>> first = StatChange.Create(combatant, CombatStats.Defense, new Rational<long>(2), 1, 10, PriorityRank.MeterChangePhaseStart, PriorityRank.MeterChangePhaseEnd);
         timeline.AddEvent(first);
@@ -135,7 +135,7 @@ public class StatChangeTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
 
         MissingStatException missing = Assert.Throws<MissingStatException>(() =>
             StatChange.Create(combatant, CombatStats.Attack, new Rational<long>(1), 1, 10, PriorityRank.MeterChangePhaseStart, PriorityRank.MeterChangePhaseEnd));

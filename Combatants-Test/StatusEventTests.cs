@@ -22,10 +22,10 @@ public class StatusEventTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> ownerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> ownerHealth = new(timeline, 100, 0, 100, ownerDefense, new ModifierGroupCounter());
-        BaseCombatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO);
+        BaseCombatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
 
         StatusCard<int> status = new(target, StatusEffects.Silence, owner, 3, 7, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
 
@@ -48,7 +48,7 @@ public class StatusEventTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         //Applies at 3 and is removed at 10
         StatusCard<int> status = new(target, StatusEffects.Silence, null, 3, 7, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
         timeline.AddEvent(status);
@@ -101,7 +101,7 @@ public class StatusEventTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         LinearContinuousMeter<int, double> meter = new(timeline, 0, -100, 100);
         //Applies at 4. The meter jumps over 50 before that, and comes back down to it at 16
         StatusThresholdEvent<int, double> status = new(target, StatusEffects.Sleep, null, 4, meter, 50, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
@@ -175,7 +175,7 @@ public class StatusEventTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         //10 a tick: 90 at 5, 80 at 10, 70 at 15
         targetHealth.AddDamage(new ModInstance<int, int>(100, 5));
         //Applies at 7, and is removed when health falls to 70
@@ -237,7 +237,7 @@ public class StatusEventTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         LinearContinuousMeter<int, double> meter = new(timeline, 0, -100, 100);
         StatusCard<int> card = new(target, StatusEffects.Silence, null, -2, 50, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
         timeline.AddEvent(card);
@@ -271,10 +271,10 @@ public class StatusEventTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> ownerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> ownerHealth = new(timeline, 100, 0, 100, ownerDefense, new ModifierGroupCounter());
-        BaseCombatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO);
+        BaseCombatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         LinearContinuousMeter<int, double> meter = new(timeline, 0, -100, 100);
         //By 5, this one has applied and is waiting to be removed at 9
         StatusCard<int> applied = new(target, StatusEffects.Silence, owner, 2, 7, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
@@ -357,7 +357,7 @@ public class StatusEventTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatusCard<int> status = new(target, StatusEffects.Silence, null, 2, 7, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
         timeline.AddEvent(status);
         Card<int, string> cloneAt = new(5, timeline, PriorityRank.None);

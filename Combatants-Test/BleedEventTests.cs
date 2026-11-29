@@ -20,10 +20,10 @@ public class BleedEventTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> ownerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> ownerHealth = new(timeline, 100, 0, 100, ownerDefense, new ModifierGroupCounter());
-        BaseCombatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO);
+        BaseCombatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         //Runs from 1 to 11 at 10 a tick
         BleedEvent<int> bleed = new(target, owner, new ModInstance<int, int>(100, 5), 1, 10, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd);
         timeline.AddEvent(bleed);
@@ -66,7 +66,7 @@ public class BleedEventTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         BleedEvent<int> first = new(target, target, new ModInstance<int, int>(100, 5), 1, 20, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd);
         timeline.AddEvent(first);
         BleedEvent<int> second = new(target, null, new ModInstance<int, int>(50, 5), 2, 20, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd);
@@ -93,10 +93,10 @@ public class BleedEventTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> ownerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> ownerHealth = new(timeline, 100, 0, 100, ownerDefense, new ModifierGroupCounter());
-        BaseCombatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO);
+        BaseCombatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         //Runs from 1 to 21
         BleedEvent<int> bleed = new(target, owner, new ModInstance<int, int>(100, 5), 1, 20, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd);
         timeline.AddEvent(bleed);
@@ -130,10 +130,10 @@ public class BleedEventTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> targetHealth = new(timeline, 100, 0, 100, targetDefense, new ModifierGroupCounter());
-        BaseCombatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> ownerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> ownerHealth = new(timeline, 100, 0, 100, ownerDefense, new ModifierGroupCounter());
-        BaseCombatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO);
+        BaseCombatant<int> owner = new(ownerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         //Runs from 1 to 11
         BleedEvent<int> bleed = new(target, owner, new ModInstance<int, int>(100, 5), 1, 10, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd);
         timeline.AddEvent(bleed);

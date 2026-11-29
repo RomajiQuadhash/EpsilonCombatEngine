@@ -19,7 +19,7 @@ public class CurrentTurnHolderTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         CurrentTurnHolder<AbstractCombatant<int>> holder = new();
         Assert.Null(holder.Current);
 
@@ -34,10 +34,10 @@ public class CurrentTurnHolderTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> firstDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> firstHealth = new(timeline, 100, 0, 100, firstDefense, new ModifierGroupCounter());
-        BaseCombatant<int> first = new(firstHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> first = new(firstHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> secondDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> secondHealth = new(timeline, 100, 0, 100, secondDefense, new ModifierGroupCounter());
-        BaseCombatant<int> second = new(secondHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO);
+        BaseCombatant<int> second = new(secondHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         CurrentTurnHolder<AbstractCombatant<int>> holder = new();
         holder.Claim(first);
 
@@ -53,10 +53,10 @@ public class CurrentTurnHolderTests
         MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
         StatModificationMeter<int> firstDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> firstHealth = new(timeline, 100, 0, 100, firstDefense, new ModifierGroupCounter());
-        BaseCombatant<int> first = new(firstHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> first = new(firstHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         StatModificationMeter<int> secondDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> secondHealth = new(timeline, 100, 0, 100, secondDefense, new ModifierGroupCounter());
-        BaseCombatant<int> second = new(secondHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.EnemyKO);
+        BaseCombatant<int> second = new(secondHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
         CurrentTurnHolder<AbstractCombatant<int>> holder = new();
         holder.Claim(first);
 
@@ -72,7 +72,7 @@ public class CurrentTurnHolderTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         CurrentTurnHolder<AbstractCombatant<int>> holder = new();
 
         Assert.Throws<TurnClashException>(() => holder.Clear());
@@ -90,7 +90,7 @@ public class CurrentTurnHolderTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         CurrentTurnHolder<AbstractCombatant<int>> holder = new();
         holder.Claim(combatant);
 
@@ -117,7 +117,7 @@ public class CurrentTurnHolderTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         CurrentTurnHolder<AbstractCombatant<int>> holder = new();
         holder.Claim(combatant);
 
@@ -135,7 +135,7 @@ public class CurrentTurnHolderTests
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
-        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6), PriorityRank.PlayerKO);
+        BaseCombatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
         CurrentTurnHolder<AbstractCombatant<int>> holder = new();
         CloneContext context = new();
 
