@@ -25,6 +25,7 @@
         Silence, //No MP can be used 
         Unaware, //Can't start new actions until Unaware is cleared
         Intangible, //Can't be dealt damage
+        Cursed, //Can't be healed
         Nullified, //Can't deal damage
         Paused, //Doesn't do anything while paused, continues afterwards
     }

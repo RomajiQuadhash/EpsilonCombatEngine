@@ -240,7 +240,7 @@ namespace Combatants
         }
         /// <summary>
         /// Called when this combatant has just got a status effect. Does what that status means for the parts of the combatant that exist so far:
-        /// Intangible stops time from changing its health. Paused stops the damage it is dealing, and all of what was left is dealt once the pause ends.
+        /// Intangible stops damage from reaching its health. Cursed stops healing from reaching it. Paused stops the damage it is dealing, and all of what was left is dealt once the pause ends.
         /// Nullified keeps the damage it is dealing from landing, while each attack carries on running, so what would have landed in that time is lost.
         /// The others are only recorded.
         /// </summary>
@@ -250,6 +250,9 @@ namespace Combatants
             {
                 case Combatants.StatusEffects.Intangible:
                     HealthMeter.StartIntangible();
+                    break;
+                case Combatants.StatusEffects.Cursed:
+                    HealthMeter.StartCursed();
                     break;
                 case Combatants.StatusEffects.Paused:
                     PauseDealing();
@@ -269,6 +272,9 @@ namespace Combatants
             {
                 case Combatants.StatusEffects.Intangible:
                     HealthMeter.EndIntangible();
+                    break;
+                case Combatants.StatusEffects.Cursed:
+                    HealthMeter.EndCursed();
                     break;
                 case Combatants.StatusEffects.Paused:
                     ResumeDealing();
