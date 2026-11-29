@@ -561,6 +561,125 @@ public class HealthMeterTests
         Assert.Equal(1000, health.CurrentValue);
         Assert.Throws<ArgumentOutOfRangeException>(() => health.ApplyInstantHealing(-1));
     }
+    [Fact(DisplayName = "A leach can't lower a health meter while it is Intangible: one that is running stops with nothing landed, and it starts again when that ends")]
+    public void IntangibleBlocksALeachDownward()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
+        //350 every 20 against a Defense of 10 is 7/4 per time unit
+        ModifierKey key = health.AddDamage(new ModInstance<int, int>(350, 20));
+        Card<int, string> at3 = new(3, timeline, PriorityRank.None);
+        timeline.AddEvent(at3);
+        MostRecentEventHolder<int> reached = new();
+        at3.Occurring += reached.OnTrigger;
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //By 3 the tick has built up 21/4. Damage ticking every 1 cancels it, and 21/4 is too little to blend over the 17 ticks it had left, so the health is left owing it.
+        health.ReplaceDamage(key, new ModInstance<int, int>(10, 1));
+        health.RemoveDamage(key);
+        Assert.Equal(new Rational<long>(-21, 4), health.CurrentSpilloverFraction);
+        Assert.True(health.IsLeaching);
+        //Cursed is about healing, so it has nothing to say about this
+        health.StartCursed();
+        Assert.True(health.IsLeaching);
+        health.EndCursed();
+        Card<int, string> partway = new(20, timeline, PriorityRank.None);
+        timeline.AddEvent(partway);
+        partway.Occurring += reached.OnTrigger;
+        while (!ReferenceEquals(reached.MostRecentEvent, partway))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Equal(new Rational<long>(-97, 20), health.CurrentSpilloverFraction); //2/5 of the first 1 is on its way
+
+        health.StartIntangible();
+
+        Assert.False(health.IsLeaching);
+        Assert.Equal(new Rational<long>(-21, 4), health.CurrentSpilloverFraction); //and now it isn't
+        Card<int, string> stillIntangible = new(120, timeline, PriorityRank.None);
+        timeline.AddEvent(stillIntangible);
+        stillIntangible.Occurring += reached.OnTrigger;
+        while (!ReferenceEquals(reached.MostRecentEvent, stillIntangible))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Equal(100, health.CurrentValue);
+        Assert.Equal(new Rational<long>(-21, 4), health.CurrentSpilloverFraction);
+
+        health.EndIntangible();
+
+        Assert.True(health.IsLeaching);
+        Card<int, string> oneTickLater = new(50, timeline, PriorityRank.None);
+        timeline.AddEvent(oneTickLater);
+        oneTickLater.Occurring += reached.OnTrigger;
+        while (!ReferenceEquals(reached.MostRecentEvent, oneTickLater))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Equal(99, health.CurrentValue);
+        Assert.Equal(new Rational<long>(-17, 4), health.CurrentSpilloverFraction);
+    }
+    [Fact(DisplayName = "A leach can't raise a health meter while it is Cursed, but can while it is Intangible")]
+    public void CursedBlocksALeachUpward()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 50, 0, 100, defense, new ModifierGroupCounter());
+        ModifierKey key = health.Add(new ModInstance<int, int>(15, 10));
+        Card<int, string> at1 = new(1, timeline, PriorityRank.None);
+        timeline.AddEvent(at1);
+        MostRecentEventHolder<int> reached = new();
+        at1.Occurring += reached.OnTrigger;
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //By 1 the tick has built up 3/2. Healing that ticks every 1 cancels it, and 3/2 is too little to blend over the 9 ticks it had left.
+        health.Replace(key, new ModInstance<int, int>(1, 1));
+        health.Remove(key);
+        Assert.Equal(new Rational<long>(3, 2), health.CurrentSpilloverFraction);
+        Assert.True(health.IsLeaching);
+        //Intangible is about damage, so it has nothing to say about this
+        health.StartIntangible();
+        Assert.True(health.IsLeaching);
+
+        health.StartCursed();
+
+        Assert.False(health.IsLeaching);
+        Card<int, string> stillCursed = new(120, timeline, PriorityRank.None);
+        timeline.AddEvent(stillCursed);
+        stillCursed.Occurring += reached.OnTrigger;
+        while (!ReferenceEquals(reached.MostRecentEvent, stillCursed))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Equal(50, health.CurrentValue);
+        Assert.Equal(new Rational<long>(3, 2), health.CurrentSpilloverFraction);
+
+        health.EndCursed();
+
+        Assert.True(health.IsLeaching);
+        Card<int, string> oneTickLater = new(50, timeline, PriorityRank.None);
+        timeline.AddEvent(oneTickLater);
+        oneTickLater.Occurring += reached.OnTrigger;
+        while (!ReferenceEquals(reached.MostRecentEvent, oneTickLater))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Equal(51, health.CurrentValue);
+        Assert.Equal(new Rational<long>(1, 2), health.CurrentSpilloverFraction);
+        Assert.False(health.IsLeaching);
+    }
     #endregion
     #region Going down and coming back
     [Fact(DisplayName = "After a knock out nothing over time changes the health, including the healing tick that was already in progress")]

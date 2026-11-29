@@ -47,5 +47,11 @@ namespace CoreMetrics
         /// Provisional: a tenth isn't a final design choice.
         /// </summary>
         public static readonly Rational<long> BleedLimit = new(1, 10);
+        /// <summary>
+        /// How long a meter with nothing acting on it takes to pay off 1 of what its spillover still holds, for as long as that is 1 or more.
+        /// Read by RateManagedMeter. 0 or less turns it off, and then what the spillover holds waits for the next thing that acts on the meter.
+        /// Provisional: 50 isn't a design choice.
+        /// </summary>
+        public static readonly Rational<long> SpilloverLeachTime = new(50, 1);
     }
 }
