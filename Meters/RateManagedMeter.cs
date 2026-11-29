@@ -774,7 +774,8 @@ namespace Meters
             //Its own kind of event, so that it has a set place when it is due at the same moment as the tick card (after it)
             LeapYearEvent<T, M> leapYearEvent = new(_spilloverFraction, threshold, PriorityRank.MeterBookkeeping, OwningTimeline)
             {
-                Direction = direction
+                Direction = direction,
+                HoldUntilTimeMoves = _leapYearEventThisMoment
             };
             leapYearEvent.Occurring += OnLeapYearEvent;
             OwningTimeline.AddPossibleEvent(leapYearEvent);
@@ -809,6 +810,32 @@ namespace Meters
             startEvent = null;
         }
         /// <summary>
+        /// True once one of this meter's leap year events has occurred at the current moment. Cleared when the timeline moves.
+        /// While it is true, the meter's other leap year events are held (see LeapYearEvent.HoldUntilTimeMoves), so only one occurs per moment.
+        /// </summary>
+        private bool _leapYearEventThisMoment;
+        /// <summary>
+        /// Tells a leap year event to wait for the timeline to move, if there is one.
+        /// </summary>
+        private static void HoldLeapYearEvent(ReachThresholdEvent<T, Rational<long>>? leapYearEvent)
+        {
+            if (leapYearEvent is LeapYearEvent<T, M> held)
+            {
+                held.HoldUntilTimeMoves = true;
+            }
+        }
+        /// <summary>
+        /// Advances the meter as usual. Once the timeline has really moved, it is a new moment, so a leap year event may occur again.
+        /// </summary>
+        public override void OnAdvance(object? sender, T timeElapsed)
+        {
+            if (!T.IsZero(timeElapsed))
+            {
+                _leapYearEventThisMoment = false;
+            }
+            base.OnAdvance(sender, timeElapsed);
+        }
+        /// <summary>
         /// Called when a leap year event occurs. Notes which leap year the ticks should be in from the next tick on,
         /// and puts the events for getting out of that state on the timeline.
         /// </summary>
@@ -835,6 +862,11 @@ namespace Meters
             {
                 return; //Not one this meter still cares about
             }
+            //One leap year event per moment. The ones already waiting are held here, and any made from now until the timeline moves are held as they are made.
+            _leapYearEventThisMoment = true;
+            HoldLeapYearEvent(_positiveLeapYearStart);
+            HoldLeapYearEvent(_negativeLeapYearStart);
+            HoldLeapYearEvent(_leapYearEnd);
             PutLeapYearEventsOnTimeline();
             if (IsPaused)
             {
@@ -1086,6 +1118,7 @@ namespace Meters
             MidAdvanceRateChanges = original.MidAdvanceRateChanges;
             CurrentLeapYear = original.CurrentLeapYear;
             UpcomingLeapYear = original.UpcomingLeapYear;
+            _leapYearEventThisMoment = original._leapYearEventThisMoment;
             BlendPerTick = original.BlendPerTick;
             BlendTicksLeft = original.BlendTicksLeft;
             BuiltUpAtLastChange = original.BuiltUpAtLastChange;
