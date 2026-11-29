@@ -287,4 +287,55 @@ public class DamagePhaseEventTests
         Assert.Single(health.DamageModifiers);
         Assert.False(damagePhase.IsFinished);
     }
+    [Fact(DisplayName = "Of two damage phases waiting to start, the one with more damage in total goes first, whichever has the higher rate")]
+    public void LargestTotalGoesFirst()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 1000, 0, 1000, defense, new ModifierGroupCounter());
+        //200 for each unit of time over 10, so 2000
+        DamagePhaseEvent<int> heavy = new(health, new ModInstance<int, int>(1000, 5), 1, 10, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd, timeline);
+        //4 for each unit of time over 10, so 40
+        DamagePhaseEvent<int> light = new(health, new ModInstance<int, int>(20, 5), 1, 10, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd, timeline);
+        //4 for each unit of time over 1000, so 4000: the lowest rate of the three and the most damage
+        DamagePhaseEvent<int> longAndSlow = new(health, new ModInstance<int, int>(20, 5), 1, 1000, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd, timeline);
+        //100 for each unit of time over 20, so 2000 like the first
+        DamagePhaseEvent<int> sameTotal = new(health, new ModInstance<int, int>(500, 5), 1, 20, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd, timeline);
+        Card<int, string> somethingElse = new(1, timeline, PriorityRank.DamagePhaseStart);
+
+        Assert.Equal(new Rational<long>(2000), heavy.TotalDamage);
+        Assert.Equal(new Rational<long>(4000), longAndSlow.TotalDamage);
+        Assert.True(heavy.Tiebreaker(light) < 0);
+        Assert.True(light.Tiebreaker(heavy) > 0);
+        Assert.True(longAndSlow.Tiebreaker(heavy) < 0);
+        Assert.Equal(0, heavy.Tiebreaker(sameTotal));
+        Assert.Equal(0, heavy.Tiebreaker(somethingElse));
+    }
+    [Fact(DisplayName = "When two damage phases start on a Guard at the same moment, the bigger one Staggers it and the smaller one Breaks it, whichever was put on the timeline first")]
+    public void StartingTogetherBreaksTheGuardWhenItCan()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> guardStrength = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        LinearContinuousMeter<int, double> guard = new(timeline, 10, 0, 10);
+        HealthMeter<int> health = new(timeline, 1000, 0, 1000, defense, new ModifierGroupCounter(), guard, guardStrength);
+        //Too little to take the Guard to 0 by itself. If it went first, the heavy one would only Stagger the Guard.
+        DamagePhaseEvent<int> light = new(health, new ModInstance<int, int>(20, 5), 1, 10, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd, timeline);
+        timeline.AddEvent(light);
+        //Enough to take the Guard to 0 several times over
+        DamagePhaseEvent<int> heavy = new(health, new ModInstance<int, int>(1000, 5), 1, 10, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd, timeline);
+        timeline.AddEvent(heavy);
+        Card<int, string> justAfter = new(2, timeline, PriorityRank.None);
+        timeline.AddEvent(justAfter);
+        MostRecentEventHolder<int> reached = new();
+        justAfter.Occurring += reached.OnTrigger;
+
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        Assert.True(health.IsGuardBroken);
+    }
 }
