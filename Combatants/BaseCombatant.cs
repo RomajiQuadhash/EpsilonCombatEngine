@@ -199,6 +199,14 @@ namespace Combatants
         protected override void OnOccurSelf(object _, Okazo<T> okazo)
         {
         }
+        /// <summary>
+        /// Makes this combatant's speed count towards who is fastest only while it can act (IsActive).
+        /// Called whenever that may have changed.
+        /// </summary>
+        protected void UpdateSpeedCounting()
+        {
+            Speed.IsCounted = IsActive;
+        }
         #endregion
         #region Going down and coming back
         /// <summary>
@@ -238,6 +246,7 @@ namespace Combatants
             if (State == CombatantState.Up)
             {
                 State = CombatantState.KnockedOut;
+                UpdateSpeedCounting();
                 OnKnockedOut();
             }
         }
@@ -263,6 +272,7 @@ namespace Combatants
             }
             DropPendingKnockOut();
             State = CombatantState.Dead;
+            UpdateSpeedCounting();
             HealthMeter.KnockOut();
             return true;
         }
@@ -285,6 +295,7 @@ namespace Combatants
             }
             HealthMeter.Revive(newHealth);
             State = CombatantState.Up;
+            UpdateSpeedCounting();
             WatchForKnockOut();
             return true;
         }

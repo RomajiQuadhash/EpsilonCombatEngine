@@ -21,7 +21,7 @@
     /// </summary>
     public enum StatusEffects
     {
-        Sleep, //TODO: Decide the mechanics around waking
+        Sleep, //Counts as incapacitated (IsOtherwiseIncapacitated), so its speed doesn't count towards who is fastest. It does nothing else yet. There is no waking mechanic in the code: it ends only when the status event that applied it removes it
         Silence, //No MP can be used 
         Unaware, //Can't start new actions until Unaware is cleared
         Intangible, //Can't be dealt damage

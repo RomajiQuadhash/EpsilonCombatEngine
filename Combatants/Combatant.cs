@@ -193,9 +193,15 @@ namespace Combatants
             return _statusEvents.GetValueOrDefault(status);
         }
         /// <summary>
-        /// True if the combatant is asleep or paused, which stop it from acting without it being knocked out or dead.
+        /// True if the combatant is up but can't act: asleep or Paused. Never true for one that is knocked out or dead, whatever statuses it still has.
+        /// Unaware isn't one of these. An Unaware combatant carries on with what it is doing, and only can't start anything new.
         /// </summary>
-        public override bool IsOtherwiseIncapacitated => HasStatus(Combatants.StatusEffects.Sleep) || HasStatus(Combatants.StatusEffects.Paused);
+        public override bool IsOtherwiseIncapacitated => State == CombatantState.Up && (HasStatus(Combatants.StatusEffects.Sleep) || HasStatus(Combatants.StatusEffects.Paused));
+        /// <summary>
+        /// True if the combatant can act: up, and not asleep or Paused.
+        /// Exactly one of this, IsOtherwiseIncapacitated, IsKOd and IsDead is true at any time.
+        /// </summary>
+        public override bool IsActive => State == CombatantState.Up && !IsOtherwiseIncapacitated;
         /// <summary>
         /// A status effect event for this combatant is applying or being removed.
         /// A status this combatant already has is not applied again: the second event is cancelled, so it never removes anything either.
@@ -254,6 +260,9 @@ namespace Combatants
                 case Combatants.StatusEffects.Cursed:
                     HealthMeter.StartCursed();
                     break;
+                case Combatants.StatusEffects.Sleep:
+                    //Nothing beyond counting as incapacitated, which is handled below. There is no waking mechanic.
+                    break;
                 case Combatants.StatusEffects.Paused:
                     PauseDealing();
                     HoldTurn(true);
@@ -262,6 +271,7 @@ namespace Combatants
                     SuppressDealing();
                     break;
             }
+            UpdateSpeedCounting(); //Being asleep or Paused decides whether its speed counts
         }
         /// <summary>
         /// Called when a status effect has just been removed from this combatant. Undoes what OnStatusStarted did for it, where there is something to undo.
@@ -287,6 +297,7 @@ namespace Combatants
                     TakeTurnNowIfNoneIsScheduled();
                     break;
             }
+            UpdateSpeedCounting(); //Being asleep or Paused decides whether its speed counts
         }
         /// <summary>
         /// Hands a status effect this combatant has to a new owner. Nothing else about the status changes.
@@ -839,7 +850,8 @@ namespace Combatants
         /// </summary>
         private void TakeTurnNowIfNoneIsScheduled()
         {
-            if (_turnCard is not null || !IsActive)
+            //Up, and not IsActive: one that is also Paused still gets its turn, held until the pause is over
+            if (_turnCard is not null || State != CombatantState.Up)
             {
                 return;
             }
