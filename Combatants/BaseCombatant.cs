@@ -180,7 +180,7 @@ namespace Combatants
         /// <summary>
         /// Not implemented in BaseCombatant: it takes no turns. Always null, and setting it is ignored.
         /// </summary>
-        public override AbstractTurnCard<T, object>? TurnCard { get => null; set { } }
+        public override AbstractTurnCard<T, AbstractCombatant<T>>? TurnCard { get => null; set { } }
         /// <summary>
         /// Not implemented in BaseCombatant: it takes no turns, so this is a holder of its own that nothing else shares and nothing ever claims.
         /// </summary>

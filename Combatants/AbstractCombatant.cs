@@ -115,7 +115,7 @@ namespace Combatants
         /// Will be null if the combatant isn't active but the converse isn't true (it will be null if 
         /// </summary>
         /// <remarks>You will likely want to make a more type specific version and override this property to return that one.</remarks>
-        public abstract AbstractTurnCard<T, object>? TurnCard { get; set; }
+        public abstract AbstractTurnCard<T, AbstractCombatant<T>>? TurnCard { get; set; }
         /// <summary>
         /// How fast the combatant is. Note that not all elements of the events this combatant takes will be based on Speed,
         /// but higher Speed should generally reduce the time spent waiting between taking meaningful actions (windup, recovery, etc.).
