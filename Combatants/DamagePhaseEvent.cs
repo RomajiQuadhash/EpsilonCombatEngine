@@ -1,5 +1,6 @@
 using CoreMetrics;
 using Meters;
+using Rationalz;
 using System.Numerics;
 using Timeline;
 using Timeline.OkazoOptionalProperties;
@@ -9,6 +10,8 @@ namespace Combatants
     /// <summary>
     /// The damage phase of an attack: adds a source of damage over time to a HealthMeter when it applies, and removes that same one when it is removed.
     /// The damage is what it was before Defense. The HealthMeter divides it by the Defense for as long as it stays.
+    /// When several damage phases are due to start at the same moment with the same priority, the one with the most damage in total starts first.
+    /// The biggest hit is then the one that Staggers a Guard, so whatever starts with it Breaks the Guard whenever that is possible at all.
     /// </summary>
     /// <remarks>Claude written, Romaji approved</remarks>
     /// <typeparam name="T">The numeric type used for the timeline</typeparam>
@@ -19,7 +22,7 @@ namespace Combatants
     /// <param name="applyPriority">The priority while it is waiting to start</param>
     /// <param name="removePriority">The priority while it is waiting to stop</param>
     /// <param name="owningTimeline">The timeline this is for. Must be the meter's</param>
-    public class DamagePhaseEvent<T>(HealthMeter<T> meter, ModInstance<T, int> damage, T waitingTime, T applyTime, PriorityRank? applyPriority, PriorityRank? removePriority, Timeline<T> owningTimeline) : TimedTempChange<T, int>(meter, waitingTime, ValidatedApplyTime(applyTime, damage), applyPriority, removePriority, owningTimeline) where T : INumber<T>
+    public class DamagePhaseEvent<T>(HealthMeter<T> meter, ModInstance<T, int> damage, T waitingTime, T applyTime, PriorityRank? applyPriority, PriorityRank? removePriority, Timeline<T> owningTimeline) : TimedTempChange<T, int>(meter, waitingTime, ValidatedApplyTime(applyTime, damage), applyPriority, removePriority, owningTimeline), IOkTiebreaker<T> where T : INumber<T>
     {
         /// <summary>
         /// Checks what the damage phase is being made with, and gives the apply time back if it is all fine.
@@ -46,6 +49,26 @@ namespace Combatants
         /// The damage this adds to the meter while it is applied, as it is before Defense.
         /// </summary>
         public ModInstance<T, int> Damage { get; } = damage;
+        /// <summary>
+        /// All the damage this would deal over its whole apply time, as it is before Defense: the amount per tick, for every tick rate's worth of the apply time.
+        /// </summary>
+        public Rational<long> TotalDamage => RationalConversion.LimitDenominator(RationalConversion.Widen(Damage.Magnitude) * RationalConversion.Widen(RationalConversion.ToRational(ApplyTime)));
+        /// <summary>
+        /// Puts damage phases that are both waiting to start in order of their total damage, largest first. Says nothing if the totals are equal,
+        /// if either has already started or been ended early, or about any other kind of event.
+        /// </summary>
+        /// <param name="other">Another event at the same time and priority</param>
+        /// <returns>Negative if this should come before other, 0 if this can't say, positive if it should come after</returns>
+        public int Tiebreaker(Okazo<T> other)
+        {
+            if (other is DamagePhaseEvent<T> otherPhase
+                && LifeCyclePhase == ApplyOrRemove.Apply && otherPhase.LifeCyclePhase == ApplyOrRemove.Apply
+                && !HasEndedEarly && !otherPhase.HasEndedEarly)
+            {
+                return RationalConversion.Compare(otherPhase.TotalDamage, TotalDamage);
+            }
+            return 0;
+        }
         /// <summary>
         /// The key the meter gave for the damage when this applied, which is what removes it again. Null until it applies.
         /// </summary>
