@@ -313,4 +313,156 @@ public class CombatantStatusTests
         Assert.Empty(combatant.StatusEffects);
         Assert.True(silence.IsFinished);
     }
+    [Fact(DisplayName = "A status that another combatant takes over names the new owner, and the first owner's event no longer removes it, even if the first owner goes down")]
+    public void TakenOverStatusIsNoLongerItsFirstOwners()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
+        Combatant<int> combatant = new(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> firstDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> firstHealth = new(timeline, 100, 0, 100, firstDefense, new ModifierGroupCounter());
+        Combatant<int> firstOwner = new(firstHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> secondDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> secondHealth = new(timeline, 100, 0, 100, secondDefense, new ModifierGroupCounter());
+        Combatant<int> secondOwner = new(secondHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        //Would be on from 1 to 11, and sooner if its owner goes down
+        StatusCard<int> silence = new(combatant, StatusEffects.Silence, firstOwner, 1, 10, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
+        timeline.AddEvent(silence);
+        firstOwner.EndWhenDown(silence);
+        Card<int, string> takeOverAt = new(3, timeline, PriorityRank.None);
+        timeline.AddEvent(takeOverAt);
+        Card<int, string> afterKnockOut = new(6, timeline, PriorityRank.None);
+        timeline.AddEvent(afterKnockOut);
+        Card<int, string> longAfter = new(20, timeline, PriorityRank.None);
+        timeline.AddEvent(longAfter);
+        MostRecentEventHolder<int> reached = new();
+        takeOverAt.Occurring += reached.OnTrigger;
+        afterKnockOut.Occurring += reached.OnTrigger;
+        longAfter.Occurring += reached.OnTrigger;
+        while (!ReferenceEquals(reached.MostRecentEvent, takeOverAt))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.False(combatant.TakeOverStatus(StatusEffects.Sleep, secondOwner)); //It doesn't have that one
+
+        Assert.True(combatant.TakeOverStatus(StatusEffects.Silence, secondOwner));
+
+        Assert.Same(secondOwner, combatant.StatusEffects[StatusEffects.Silence]);
+        firstHealth.ApplyInstantDamage(new Rational<long>(10000));
+        while (!ReferenceEquals(reached.MostRecentEvent, afterKnockOut))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.True(firstOwner.IsKOd);
+        Assert.True(combatant.HasStatus(StatusEffects.Silence));
+
+        while (!ReferenceEquals(reached.MostRecentEvent, longAfter))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //Past when the first owner's event would have removed it
+        Assert.True(combatant.HasStatus(StatusEffects.Silence));
+        Assert.Same(secondOwner, combatant.StatusEffects[StatusEffects.Silence]);
+    }
+    [Fact(DisplayName = "The new owner of a status it took over can put its own event on the timeline, which doesn't apply the status again and removes it when its time comes")]
+    public void NewOwnersEventEndsATakenOverStatus()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
+        Combatant<int> combatant = new(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> firstDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> firstHealth = new(timeline, 100, 0, 100, firstDefense, new ModifierGroupCounter());
+        Combatant<int> firstOwner = new(firstHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> secondDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> secondHealth = new(timeline, 100, 0, 100, secondDefense, new ModifierGroupCounter());
+        Combatant<int> secondOwner = new(secondHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        //Would be on from 1 to 11
+        StatusCard<int> silence = new(combatant, StatusEffects.Silence, firstOwner, 1, 10, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
+        timeline.AddEvent(silence);
+        Card<int, string> takeOverAt = new(3, timeline, PriorityRank.None);
+        timeline.AddEvent(takeOverAt);
+        Card<int, string> pastTheFirstEnd = new(15, timeline, PriorityRank.None);
+        timeline.AddEvent(pastTheFirstEnd);
+        Card<int, string> pastTheSecondEnd = new(30, timeline, PriorityRank.None);
+        timeline.AddEvent(pastTheSecondEnd);
+        MostRecentEventHolder<int> reached = new();
+        takeOverAt.Occurring += reached.OnTrigger;
+        pastTheFirstEnd.Occurring += reached.OnTrigger;
+        pastTheSecondEnd.Occurring += reached.OnTrigger;
+        while (!ReferenceEquals(reached.MostRecentEvent, takeOverAt))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        Assert.True(combatant.TakeOverStatus(StatusEffects.Silence, secondOwner));
+        //Takes effect at 4 and runs to 24
+        StatusCard<int> secondOwners = new(combatant, StatusEffects.Silence, secondOwner, 1, 20, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
+        timeline.AddEvent(secondOwners);
+
+        while (!ReferenceEquals(reached.MostRecentEvent, pastTheFirstEnd))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //The new owner's event was kept, as the one that will remove the status, and the first owner's is out of the picture
+        Assert.True(combatant.HasStatus(StatusEffects.Silence));
+        Assert.False(secondOwners.IsCancelled);
+        Assert.Same(secondOwners, combatant.StatusEventFor(StatusEffects.Silence));
+        Assert.True(silence.IsCancelled);
+
+        while (!ReferenceEquals(reached.MostRecentEvent, pastTheSecondEnd))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.False(combatant.HasStatus(StatusEffects.Silence));
+        Assert.True(secondOwners.IsFinished);
+    }
+    [Fact(DisplayName = "Only the combatant that owns a status can end it at once, and doing so cancels the event that was going to remove it")]
+    public void OnlyTheOwnerEndsAStatusAtOnce()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
+        Combatant<int> combatant = new(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> firstDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> firstHealth = new(timeline, 100, 0, 100, firstDefense, new ModifierGroupCounter());
+        Combatant<int> firstOwner = new(firstHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> secondDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> secondHealth = new(timeline, 100, 0, 100, secondDefense, new ModifierGroupCounter());
+        Combatant<int> secondOwner = new(secondHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        //Would be on from 1 to 31
+        StatusCard<int> silence = new(combatant, StatusEffects.Silence, firstOwner, 1, 30, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
+        timeline.AddEvent(silence);
+        Card<int, string> whileOn = new(3, timeline, PriorityRank.None);
+        timeline.AddEvent(whileOn);
+        MostRecentEventHolder<int> reached = new();
+        whileOn.Occurring += reached.OnTrigger;
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.True(combatant.TakeOverStatus(StatusEffects.Silence, secondOwner));
+
+        Assert.False(combatant.EndStatus(StatusEffects.Silence, firstOwner));
+        Assert.False(combatant.EndStatus(StatusEffects.Silence, null));
+        Assert.False(combatant.EndStatus(StatusEffects.Sleep, secondOwner));
+        Assert.True(combatant.HasStatus(StatusEffects.Silence));
+
+        Assert.True(combatant.EndStatus(StatusEffects.Silence, secondOwner));
+
+        Assert.False(combatant.HasStatus(StatusEffects.Silence));
+        Assert.Null(combatant.StatusEventFor(StatusEffects.Silence));
+        Assert.True(silence.IsCancelled);
+    }
 }
