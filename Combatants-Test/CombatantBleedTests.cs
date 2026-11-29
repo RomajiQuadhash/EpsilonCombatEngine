@@ -343,4 +343,29 @@ public class CombatantBleedTests
         Assert.True(combatant.IsDead);
         Assert.False(combatant.IsBleeding);
     }
+    [Fact(DisplayName = "A combatant knocked out by its bleeding ending at 0 or below no longer counts for speed")]
+    public void KnockedOutWhenBleedingEndsStopsCountingForSpeed()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        //A maximum of 1000, so that the bleed minimum is far enough below 0 not to be reached here
+        HealthMeter<int> health = new(timeline, 15, 0, 1000, defense, new ModifierGroupCounter());
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
+        //From 1 to 13 at 10 a tick: 5 at 6 and -5 at 11
+        timeline.AddEvent(new BleedEvent<int>(combatant, null, new ModInstance<int, int>(100, 5), 1, 12, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd));
+        Card<int, string> afterBleeding = new(30, timeline, PriorityRank.None);
+        timeline.AddEvent(afterBleeding);
+        MostRecentEventHolder<int> reached = new();
+        afterBleeding.Occurring += reached.OnTrigger;
+        Assert.True(combatant.Speed.IsCounted);
+
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        Assert.True(combatant.IsKOd);
+        Assert.False(combatant.Speed.IsCounted);
+    }
 }

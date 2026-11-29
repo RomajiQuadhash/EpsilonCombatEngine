@@ -735,6 +735,7 @@ namespace Combatants
                 if (atZeroOrBelow)
                 {
                     State = CombatantState.KnockedOut;
+                    UpdateSpeedCounting();
                     HealthMeter.KnockOut();
                     OnKnockedOut();
                 }
