@@ -185,20 +185,69 @@ public class CombatantStatusTests
         Assert.False(combatant.HasStatus(StatusEffects.Silence));
         Assert.True(statusEvent.IsFinished);
     }
-    [Fact(DisplayName = "While a combatant is Intangible, time doesn't change its health, and it carries on from the same point afterwards")]
-    public void IntangiblePausesHealth()
+    [Fact(DisplayName = "While a combatant is Intangible, damage over time stops counting and healing carries on")]
+    public void IntangibleStopsDamageAndNotHealing()
     {
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
-        HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
+        HealthMeter<int> health = new(timeline, 50, 0, 100, defense, new ModifierGroupCounter());
         Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true };
-        //10 a tick, with the first due at 5
+        //Damage of 10 a tick and healing of 5 a tick, so 5 down every 5
         health.AddDamage(new ModInstance<int, int>(100, 5));
+        health.Add(new ModInstance<int, int>(5, 5));
         //Intangible from 3 to 10
         timeline.AddEvent(new StatusCard<int>(combatant, StatusEffects.Intangible, null, 3, 7, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline));
         Card<int, string> during = new(9, timeline, PriorityRank.None);
         timeline.AddEvent(during);
-        Card<int, string> after = new(13, timeline, PriorityRank.None);
+        Card<int, string> justAfter = new(11, timeline, PriorityRank.None);
+        timeline.AddEvent(justAfter);
+        Card<int, string> after = new(16, timeline, PriorityRank.None);
+        timeline.AddEvent(after);
+        MostRecentEventHolder<int> reached = new();
+        during.Occurring += reached.OnTrigger;
+        justAfter.Occurring += reached.OnTrigger;
+        after.Occurring += reached.OnTrigger;
+
+        while (!ReferenceEquals(reached.MostRecentEvent, during))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //The tick at 5 took 3 for the time before and gave 2 for the healing after, so 1 down
+        Assert.True(health.IsIntangible);
+        Assert.False(health.IsPaused);
+        Assert.Equal(49, combatant.Health);
+
+        while (!ReferenceEquals(reached.MostRecentEvent, justAfter))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //A tick of healing alone at 10
+        Assert.False(health.IsIntangible);
+        Assert.Equal(54, combatant.Health);
+
+        while (!ReferenceEquals(reached.MostRecentEvent, after))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //Back to 5 down every 5, counting from when it ended
+        Assert.Equal(49, combatant.Health);
+    }
+    [Fact(DisplayName = "While a combatant is Cursed its health can't be healed, and it can again once that ends")]
+    public void CursedStopsHealing()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 50, 0, 100, defense, new ModifierGroupCounter());
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6));
+        health.Add(new ModInstance<int, int>(5, 5)); //Healing of 5 a tick
+        //Cursed from 5 to 15
+        timeline.AddEvent(new StatusCard<int>(combatant, StatusEffects.Cursed, null, 5, 10, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline));
+        Card<int, string> during = new(14, timeline, PriorityRank.None);
+        timeline.AddEvent(during);
+        Card<int, string> after = new(21, timeline, PriorityRank.None);
         timeline.AddEvent(after);
         MostRecentEventHolder<int> reached = new();
         during.Occurring += reached.OnTrigger;
@@ -209,19 +258,19 @@ public class CombatantStatusTests
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
-        Assert.True(health.IsIntangible);
-        Assert.True(health.IsPaused);
-        Assert.Equal(100, combatant.Health);
+        //Only the tick at 5, from before
+        Assert.True(health.IsCursed);
+        Assert.Equal(55, combatant.Health);
+        Assert.Equal(0, health.ApplyInstantHealing(10));
 
         while (!ReferenceEquals(reached.MostRecentEvent, after))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
-        //3 of the tick before and 2 after, so it landed at 12
-        Assert.False(health.IsIntangible);
-        Assert.False(health.IsPaused);
-        Assert.Equal(90, combatant.Health);
+        //Healing again from 15, so a tick at 20
+        Assert.False(health.IsCursed);
+        Assert.Equal(60, combatant.Health);
     }
     [Fact(DisplayName = "A dead combatant takes no notice of a status effect event")]
     public void DeadCombatantGetsNoStatus()
@@ -271,7 +320,8 @@ public class CombatantStatusTests
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
-        health.ApplyInstantDamage(new Rational<long>(10000));
+        //Not instant damage, which an Intangible combatant can't be dealt. Taking the health away directly still knocks it out.
+        health.AddInstantChange(-100);
         while (!ReferenceEquals(reached.MostRecentEvent, reviveAt))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }

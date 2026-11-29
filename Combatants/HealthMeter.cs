@@ -48,6 +48,11 @@ namespace Combatants
         /// </summary>
         private readonly Dictionary<ModifierKey, double> _guardHealOwed = [];
         /// <summary>
+        /// The sources of damage that started while this was Intangible and so haven't touched the Guard yet, in the order they started.
+        /// They chip it when the Intangible ends, if they are still there.
+        /// </summary>
+        private readonly List<ModifierKey> _notYetChipped = [];
+        /// <summary>
         /// The heals that have been started and could still be running, so that they can all be cancelled if the Guard is put back to full.
         /// Finished ones are cleared out whenever another is added.
         /// </summary>
@@ -178,18 +183,24 @@ namespace Combatants
         /// <summary>
         /// Adds a source of damage over time, which is divided by the Defense for as long as it stays.
         /// </summary>
-        /// <remarks>If there is a Guard, the damage also chips it as it starts, which can Stagger or Break it. Nothing else has to be done for the Guard.</remarks>
+        /// <remarks>
+        /// If there is a Guard, the damage also chips it as it starts, which can Stagger or Break it. Nothing else has to be done for the Guard.
+        /// While this is Intangible the damage doesn't touch the Guard. If it is still there when the Intangible ends, it chips the Guard then, as if it had just started.
+        /// </remarks>
         /// <param name="damage">The damage as it is before Defense: how much per tick (positive is damage) and how often it ticks</param>
         /// <returns>The key to use with ReplaceDamage or RemoveDamage later</returns>
         /// <exception cref="OverflowException">If the total of all the damage can't be stored exactly. Nothing is changed in that case</exception>
         public ModifierKey AddDamage(ModInstance<T, int> damage)
         {
             ModifierKey key = _damage.Add(damage); //If this throws, nothing has been changed
-            //Before the rate is worked out, so that a Guard this breaks is already not counted
-            double healOwed = ChipGuard(damage);
-            if (healOwed > 0)
+            if (IsIntangible)
             {
-                _guardHealOwed[key] = healOwed;
+                _notYetChipped.Add(key);
+            }
+            else
+            {
+                //Before the rate is worked out, so that a Guard this breaks is already not counted
+                ChipGuardFor(key, damage);
             }
             ApplyRateChange();
             return key;
@@ -206,6 +217,7 @@ namespace Combatants
             {
                 return false;
             }
+            _notYetChipped.Remove(key);
             StartGuardHeal(key);
             ApplyRateChange();
             return true;
@@ -229,13 +241,17 @@ namespace Combatants
                 return false;
             }
             _damage.Replace(key, damage); //If this throws, nothing has been changed
-            //Before the rate is worked out, the same as when a source starts
-            RechipGuard(key, replaced, damage);
+            if (!_notYetChipped.Contains(key))
+            {
+                //Before the rate is worked out, the same as when a source starts
+                RechipGuard(key, replaced, damage);
+            }
             ApplyRateChange();
             return true;
         }
         /// <summary>
         /// The change per unit of time this meter is asked for: everything from Add, minus the damage over time divided by the Defense as it is right now.
+        /// While Intangible the damage counts for nothing. While Cursed the healing (whatever from Add is above 0) counts for nothing.
         /// </summary>
         /// <remarks>
         /// With no damage this is exact. With damage it is rounded to a small denominator, the same as the meter does with its spillover's rate.
@@ -244,13 +260,57 @@ namespace Combatants
         {
             get
             {
-                if (_damage.Sum.Numerator == 0)
+                CountedSources(out Rational<long> sum, out _, out _, out _);
+                if (IsIntangible || _damage.Sum.Numerator == 0)
                 {
-                    return Sources.Sum;
+                    return sum;
                 }
                 return RationalConversion.LimitDenominator(
-                    RationalConversion.Widen(Sources.Sum) - RationalConversion.Widen(_damage.Sum) / RationalConversion.Widen(EffectiveDefense));
+                    RationalConversion.Widen(sum) - RationalConversion.Widen(_damage.Sum) / RationalConversion.Widen(EffectiveDefense));
             }
+        }
+        /// <summary>
+        /// The part of everything from Add that counts right now: all of it, or with the healing left out while Cursed.
+        /// </summary>
+        /// <param name="sum">The total of what counts, per unit of time</param>
+        /// <param name="maxMagnitude">How strong the strongest of them is</param>
+        /// <param name="fastestTickRateAtMax">The tick rate of the strongest. If several are equally strong, the one that ticks most often</param>
+        /// <param name="any">True if anything counts at all</param>
+        private void CountedSources(out Rational<long> sum, out Rational<long> maxMagnitude, out T fastestTickRateAtMax, out bool any)
+        {
+            if (!IsCursed)
+            {
+                sum = Sources.Sum;
+                maxMagnitude = Sources.MaxMagnitude;
+                fastestTickRateAtMax = Sources.FastestTickRateAtMax;
+                any = Sources.Modifiers.Count > 0;
+                return;
+            }
+            Rational<Int128> total = new(Int128.Zero, Int128.One);
+            maxMagnitude = Rational<long>.Zero;
+            fastestTickRateAtMax = T.One;
+            any = false;
+            foreach (ModInstance<T, int> source in Sources.Modifiers.Values)
+            {
+                if (source.Magnitude.Numerator >= 0)
+                {
+                    continue; //Healing, which a Cursed combatant doesn't get
+                }
+                total += RationalConversion.Widen(source.Magnitude);
+                Rational<long> magnitude = Rational<long>.Abs(source.Magnitude);
+                int comparison = any ? RationalConversion.Compare(magnitude, maxMagnitude) : 1;
+                if (comparison > 0)
+                {
+                    maxMagnitude = magnitude;
+                    fastestTickRateAtMax = source.TickRate;
+                }
+                else if (comparison == 0)
+                {
+                    fastestTickRateAtMax = T.Min(fastestTickRateAtMax, source.TickRate);
+                }
+                any = true;
+            }
+            sum = RationalConversion.NarrowExact(total);
         }
         /// <summary>
         /// The tick rate of whichever is stronger: the strongest damage over time once it is divided by the Defense, or the strongest of everything else.
@@ -260,26 +320,27 @@ namespace Combatants
         {
             get
             {
-                if (_damage.Modifiers.Count == 0)
+                CountedSources(out _, out Rational<long> strongestOther, out T otherTickRate, out bool anyOther);
+                if (IsIntangible || _damage.Modifiers.Count == 0)
                 {
-                    return Sources.FastestTickRateAtMax;
+                    return otherTickRate;
                 }
-                if (Sources.Modifiers.Count == 0)
+                if (!anyOther)
                 {
                     return _damage.FastestTickRateAtMax;
                 }
                 Rational<long> strongestDamage = RationalConversion.LimitDenominator(
                     RationalConversion.Widen(_damage.MaxMagnitude) / RationalConversion.Widen(EffectiveDefense));
-                int comparison = RationalConversion.Compare(strongestDamage, Sources.MaxMagnitude);
+                int comparison = RationalConversion.Compare(strongestDamage, strongestOther);
                 if (comparison > 0)
                 {
                     return _damage.FastestTickRateAtMax;
                 }
                 if (comparison < 0)
                 {
-                    return Sources.FastestTickRateAtMax;
+                    return otherTickRate;
                 }
-                return T.Min(_damage.FastestTickRateAtMax, Sources.FastestTickRateAtMax);
+                return T.Min(_damage.FastestTickRateAtMax, otherTickRate);
             }
         }
         #endregion
@@ -374,6 +435,17 @@ namespace Combatants
             }
             AfterGuardChanged();
             return healOwed;
+        }
+        /// <summary>
+        /// Chips the Guard for a source of damage that is starting, and remembers what the Guard heals back when that source ends.
+        /// </summary>
+        private void ChipGuardFor(ModifierKey key, ModInstance<T, int> damage)
+        {
+            double healOwed = ChipGuard(damage);
+            if (healOwed > 0)
+            {
+                _guardHealOwed[key] = healOwed;
+            }
         }
         /// <summary>
         /// Changes the Guard for a source of damage that has just been replaced by a different one, by the difference between what the two chip.
@@ -620,43 +692,118 @@ namespace Combatants
             {
                 throw new ArgumentOutOfRangeException(nameof(magnitude), magnitude, "Instant damage can't be negative");
             }
+            if (IsIntangible)
+            {
+                return 0; //Can't be dealt damage
+            }
             Rational<long> exact = RationalConversion.NarrowExact(RationalConversion.Widen(magnitude) / RationalConversion.Widen(BaseDefense));
             int before = CurrentValue;
             AddInstantChange(-RationalConversion.FromRational<int>(exact, FractionRounding.AtLeast));
             return before - CurrentValue;
         }
-        #endregion
-        #region Pausing
-        //Two things pause this meter, and it stays paused for as long as either of them holds.
         /// <summary>
-        /// True between StartIntangible and EndIntangible: whoever this health belongs to can't be touched for a while (Intangible).
+        /// Heals an amount at once. Does nothing while Cursed. Healing isn't divided by anything.
+        /// </summary>
+        /// <remarks>Use this and not AddInstantChange for healing, which knows nothing about being Cursed.</remarks>
+        /// <param name="amount">How much to heal. 0 or more</param>
+        /// <returns>How much health was actually gained, which is less than the amount if the maximum got in the way, and 0 while Cursed</returns>
+        /// <exception cref="ArgumentOutOfRangeException">If the amount is negative</exception>
+        public int ApplyInstantHealing(int amount)
+        {
+            if (amount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "Instant healing can't be negative");
+            }
+            if (IsCursed)
+            {
+                return 0; //Can't be healed
+            }
+            int before = CurrentValue;
+            AddInstantChange(amount);
+            return CurrentValue - before;
+        }
+        #endregion
+        #region Intangible, Cursed and down
+        /// <summary>
+        /// True between StartIntangible and EndIntangible: whoever this health belongs to can't be dealt damage for a while (Intangible).
         /// </summary>
         public bool IsIntangible { get; private set; }
+        /// <summary>
+        /// True between StartCursed and EndCursed: whoever this health belongs to can't be healed for a while (Cursed).
+        /// </summary>
+        public bool IsCursed { get; private set; }
         /// <summary>
         /// True between KnockOut and Revive: whoever this health belongs to is KO'd or dead, so nothing over time changes it.
         /// </summary>
         public bool IsDown { get; private set; }
         /// <summary>
-        /// Stops time from changing this meter until EndIntangible is called, for a combatant that can't be touched for a while (Intangible).
-        /// Everything changing it is kept, and carries on from the same point when it is resumed.
+        /// Stops damage from reaching this meter until EndIntangible is called, for a combatant that can't be dealt damage for a while (Intangible).
+        /// Damage over time counts for nothing, ApplyInstantDamage does nothing, and a source of damage that starts doesn't touch the Guard.
+        /// The sources of damage themselves are kept, and count again from the moment it ends. Healing carries on throughout.
         /// </summary>
-        /// <remarks>Instant changes still happen while paused, so whoever deals instant damage has to check for themselves.</remarks>
+        /// <remarks>
+        /// This is a change of rate like any other, not a pause. A tick that was partway through keeps its place
+        /// and lands with what it had built up, so damage from before can still land after this starts.
+        /// </remarks>
         public void StartIntangible()
         {
+            if (IsIntangible)
+            {
+                return;
+            }
             IsIntangible = true;
-            Pause();
+            ApplyRateChange();
         }
         /// <summary>
-        /// Lets time change this meter again, from exactly where it was when StartIntangible was called.
-        /// If it is also down, it stays paused until Revive.
+        /// Lets damage reach this meter again. Damage over time counts from this moment,
+        /// and sources of damage that started in the meantime chip the Guard now, which can Stagger or Break it.
         /// </summary>
         public void EndIntangible()
         {
+            if (!IsIntangible)
+            {
+                return;
+            }
             IsIntangible = false;
             if (!IsDown)
             {
-                Resume();
+                //Whatever started while Intangible and is still here starts on the Guard now, in the order it arrived
+                foreach (ModifierKey key in _notYetChipped)
+                {
+                    if (_damage.Modifiers.TryGetValue(key, out ModInstance<T, int>? damage))
+                    {
+                        ChipGuardFor(key, damage);
+                    }
+                }
+                _notYetChipped.Clear();
             }
+            ApplyRateChange();
+        }
+        /// <summary>
+        /// Stops healing from reaching this meter until EndCursed is called, for a combatant that can't be healed for a while (Cursed).
+        /// Whatever from Add is above 0 counts for nothing, and ApplyInstantHealing does nothing. Damage, and anything from Add that takes away, carries on.
+        /// </summary>
+        /// <remarks>Like Intangible, this is a change of rate and not a pause, so healing that had built up in a tick before this started still lands with that tick.</remarks>
+        public void StartCursed()
+        {
+            if (IsCursed)
+            {
+                return;
+            }
+            IsCursed = true;
+            ApplyRateChange();
+        }
+        /// <summary>
+        /// Lets healing reach this meter again, from this moment.
+        /// </summary>
+        public void EndCursed()
+        {
+            if (!IsCursed)
+            {
+                return;
+            }
+            IsCursed = false;
+            ApplyRateChange();
         }
         /// <summary>
         /// Stops time from changing this meter, for a combatant that has been KO'd or has died. Nothing that was changing it over time lands after this,
@@ -676,7 +823,7 @@ namespace Combatants
         /// and whatever tick was in progress when they went down is dropped without landing.
         /// If there is a Guard, it comes back as if it were new: full, not Broken, not healing, with nothing kept from before.
         /// </summary>
-        /// <remarks>Also works on a meter that isn't down, to wipe everything that is changing it. If it is Intangible, it stays paused.</remarks>
+        /// <remarks>Also works on a meter that isn't down, to wipe everything that is changing it. Being Intangible or Cursed isn't changed by this.</remarks>
         /// <param name="newHealth">The health to come back at. Must be within the minimum and maximum</param>
         /// <exception cref="ArgumentOutOfRangeException">If newHealth is below the minimum or above the maximum. Nothing is changed in that case</exception>
         public void Revive(int newHealth)
@@ -687,12 +834,9 @@ namespace Combatants
             }
             ResetGuard();
             _damage.Clear();
+            _notYetChipped.Clear();
             IsDown = false;
             StartFresh(newHealth);
-            if (IsIntangible)
-            {
-                Pause();
-            }
         }
         #endregion
         #region Events for going down and coming back
@@ -768,11 +912,13 @@ namespace Combatants
                 throw new UnrecoverableCloneException("Somehow, we cloned a HealthMeter and got a different type back. This should never happen.");
             }
             healthClone.IsIntangible = IsIntangible;
+            healthClone.IsCursed = IsCursed;
             healthClone.IsDown = IsDown;
             foreach (KeyValuePair<ModifierKey, double> healOwed in _guardHealOwed)
             {
                 healthClone._guardHealOwed.Add(healOwed.Key, healOwed.Value);
             }
+            healthClone._notYetChipped.AddRange(_notYetChipped);
             foreach (GuardHealEvent<T> heal in _guardHeals)
             {
                 if (!heal.IsFinished)
@@ -794,7 +940,8 @@ namespace Combatants
             return base.ToString() + $", {_damage} before a Defense of {EffectiveDefense}"
                 + (Guard is null ? "" : IsGuardBroken ? ", Guard Broken" : IsGuardStaggered ? ", Guard Staggered" : $", Guard of {Guard.CurrentValue}")
                 + (IsDown ? ", down" : "")
-                + (IsIntangible ? ", intangible" : "");
+                + (IsIntangible ? ", intangible" : "")
+                + (IsCursed ? ", cursed" : "");
         }
     }
 }

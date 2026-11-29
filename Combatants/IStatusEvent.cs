@@ -9,14 +9,14 @@ namespace Combatants
     /// It always applies after a set length of time. What differs between the kinds is what decides when it is removed:
     /// another set length of time, or a meter reaching a value.
     /// Both times it occurs, it tells the combatant the status is for (through OnOccur). That combatant is the one that decides what to do about it.
-    /// LifeCyclePhase says which of the two it is at that moment.
+    /// LifeCyclePhase (from ITwoPhaseEvent, along with IsFinished) says which of the two it is at that moment.
     /// A status is only meant to be removed by an event with the same owner as the status has by then.
     /// So a status that was taken over by another combatant is left alone when its first owner's event comes to remove it.
     /// Everything that implements this is an Okazo. AsOkazo gives it as one, for putting it on the timeline.
     /// </summary>
     /// <remarks>Claude written, Romaji approved</remarks>
     /// <typeparam name="T">The numeric type used for the timeline</typeparam>
-    public interface IStatusEvent<T> where T : INumber<T>
+    public interface IStatusEvent<T> : ITwoPhaseEvent where T : INumber<T>
     {
         /// <summary>
         /// The status effect this applies and then removes.
@@ -30,14 +30,6 @@ namespace Combatants
         /// The combatant that owns the status this applies. Null if nobody owns it.
         /// </summary>
         AbstractCombatant<T>? Owner { get; }
-        /// <summary>
-        /// Whether this is going to apply the status next, or remove it. While it is occurring, this is the one it is doing.
-        /// </summary>
-        ApplyOrRemove LifeCyclePhase { get; }
-        /// <summary>
-        /// True once this has occurred for the second time, to remove the status. After that it does nothing more.
-        /// </summary>
-        bool IsFinished { get; }
         /// <summary>
         /// True once Cancel has been called. A cancelled status event applies and removes nothing, and whoever it tells should take no notice of it.
         /// </summary>

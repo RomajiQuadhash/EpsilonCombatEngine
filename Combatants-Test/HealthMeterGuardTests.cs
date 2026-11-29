@@ -116,6 +116,33 @@ public class HealthMeterGuardTests
 
         Assert.Equal(10, guard.CurrentValue);
     }
+    [Fact(DisplayName = "Damage that starts while the health is Intangible doesn't touch the Guard until the Intangible ends, and then chips it as if it had just started")]
+    public void DamageStartedWhileIntangibleChipsAfterwards()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> guardStrength = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        LinearContinuousMeter<int, double> guard = new(timeline, 10, 0, 10);
+        HealthMeter<int> health = new(timeline, 1000, 0, 1000, defense, new ModifierGroupCounter(), guard, guardStrength);
+        health.StartIntangible();
+
+        //Enough to take the Guard to 0 several times over, then a second source, then one that comes and goes
+        health.AddDamage(new ModInstance<int, int>(1000, 5));
+        health.AddDamage(new ModInstance<int, int>(20, 5));
+        ModifierKey gone = health.AddDamage(new ModInstance<int, int>(1000, 5));
+        health.RemoveDamage(gone);
+
+        Assert.Equal(10, guard.CurrentValue);
+        Assert.Equal(GuardState.Up, health.CurrentGuardState);
+
+        health.EndIntangible();
+
+        //The first one Staggers the Guard and the second Breaks it, the same as if they had started one after the other just now.
+        //The one that was already gone never touched it: the Guard is only down by the second one's chip of 4, not by another 200.
+        Assert.True(health.IsGuardBroken);
+        double scale = (double)BattleTuning.GuardScale.Numerator / BattleTuning.GuardScale.Denominator;
+        Assert.Equal(-4 * scale, guard.CurrentValue, 9);
+    }
     #endregion
     #region Chip, Stagger and Break
     [Fact(DisplayName = "A higher GuardStrength makes a source of damage chip less off the Guard, without changing what the Guard adds to the Defense")]

@@ -275,7 +275,9 @@ An advance can also stop a hair short of a tick, when some other event was due a
 
 ## Pausing
 
-`Pause` and `Resume` are protected, for a subclass that needs time to stop moving the meter for a while and then carry on from exactly where it was (a combatant that can't be touched for a few moments). `IsPaused` says which state it is in.
+`Pause` and `Resume` are protected, for a subclass that needs time to stop moving the meter for a while. `IsPaused` says which state it is in.
+
+`Pause` is what `HealthMeter` uses when its combatant is knocked out or killed, so that nothing over time changes the health of someone who is down. `Resume` carries a paused meter on from exactly where it was. Nothing calls it at the moment: a revived combatant comes back through `StartFresh` (below), and being Intangible, which used to pause and resume, is now a change of rate instead. It is kept for a meter that needs a true pause-and-carry-on later, and it has no tests until something uses it, since it can only be reached from a subclass.
 
 While paused:
 

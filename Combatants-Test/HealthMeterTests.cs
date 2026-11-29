@@ -248,6 +248,21 @@ public class HealthMeterTests
         Assert.Equal(0, health.ApplyInstantDamage(Rational<long>.Zero));
         Assert.Equal(994, health.CurrentValue);
     }
+    [Fact(DisplayName = "A health meter that is Intangible can't be dealt instant damage, and can again once that ends")]
+    public void IntangibleTakesNoInstantDamage()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 1000, 0, 1000, defense, new ModifierGroupCounter());
+        health.StartIntangible();
+
+        Assert.Equal(0, health.ApplyInstantDamage(new Rational<long>(100)));
+        Assert.Equal(1000, health.CurrentValue);
+
+        health.EndIntangible();
+        Assert.Equal(10, health.ApplyInstantDamage(new Rational<long>(100)));
+        Assert.Equal(990, health.CurrentValue);
+    }
     [Fact(DisplayName = "Instant damage uses the Defense as it is right now, and says how much health was actually lost when the minimum gets in the way")]
     public void InstantDamageUsesCurrentDefenseAndStopsAtTheMinimum()
     {
@@ -263,61 +278,64 @@ public class HealthMeterTests
         Assert.Throws<ArgumentOutOfRangeException>(() => health.ApplyInstantDamage(new Rational<long>(-1)));
     }
     #endregion
-    #region Pausing
-    [Fact(DisplayName = "A paused health meter doesn't move and no threshold on it occurs, and when resumed it carries on from the same point in its tick")]
-    public void PauseHoldsTheTickAndThresholds()
+    #region Intangible and Cursed
+    [Fact(DisplayName = "While a health meter is Intangible no more damage builds up, what had built up lands when its tick was due, and damage starts again when it ends")]
+    public void IntangibleStopsDamageBuildingUp()
     {
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 1000, 0, 1000, defense, new ModifierGroupCounter());
+        //10 a tick, which is 2 for each unit of time
         health.AddDamage(new ModInstance<int, int>(100, 5));
         DiscreteReachThresholdEvent<int, int> threshold = new(health, 990, PriorityRank.MeterTriggerProgressive, timeline) { CouldOccur = true };
         timeline.AddEvent(threshold);
         MostRecentEventHolder<int> thresholdOccurred = new();
         threshold.Occurring += thresholdOccurred.OnTrigger;
-        Card<int, string> pauseAt = new(3, timeline, PriorityRank.None);
-        timeline.AddEvent(pauseAt);
-        Card<int, string> resumeAt = new(10, timeline, PriorityRank.None);
-        timeline.AddEvent(resumeAt);
-        Card<int, string> beforeTick = new(11, timeline, PriorityRank.None);
+        Card<int, string> startAt = new(3, timeline, PriorityRank.None);
+        timeline.AddEvent(startAt);
+        Card<int, string> endAt = new(10, timeline, PriorityRank.None);
+        timeline.AddEvent(endAt);
+        Card<int, string> beforeTick = new(14, timeline, PriorityRank.None);
         timeline.AddEvent(beforeTick);
-        Card<int, string> afterTick = new(13, timeline, PriorityRank.None);
+        Card<int, string> afterTick = new(16, timeline, PriorityRank.None);
         timeline.AddEvent(afterTick);
         MostRecentEventHolder<int> reached = new();
-        pauseAt.Occurring += reached.OnTrigger;
-        resumeAt.Occurring += reached.OnTrigger;
+        startAt.Occurring += reached.OnTrigger;
+        endAt.Occurring += reached.OnTrigger;
         beforeTick.Occurring += reached.OnTrigger;
         afterTick.Occurring += reached.OnTrigger;
 
-        while (!ReferenceEquals(reached.MostRecentEvent, pauseAt))
+        while (!ReferenceEquals(reached.MostRecentEvent, startAt))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
-        Assert.Equal(new TimeOrNever<int>(2), threshold.TimeRemaining);
         health.StartIntangible();
-        Assert.True(health.IsPaused);
-        Assert.True(threshold.TimeRemaining.IsNever);
+        //Not a pause. The tick keeps its place and will add the 6 it built up in its first 3.
+        Assert.False(health.IsPaused);
+        Assert.Equal(Rational<long>.Zero, health.TrueRate);
+        Assert.Equal(-6, health.Derivative);
+        Assert.Equal(3, health.TimeSinceLastIncrement);
 
-        while (!ReferenceEquals(reached.MostRecentEvent, resumeAt))
+        while (!ReferenceEquals(reached.MostRecentEvent, endAt))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
-        //The tick that was due at 5 never landed
-        Assert.Equal(1000, health.CurrentValue);
-        Assert.Equal(3, health.TimeSinceLastIncrement);
+        //That 6 landed at 5, and nothing since
+        Assert.Equal(994, health.CurrentValue);
+        Assert.Equal(0, health.Derivative);
         Assert.Null(thresholdOccurred.MostRecentEvent);
         health.EndIntangible();
-        Assert.False(health.IsPaused);
-        Assert.Equal(new TimeOrNever<int>(2), threshold.TimeRemaining);
+        Assert.Equal(new Rational<long>(-2), health.TrueRate);
+        Assert.Equal(-10, health.Derivative);
 
         while (!ReferenceEquals(reached.MostRecentEvent, beforeTick))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
-        Assert.Equal(1000, health.CurrentValue);
+        Assert.Equal(994, health.CurrentValue);
         Assert.Null(thresholdOccurred.MostRecentEvent);
 
         while (!ReferenceEquals(reached.MostRecentEvent, afterTick))
@@ -325,29 +343,29 @@ public class HealthMeterTests
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
-        //3 of the tick before the pause and 2 after it, so it landed at 12
-        Assert.Equal(990, health.CurrentValue);
+        //A new tick started at 10 and landed at 15. 16 in all: 2 for each of the 8 units of time it wasn't Intangible.
+        Assert.Equal(984, health.CurrentValue);
         Assert.Same(threshold, thresholdOccurred.MostRecentEvent);
         Assert.Equal(Rational<long>.Zero, health.CurrentSpilloverFraction);
         Assert.Equal(0, health.MidAdvanceRateChanges);
     }
-    [Fact(DisplayName = "What a paused health meter is owed for rounding doesn't build up while it is paused")]
-    public void PauseHoldsTheSpillover()
+    [Fact(DisplayName = "What a health meter is owed for rounding its damage doesn't build up while it is Intangible")]
+    public void IntangibleHoldsTheSpillover()
     {
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 3, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 1000, 0, 1000, defense, new ModifierGroupCounter());
         //7 every 5 against a Defense of 3 is 2 and 1/3 a tick, so each tick of 2 leaves 1/3 owed
         health.AddDamage(new ModInstance<int, int>(7, 5));
-        Card<int, string> pauseAt = new(5, timeline, PriorityRank.None);
-        timeline.AddEvent(pauseAt);
-        Card<int, string> resumeAt = new(100, timeline, PriorityRank.None);
-        timeline.AddEvent(resumeAt);
+        Card<int, string> startAt = new(5, timeline, PriorityRank.None);
+        timeline.AddEvent(startAt);
+        Card<int, string> longAfter = new(100, timeline, PriorityRank.None);
+        timeline.AddEvent(longAfter);
         MostRecentEventHolder<int> reached = new();
-        pauseAt.Occurring += reached.OnTrigger;
-        resumeAt.Occurring += reached.OnTrigger;
+        startAt.Occurring += reached.OnTrigger;
+        longAfter.Occurring += reached.OnTrigger;
 
-        while (!ReferenceEquals(reached.MostRecentEvent, pauseAt))
+        while (!ReferenceEquals(reached.MostRecentEvent, startAt))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
@@ -356,7 +374,7 @@ public class HealthMeterTests
         Assert.Equal(new Rational<long>(-1, 3), health.CurrentSpilloverFraction);
         health.StartIntangible();
 
-        while (!ReferenceEquals(reached.MostRecentEvent, resumeAt))
+        while (!ReferenceEquals(reached.MostRecentEvent, longAfter))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
@@ -366,8 +384,8 @@ public class HealthMeterTests
         Assert.Equal(LeapYearState.None, health.CurrentLeapYear);
         Assert.Equal(LeapYearState.None, health.UpcomingLeapYear);
     }
-    [Fact(DisplayName = "An instant heal on a paused health meter still happens, and a threshold it crosses still occurs")]
-    public void InstantChangeWhilePausedStillCrossesThresholds()
+    [Fact(DisplayName = "A direct instant change on an Intangible health meter still happens, and a threshold it crosses still occurs")]
+    public void InstantChangeWhileIntangibleStillCrossesThresholds()
     {
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
@@ -393,30 +411,30 @@ public class HealthMeterTests
         Assert.Same(threshold, thresholdOccurred.MostRecentEvent);
         Assert.Equal(700, health.CurrentValue);
     }
-    [Fact(DisplayName = "Damage added to a paused health meter does nothing until it is resumed, and then starts from that moment")]
-    public void DamageAddedWhilePausedStartsOnResume()
+    [Fact(DisplayName = "Damage added to an Intangible health meter does nothing until that ends, and then starts from that moment")]
+    public void DamageAddedWhileIntangibleStartsWhenItEnds()
     {
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 1000, 0, 1000, defense, new ModifierGroupCounter());
-        Card<int, string> resumeAt = new(10, timeline, PriorityRank.None);
-        timeline.AddEvent(resumeAt);
+        Card<int, string> endAt = new(10, timeline, PriorityRank.None);
+        timeline.AddEvent(endAt);
         Card<int, string> beforeTick = new(14, timeline, PriorityRank.None);
         timeline.AddEvent(beforeTick);
         Card<int, string> atTick = new(15, timeline, PriorityRank.None);
         timeline.AddEvent(atTick);
         MostRecentEventHolder<int> reached = new();
-        resumeAt.Occurring += reached.OnTrigger;
+        endAt.Occurring += reached.OnTrigger;
         beforeTick.Occurring += reached.OnTrigger;
         atTick.Occurring += reached.OnTrigger;
         health.StartIntangible();
 
         health.AddDamage(new ModInstance<int, int>(100, 5));
 
-        Assert.Equal(new Rational<long>(-2), health.TrueRate);
+        Assert.Equal(Rational<long>.Zero, health.TrueRate); //It is there, and counts for nothing
         Assert.Equal(0, health.Derivative);
 
-        while (!ReferenceEquals(reached.MostRecentEvent, resumeAt))
+        while (!ReferenceEquals(reached.MostRecentEvent, endAt))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
@@ -441,50 +459,107 @@ public class HealthMeterTests
         Assert.Equal(990, health.CurrentValue);
         Assert.Equal(0, health.MidAdvanceRateChanges);
     }
-    [Fact(DisplayName = "A Defense change while paused changes nothing until the health meter is resumed, and then the tick in progress lands with what built up before and after")]
-    public void DefenseChangeWhilePausedAppliesOnResume()
+    [Fact(DisplayName = "A Defense change while Intangible changes nothing, and when it ends the damage starts again at the new Defense")]
+    public void DefenseChangeWhileIntangibleCountsWhenItEnds()
     {
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 1000, 0, 1000, defense, new ModifierGroupCounter());
+        //20 a tick at a Defense of 10
         health.AddDamage(new ModInstance<int, int>(200, 5));
-        Card<int, string> pauseAt = new(3, timeline, PriorityRank.None);
-        timeline.AddEvent(pauseAt);
-        Card<int, string> resumeAt = new(10, timeline, PriorityRank.None);
-        timeline.AddEvent(resumeAt);
-        Card<int, string> atTick = new(12, timeline, PriorityRank.None);
+        Card<int, string> startAt = new(3, timeline, PriorityRank.None);
+        timeline.AddEvent(startAt);
+        Card<int, string> endAt = new(10, timeline, PriorityRank.None);
+        timeline.AddEvent(endAt);
+        Card<int, string> atTick = new(15, timeline, PriorityRank.None);
         timeline.AddEvent(atTick);
         MostRecentEventHolder<int> reached = new();
-        pauseAt.Occurring += reached.OnTrigger;
-        resumeAt.Occurring += reached.OnTrigger;
+        startAt.Occurring += reached.OnTrigger;
+        endAt.Occurring += reached.OnTrigger;
         atTick.Occurring += reached.OnTrigger;
 
-        while (!ReferenceEquals(reached.MostRecentEvent, pauseAt))
+        while (!ReferenceEquals(reached.MostRecentEvent, startAt))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
         health.StartIntangible();
         defense.AddInstantChange(new Rational<long>(1));
-        Assert.Equal(-20, health.Derivative);
+        Assert.Equal(-12, health.Derivative); //Only the 12 that built up in the 3 before, whatever the Defense is now
 
-        while (!ReferenceEquals(reached.MostRecentEvent, resumeAt))
+        while (!ReferenceEquals(reached.MostRecentEvent, endAt))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
+        Assert.Equal(988, health.CurrentValue);
         health.EndIntangible();
-        Assert.Equal(-16, health.Derivative); //12 for the 3 before the pause and 4 for the 2 left at the new Defense
-        Assert.Equal(3, health.TimeSinceLastIncrement);
+        Assert.Equal(-10, health.Derivative); //20 a tick against twice the Defense
+        Assert.Equal(0, health.TimeSinceLastIncrement);
 
         while (!ReferenceEquals(reached.MostRecentEvent, atTick))
         {
             foreach (StepReport<int> _ in timeline.TakeSteps()) { }
             timeline.SetOpen();
         }
-        Assert.Equal(984, health.CurrentValue);
+        Assert.Equal(978, health.CurrentValue);
         Assert.Equal(0, health.BlendPerTick);
         Assert.Equal(0, health.MidAdvanceRateChanges);
+    }
+    [Fact(DisplayName = "While a health meter is Cursed its healing counts for nothing and instant healing does nothing, while damage and anything else that takes away carry on")]
+    public void CursedStopsHealingOnly()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 500, 0, 1000, defense, new ModifierGroupCounter());
+        health.AddDamage(new ModInstance<int, int>(100, 5)); //10 a tick after Defense
+        health.Add(new ModInstance<int, int>(5, 5));         //Healing of 5 a tick
+        health.Add(new ModInstance<int, int>(-2, 5));        //Something from Add that takes 2 a tick
+        Card<int, string> firstTick = new(5, timeline, PriorityRank.None);
+        timeline.AddEvent(firstTick);
+        Card<int, string> secondTick = new(10, timeline, PriorityRank.None);
+        timeline.AddEvent(secondTick);
+        MostRecentEventHolder<int> reached = new();
+        firstTick.Occurring += reached.OnTrigger;
+        secondTick.Occurring += reached.OnTrigger;
+        Assert.Equal(new Rational<long>(-7, 5), health.TrueRate);
+
+        health.StartCursed();
+
+        Assert.True(health.IsCursed);
+        Assert.False(health.IsPaused);
+        Assert.Equal(new Rational<long>(-12, 5), health.TrueRate);
+        Assert.Equal(0, health.ApplyInstantHealing(100));
+        Assert.Equal(500, health.CurrentValue);
+        while (!ReferenceEquals(reached.MostRecentEvent, firstTick))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Equal(488, health.CurrentValue);
+
+        health.EndCursed();
+
+        Assert.Equal(new Rational<long>(-7, 5), health.TrueRate);
+        Assert.Equal(100, health.ApplyInstantHealing(100));
+        while (!ReferenceEquals(reached.MostRecentEvent, secondTick))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Equal(581, health.CurrentValue); //588 after the instant healing, then a tick of 7 with the healing counting again
+        Assert.Equal(0, health.MidAdvanceRateChanges);
+    }
+    [Fact(DisplayName = "Instant healing says how much health was actually gained when the maximum gets in the way, and refuses a negative amount")]
+    public void InstantHealingStopsAtTheMaximum()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 950, 0, 1000, defense, new ModifierGroupCounter());
+
+        Assert.Equal(50, health.ApplyInstantHealing(200));
+        Assert.Equal(1000, health.CurrentValue);
+        Assert.Throws<ArgumentOutOfRangeException>(() => health.ApplyInstantHealing(-1));
     }
     #endregion
     #region Going down and coming back
@@ -522,14 +597,15 @@ public class HealthMeterTests
         Assert.Equal(0, health.CurrentValue);
         Assert.Equal(3, health.TimeSinceLastIncrement);
     }
-    [Fact(DisplayName = "A health meter that is both down and intangible stays paused until neither holds, whichever ends first")]
-    public void DownAndIntangibleBothHoldThePause()
+    [Fact(DisplayName = "Only being down pauses a health meter. Being Intangible doesn't, and doesn't keep it paused after a revive")]
+    public void OnlyDownPauses()
     {
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
         HealthMeter<int> health = new(timeline, 1000, 0, 1000, defense, new ModifierGroupCounter());
 
         health.StartIntangible();
+        Assert.False(health.IsPaused);
         health.KnockOut();
         health.EndIntangible();
         Assert.True(health.IsPaused);
@@ -539,10 +615,9 @@ public class HealthMeterTests
         health.KnockOut();
         health.StartIntangible();
         health.Revive(50);
-        Assert.True(health.IsPaused);
-        Assert.False(health.IsDown);
-        health.EndIntangible();
         Assert.False(health.IsPaused);
+        Assert.False(health.IsDown);
+        Assert.True(health.IsIntangible);
     }
     [Fact(DisplayName = "Reviving puts the health at the given value with nothing changing it, and what was changing it before never comes back")]
     public void ReviveDropsEverything()
@@ -858,8 +933,8 @@ public class HealthMeterTests
         Assert.Equal(4, counterClone.GroupsMade);
         Assert.NotEqual(healthClone.Add(new ModInstance<int, int>(3, 5)).Group, madeOnTheClone.Add(new ModInstance<int, int>(3, 5)).Group);
     }
-    [Fact(DisplayName = "A health meter cloned while paused is paused too, and resuming the clone leaves the original paused")]
-    public void CloneOfAPausedMeterIsPaused()
+    [Fact(DisplayName = "A health meter cloned while Intangible and Cursed is both too, and ending them on the clone leaves the original as it was")]
+    public void CloneOfAnIntangibleMeterIsIntangible()
     {
         Timeline<int> timeline = new();
         StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
@@ -870,6 +945,7 @@ public class HealthMeterTests
         MostRecentEventHolder<int> reachedEnd = new();
         end.Occurring += reachedEnd.OnTrigger;
         health.StartIntangible();
+        health.StartCursed();
 
         CloneContext context = new();
         timeline.Clone(context);
@@ -880,9 +956,12 @@ public class HealthMeterTests
         Assert.True(context.TryGet(health, out HealthMeter<int> healthClone));
         Assert.True(context.TryGet(reachedEnd, out MostRecentEventHolder<int> reachedEndClone));
 
-        Assert.True(healthClone.IsPaused);
+        Assert.True(healthClone.IsIntangible);
+        Assert.True(healthClone.IsCursed);
         healthClone.EndIntangible();
-        Assert.True(health.IsPaused);
+        healthClone.EndCursed();
+        Assert.True(health.IsIntangible);
+        Assert.True(health.IsCursed);
 
         while (reachedEnd.MostRecentEvent is null)
         {
