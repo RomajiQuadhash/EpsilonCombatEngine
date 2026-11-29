@@ -6,7 +6,7 @@ using Timeline.OkazoOptionalProperties;
 namespace Combatants
 {
     /// <summary>
-    /// A card for the moment a combatant's attack ends. When it occurs it tells the combatant (through OnOccur), which sets its turn card again:
+    /// A card for the moment a combatant's attack ends. The combatant that makes one listens to it, and when it occurs sets its turn card again:
     /// the delay after the attack is worked out from the combatant's speed at that moment, not from what its speed was when the attack was chosen.
     /// Its face is that delay as it would be at the highest speed. Like the turn card, it can be held.
     /// </summary>
@@ -28,15 +28,7 @@ namespace Combatants
         /// <param name="priority">The priority of this card</param>
         /// <param name="owningTimeline">The timeline this is for. Must be the combatant's</param>
         /// <exception cref="ArgumentOutOfRangeException">If baseDelay is negative</exception>
-        public TurnRetimeCard(AbstractCombatant<T> combatant, T baseDelay, T timeToEvent, PriorityRank? priority, Timeline<T> owningTimeline) : this(combatant, baseDelay, timeToEvent, priority, owningTimeline, false)
-        {
-            Occurring += combatant.OnOccur;
-        }
-        /// <summary>
-        /// Constructor that only sets what it is given, for the public constructor and for clones. Nothing listens to the card it makes.
-        /// </summary>
-        /// <param name="_forSubclasses">Not used. It is here to tell this constructor apart from the public one</param>
-        protected TurnRetimeCard(AbstractCombatant<T> combatant, T baseDelay, T timeToEvent, PriorityRank? priority, Timeline<T> owningTimeline, bool _forSubclasses) : base(timeToEvent, owningTimeline, priority)
+        public TurnRetimeCard(AbstractCombatant<T> combatant, T baseDelay, T timeToEvent, PriorityRank? priority, Timeline<T> owningTimeline) : base(timeToEvent, owningTimeline, priority)
         {
             if (T.IsNegative(baseDelay))
             {
@@ -48,7 +40,7 @@ namespace Combatants
         protected override BaseCard<T> CreateEmptyForClone(T timeToEvent, Timeline<T> owningTimeline)
         {
             //There is no clone context here, so this starts with the original's combatant and CopyPropertiesForClone swaps it for the clone's
-            return new TurnRetimeCard<T>(Combatant, BaseDelay, timeToEvent, Priority, owningTimeline, false);
+            return new TurnRetimeCard<T>(Combatant, BaseDelay, timeToEvent, Priority, owningTimeline);
         }
         protected override void CopyPropertiesForClone(BaseCard<T> clone, CloneContext context)
         {

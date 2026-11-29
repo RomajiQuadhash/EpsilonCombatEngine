@@ -198,6 +198,22 @@ namespace Combatants
         /// </summary>
         protected override void OnOccurSelf(object _, Okazo<T> okazo)
         {
+            if (ReferenceEquals(okazo, PendingKnockOut))
+            {
+                PendingKnockOut = null;
+                if (State == CombatantState.Up)
+                {
+                    State = CombatantState.KnockedOut;
+                    UpdateSpeedCounting();
+                    OnKnockedOut();
+                }
+            }
+            else if (okazo.GetType() == typeof(Card<T, int>))
+            {
+                //A revive card, which is the only plain card with a number for a face that this combatant listens to this way.
+                //The type is checked exactly since other cards a subclass makes can be cards with a number for a face too.
+                Revive(((Card<T, int>)okazo).Face);
+            }
         }
         /// <summary>
         /// Makes this combatant's speed count towards who is fastest only while it can act (IsActive).
@@ -216,7 +232,7 @@ namespace Combatants
         {
             //The health meter listens to this first, and stops time from changing it. Then this combatant notes that it is knocked out.
             PendingKnockOut = HealthMeter.CreateKnockOutEvent(0, KnockOutPriority);
-            PendingKnockOut.Occurring += OnKnockOutEvent;
+            PendingKnockOut.Occurring += OnOccurSelf;
             OwningTimeline.AddPossibleEvent(PendingKnockOut);
         }
         /// <summary>
@@ -229,26 +245,9 @@ namespace Combatants
             {
                 return;
             }
-            PendingKnockOut.Occurring -= OnKnockOutEvent;
+            PendingKnockOut.Occurring -= OnOccurSelf;
             PendingKnockOut.CouldOccur = false;
             PendingKnockOut = null;
-        }
-        /// <summary>
-        /// Called when the knock out event occurs.
-        /// </summary>
-        private void OnKnockOutEvent(object sender, Okazo<T> okazo)
-        {
-            if (!ReferenceEquals(okazo, PendingKnockOut))
-            {
-                return; //Not one this combatant still cares about
-            }
-            PendingKnockOut = null;
-            if (State == CombatantState.Up)
-            {
-                State = CombatantState.KnockedOut;
-                UpdateSpeedCounting();
-                OnKnockedOut();
-            }
         }
         /// <summary>
         /// Called once this combatant has just been knocked out, for a subclass that has more to do then. Does nothing here.
@@ -318,18 +317,8 @@ namespace Combatants
                 throw new ArgumentOutOfRangeException(nameof(newHealth), newHealth, $"The health to come back at must be more than 0 and at most {HealthMeter.MaxValue}");
             }
             Card<T, int> revive = new(timeToEvent, OwningTimeline, IsPlayerControlled ? PriorityRank.PlayerRes : PriorityRank.EnemyRes) { Face = newHealth };
-            revive.Occurring += OnReviveCard;
+            revive.Occurring += OnOccurSelf;
             return revive;
-        }
-        /// <summary>
-        /// Called when a card from CreateReviveCard occurs. Revives at the health on the card's face.
-        /// </summary>
-        private void OnReviveCard(object sender, Okazo<T> okazo)
-        {
-            if (okazo is Card<T, int> revive)
-            {
-                Revive(revive.Face);
-            }
         }
         #endregion
         #region Cloning

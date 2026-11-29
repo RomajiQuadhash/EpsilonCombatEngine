@@ -125,8 +125,9 @@ namespace Combatants
         #endregion
         #region Hearing events
         /// <summary>
-        /// Called when an event that involves this combatant occurs. The status effect events and bleeds made for this combatant call it,
+        /// Called when an event that involves this combatant occurs, made by anyone. The status effect events and bleeds made for this combatant call it,
         /// once when they apply and once when they are removed. A dead combatant takes no notice of anything.
+        /// Events this combatant made for itself (its turn, its knock out and so on) go to OnOccurSelf instead.
         /// </summary>
         public override void OnOccur(object _, Okazo<T> okazo)
         {
@@ -142,12 +143,32 @@ namespace Combatants
             {
                 OnBleedEvent(bleed);
             }
-            else if (okazo is TurnRetimeCard<T> retime && ReferenceEquals(retime, _turnRetime))
+        }
+        /// <summary>
+        /// Called when an event this combatant made for itself occurs: its turn card, the card for the end of its attack,
+        /// the event that kills it while it is bleeding, and (in the base) its knock out event and revive cards.
+        /// </summary>
+        protected override void OnOccurSelf(object _, Okazo<T> okazo)
+        {
+            if (ReferenceEquals(okazo, _deathWatch))
             {
-                OnAttackOver(retime);
+                //Its health has fallen to the lowest it can go while bleeding
+                _deathWatch = null;
+                Kill();
             }
-            else if (okazo is TurnCard<T> turn && ReferenceEquals(turn, _turnCard))
+            else if (okazo is TurnRetimeCard<T> retime)
             {
+                if (ReferenceEquals(retime, _turnRetime) && !IsDead)
+                {
+                    OnAttackOver(retime);
+                }
+            }
+            else if (okazo is TurnCard<T> turn)
+            {
+                if (!ReferenceEquals(turn, _turnCard) || IsDead)
+                {
+                    return; //Not one this combatant still cares about
+                }
                 //The turn has come, so there is nothing scheduled until the next action is chosen
                 _turnCard = null;
                 _turnRetime = null;
@@ -158,6 +179,10 @@ namespace Combatants
                     TurnStarted?.Invoke(this);
                 }
                 //An Unaware combatant's turn passes with nobody told. It gets a new one the moment it stops being Unaware.
+            }
+            else
+            {
+                base.OnOccurSelf(_, okazo);
             }
         }
         #endregion
@@ -689,7 +714,7 @@ namespace Combatants
             DropPendingKnockOut();
             HealthMeter.UpdateMin(BleedMinimum, false);
             _deathWatch = HealthMeter.CreateKnockOutEvent(HealthMeter.MinValue, DeathPriority);
-            _deathWatch.Occurring += OnDeathEvent;
+            _deathWatch.Occurring += OnOccurSelf;
             OwningTimeline.AddPossibleEvent(_deathWatch);
         }
         /// <summary>
@@ -729,21 +754,9 @@ namespace Combatants
             {
                 return;
             }
-            _deathWatch.Occurring -= OnDeathEvent;
+            _deathWatch.Occurring -= OnOccurSelf;
             _deathWatch.CouldOccur = false;
             _deathWatch = null;
-        }
-        /// <summary>
-        /// Called when a bleeding combatant's health has fallen to the lowest it can go.
-        /// </summary>
-        private void OnDeathEvent(object sender, Okazo<T> okazo)
-        {
-            if (!ReferenceEquals(okazo, _deathWatch))
-            {
-                return; //Not one this combatant still cares about
-            }
-            _deathWatch = null;
-            Kill();
         }
         /// <summary>
         /// Ends every bleed on this combatant without going through what the last one ending would do, for when everything about it is being cleared.
@@ -838,7 +851,9 @@ namespace Combatants
             T attackEnds = SpeedAdjusted(windup) + unaffectedTime;
             T turnComes = attackEnds + SpeedAdjusted(afterDelay);
             TurnCard<T> turnCard = new(this, turnComes, TurnPriority, OwningTimeline);
+            turnCard.Occurring += OnOccurSelf;
             retime = new TurnRetimeCard<T>(this, afterDelay, attackEnds, retimePriority, OwningTimeline);
+            retime.Occurring += OnOccurSelf;
             _turnCard = turnCard;
             _turnRetime = retime;
             HoldTurn(HasStatus(Combatants.StatusEffects.Paused));
@@ -856,6 +871,7 @@ namespace Combatants
                 return;
             }
             TurnCard<T> turnCard = new(this, T.Zero, TurnPriority, OwningTimeline) { IsHeld = HasStatus(Combatants.StatusEffects.Paused) };
+            turnCard.Occurring += OnOccurSelf;
             _turnCard = turnCard;
             OwningTimeline.AddPossibleEvent(turnCard);
         }
