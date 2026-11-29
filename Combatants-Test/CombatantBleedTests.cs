@@ -307,4 +307,40 @@ public class CombatantBleedTests
         Assert.False(combatant.IsBleeding);
         Assert.Equal(50, combatant.Health);
     }
+    [Fact(DisplayName = "A bleeding combatant's health keeps falling after it passes 0, and it dies at the later tick that takes it to the bleed minimum")]
+    public void BleedingCarriesOnBelowZero()
+    {
+        Timeline<int> timeline = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 15, 0, 100, defense, new ModifierGroupCounter());
+        Combatant<int> combatant = new(health, new MaxStatAggregator<int, SpeedMeter<int>>(), 10, new Rational<long>(-6), new Rational<long>(6)) { IsPlayerControlled = true, CanBeKilled = true };
+        //From 1 at 10 a tick: 5 at 6, -5 at 11, and down to the minimum of -10 at 16
+        timeline.AddEvent(new BleedEvent<int>(combatant, null, new ModInstance<int, int>(100, 5), 1, 50, PriorityRank.PlayerBleedStart, PriorityRank.PlayerBleedEnd));
+        Card<int, string> belowZero = new(12, timeline, PriorityRank.None);
+        timeline.AddEvent(belowZero);
+        Card<int, string> afterTheMinimum = new(20, timeline, PriorityRank.None);
+        timeline.AddEvent(afterTheMinimum);
+        MostRecentEventHolder<int> reached = new();
+        belowZero.Occurring += reached.OnTrigger;
+        afterTheMinimum.Occurring += reached.OnTrigger;
+        Assert.Equal(-10, combatant.BleedMinimum);
+
+        while (!ReferenceEquals(reached.MostRecentEvent, belowZero))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //Past 0, still up, and time is still changing its health
+        Assert.Equal(-5, health.CurrentValue);
+        Assert.True(combatant.IsActive);
+        Assert.False(health.IsPaused);
+
+        while (!ReferenceEquals(reached.MostRecentEvent, afterTheMinimum))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.True(combatant.IsDead);
+        Assert.False(combatant.IsBleeding);
+    }
 }

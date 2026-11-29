@@ -369,6 +369,38 @@ public class ReachThresholdEventTests
         Assert.DoesNotContain(thrownAway, timeline.PossibleEvents);
         Assert.DoesNotContain(thrownAway, timeline.Events);
     }
+    [Fact(DisplayName = "A ReachThresholdEvent told it can't occur has no time even while its meter is heading for the threshold, so the timeline drops it and it never occurs")]
+    public void CouldOccurFalseMeansNever()
+    {
+        Timeline<int> timeline = new();
+        LinearContinuousMeter<int, double> meter = new(timeline, 50, 0, 100);
+        meter.SetDerivative(10);
+        ReachThresholdEvent<int, double> threshold = new(meter, 80, PriorityRank.MeterLimit, timeline);
+        timeline.AddEvent(threshold);
+        MostRecentEventHolder<int> occurred = new();
+        threshold.Occurring += occurred.OnTrigger;
+        Card<int, string> after = new(5, timeline, PriorityRank.None);
+        timeline.AddEvent(after);
+        MostRecentEventHolder<int> reached = new();
+        after.Occurring += reached.OnTrigger;
+        Assert.Equal(new TimeOrNever<int>(3), threshold.TimeRemaining);
+        Assert.Contains(threshold, timeline.Events); //It had a time, so it is with the events that do
+
+        threshold.CouldOccur = false;
+        Assert.True(threshold.TimeRemaining.IsNever);
+
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        //The meter went through 80 at 3, and nobody was told
+        Assert.Equal(100, meter.CurrentValue);
+        Assert.Null(occurred.MostRecentEvent);
+        Assert.DoesNotContain(threshold, timeline.Events);
+        Assert.DoesNotContain(threshold, timeline.PossibleEvents);
+    }
     #endregion
     #region Transition data
     [Fact(DisplayName = "A ReachThresholdEvent that isn't going to occur has no transition data")]

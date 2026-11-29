@@ -38,10 +38,12 @@ namespace Meters
         /// Gets the remaining time until the threshold event occurs, or a value indicating it will "never" occur.
         /// "Never" really means "not predicted to occur based on current properties", 
         /// since the meter might change in the future and make it possible for the threshold to be crossed.
+        /// An event that has been told it can't occur (CouldOccur is false) is always Never, whatever its meter is doing.
+        /// Otherwise one that was dropped while it had a time would stay on the timeline and still occur, for anything still listening to it.
         /// </summary>
         /// <remarks>The value is calculated by the ComputeTimeRemaining method. 
         /// Setting this property is illogical and will throw an InvalidOperationException.</remarks>
-        public override TimeOrNever<T> TimeRemaining { get {return ComputeTimeRemaining(); } set { throw new InvalidOperationException(); } }
+        public override TimeOrNever<T> TimeRemaining { get {return CouldOccur ? ComputeTimeRemaining() : new TimeOrNever<T>(true); } set { throw new InvalidOperationException(); } }
         /// <summary>
         /// Used to compute the remaining time until the threshold event occurs.
         /// </summary>
