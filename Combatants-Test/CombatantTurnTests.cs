@@ -588,4 +588,79 @@ public class CombatantTurnTests
         firstClone.TurnHolder.Clear();
         Assert.Same(first, holder.Current);
     }
+    [Fact(DisplayName = "A combatant that is knocked out doesn't count as the fastest, and counts again when it is revived")]
+    public void KnockedOutDoesNotCountForSpeed()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> fastDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> fastHealth = new(timeline, 100, 0, 100, fastDefense, new ModifierGroupCounter());
+        Combatant<int> fast = new(fastHealth, speeds, 20, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> slowDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> slowHealth = new(timeline, 100, 0, 100, slowDefense, new ModifierGroupCounter());
+        //Speed 15 against 20, so everything takes it 4/3 as long
+        Combatant<int> slow = new(slowHealth, speeds, 15, new Rational<long>(-6), new Rational<long>(6));
+        Card<int, string> after = new(1, timeline, PriorityRank.None);
+        timeline.AddEvent(after);
+        MostRecentEventHolder<int> reached = new();
+        after.Occurring += reached.OnTrigger;
+        Assert.Equal(8, slow.SpeedAdjusted(6));
+
+        fastHealth.ApplyInstantDamage(new Rational<long>(10000));
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        Assert.True(fast.IsKOd);
+        Assert.False(fast.Speed.IsCounted);
+        Assert.Equal(6, slow.SpeedAdjusted(6));
+
+        Assert.True(fast.Revive(50));
+        Assert.True(fast.Speed.IsCounted);
+        Assert.Equal(8, slow.SpeedAdjusted(6));
+    }
+    [Theory(DisplayName = "A combatant that is Paused or asleep doesn't count as the fastest for as long as that lasts, and a dead one never does again")]
+    [InlineData(StatusEffects.Paused)]
+    [InlineData(StatusEffects.Sleep)]
+    public void IncapacitatedDoesNotCountForSpeed(StatusEffects status)
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> fastDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> fastHealth = new(timeline, 100, 0, 100, fastDefense, new ModifierGroupCounter());
+        Combatant<int> fast = new(fastHealth, speeds, 20, new Rational<long>(-6), new Rational<long>(6)) { CanBeKilled = true };
+        StatModificationMeter<int> slowDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> slowHealth = new(timeline, 100, 0, 100, slowDefense, new ModifierGroupCounter());
+        Combatant<int> slow = new(slowHealth, speeds, 15, new Rational<long>(-6), new Rational<long>(6));
+        //On from 2 to 7
+        timeline.AddEvent(new StatusCard<int>(fast, status, null, 2, 5, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline));
+        Card<int, string> during = new(4, timeline, PriorityRank.None);
+        timeline.AddEvent(during);
+        Card<int, string> after = new(8, timeline, PriorityRank.None);
+        timeline.AddEvent(after);
+        MostRecentEventHolder<int> reached = new();
+        during.Occurring += reached.OnTrigger;
+        after.Occurring += reached.OnTrigger;
+
+        while (!ReferenceEquals(reached.MostRecentEvent, during))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.True(fast.IsOtherwiseIncapacitated);
+        Assert.Equal(6, slow.SpeedAdjusted(6));
+
+        while (!ReferenceEquals(reached.MostRecentEvent, after))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.False(fast.IsOtherwiseIncapacitated);
+        Assert.Equal(8, slow.SpeedAdjusted(6));
+
+        Assert.True(fast.Kill());
+        Assert.Equal(6, slow.SpeedAdjusted(6));
+    }
 }

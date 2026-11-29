@@ -147,9 +147,9 @@ public class CombatantStatusTests
         Assert.True(combatant.HasStatus(StatusEffects.Sleep));
         Assert.False(again.IsCancelled);
         Assert.Null(combatant.StatusEffects[StatusEffects.Sleep]);
-        //Asleep counts as unable to act without being knocked out or dead
+        //Asleep counts as unable to act without being knocked out or dead, so it isn't active
         Assert.True(combatant.IsOtherwiseIncapacitated);
-        Assert.True(combatant.IsActive);
+        Assert.False(combatant.IsActive);
     }
     [Fact(DisplayName = "Whoever owns a status can change when it ends, through the event the combatant gives for it")]
     public void OwnerCanChangeWhenAStatusEnds()
@@ -514,5 +514,77 @@ public class CombatantStatusTests
         Assert.False(combatant.HasStatus(StatusEffects.Silence));
         Assert.Null(combatant.StatusEventFor(StatusEffects.Silence));
         Assert.True(silence.IsCancelled);
+    }
+    [Fact(DisplayName = "A combatant is exactly one of active, otherwise incapacitated, knocked out and dead: Paused or asleep is incapacitated, Unaware is still active, and being knocked out or dead comes first")]
+    public void ExactlyOneOfTheFourStates()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> defense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> health = new(timeline, 100, 0, 100, defense, new ModifierGroupCounter());
+        Combatant<int> combatant = new(health, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { CanBeKilled = true };
+        //Unaware from 1 to 3, asleep from 5 to 7, and Paused from 9 on
+        timeline.AddEvent(new StatusCard<int>(combatant, StatusEffects.Unaware, null, 1, 2, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline));
+        timeline.AddEvent(new StatusCard<int>(combatant, StatusEffects.Sleep, null, 5, 2, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline));
+        timeline.AddEvent(new StatusCard<int>(combatant, StatusEffects.Paused, null, 9, 50, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline));
+        Card<int, string> whileUnaware = new(2, timeline, PriorityRank.None);
+        timeline.AddEvent(whileUnaware);
+        Card<int, string> whileAsleep = new(6, timeline, PriorityRank.None);
+        timeline.AddEvent(whileAsleep);
+        Card<int, string> inBetween = new(8, timeline, PriorityRank.None);
+        timeline.AddEvent(inBetween);
+        Card<int, string> whilePaused = new(10, timeline, PriorityRank.None);
+        timeline.AddEvent(whilePaused);
+        Card<int, string> afterKnockOut = new(12, timeline, PriorityRank.None);
+        timeline.AddEvent(afterKnockOut);
+        MostRecentEventHolder<int> reached = new();
+        whileUnaware.Occurring += reached.OnTrigger;
+        whileAsleep.Occurring += reached.OnTrigger;
+        inBetween.Occurring += reached.OnTrigger;
+        whilePaused.Occurring += reached.OnTrigger;
+        afterKnockOut.Occurring += reached.OnTrigger;
+        Assert.Equal((true, false, false, false), (combatant.IsActive, combatant.IsOtherwiseIncapacitated, combatant.IsKOd, combatant.IsDead));
+
+        while (!ReferenceEquals(reached.MostRecentEvent, whileUnaware))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //Still doing what it was doing. It only can't start anything new
+        Assert.Equal((true, false, false, false), (combatant.IsActive, combatant.IsOtherwiseIncapacitated, combatant.IsKOd, combatant.IsDead));
+
+        while (!ReferenceEquals(reached.MostRecentEvent, whileAsleep))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Equal((false, true, false, false), (combatant.IsActive, combatant.IsOtherwiseIncapacitated, combatant.IsKOd, combatant.IsDead));
+
+        while (!ReferenceEquals(reached.MostRecentEvent, inBetween))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Equal((true, false, false, false), (combatant.IsActive, combatant.IsOtherwiseIncapacitated, combatant.IsKOd, combatant.IsDead));
+
+        while (!ReferenceEquals(reached.MostRecentEvent, whilePaused))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.Equal((false, true, false, false), (combatant.IsActive, combatant.IsOtherwiseIncapacitated, combatant.IsKOd, combatant.IsDead));
+
+        health.ApplyInstantDamage(new Rational<long>(10000));
+        while (!ReferenceEquals(reached.MostRecentEvent, afterKnockOut))
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        //It still has Paused, but knocked out is what it is
+        Assert.True(combatant.HasStatus(StatusEffects.Paused));
+        Assert.Equal((false, false, true, false), (combatant.IsActive, combatant.IsOtherwiseIncapacitated, combatant.IsKOd, combatant.IsDead));
+
+        Assert.True(combatant.Kill());
+        Assert.Equal((false, false, false, true), (combatant.IsActive, combatant.IsOtherwiseIncapacitated, combatant.IsKOd, combatant.IsDead));
     }
 }
