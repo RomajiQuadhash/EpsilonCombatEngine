@@ -59,6 +59,13 @@ namespace Combat
         /// </summary>
         public T Clock { get; private set; } = T.Zero;
         /// <summary>
+        /// Goes up every time this combat does something that can change what happens next: a step, actions applied, an event put on the timeline,
+        /// a combatant registered or removed. While it stays the same, anything worked out from the combat's state through the combat is still good,
+        /// which is how Combat knows whether a forecast it kept is fresh.
+        /// It doesn't see what is done to a combatant, a meter or the timeline directly, behind the combat's back.
+        /// </summary>
+        public int ChangeCount { get; private set; }
+        /// <summary>
         /// Raised each time the timeline moves on, with how far it moved. Not raised for a move of no time at all.
         /// Whoever listens is not carried over to a clone.
         /// </summary>
@@ -145,6 +152,7 @@ namespace Combat
                 return false;
             }
             _combatants.Add(combatant);
+            ChangeCount++;
             _commanders[combatant] = commander;
             _bySlot[combatant.UUID] = combatant;
             if (commander is not null)
@@ -183,6 +191,7 @@ namespace Combat
             }
             combatant.Leave();
             _combatants.Remove(combatant);
+            ChangeCount++;
             _commanders.Remove(combatant);
             _bySlot.Remove(combatant.UUID);
             _seats.Remove(combatant.UUID);
@@ -278,6 +287,7 @@ namespace Combat
             {
                 throw new InvalidOperationException($"{AwaitingTurn} is waiting for its actions. Call SubmitTurn before stepping again");
             }
+            ChangeCount++;
             if (!HasStarted)
             {
                 HasStarted = true;
@@ -358,6 +368,7 @@ namespace Combat
             ApplyForReal(inOrder);
             AwaitingTurn = null;
             GiveTurnsToThoseWithout();
+            ChangeCount++;
             return true;
         }
         /// <summary>
@@ -422,6 +433,7 @@ namespace Combat
         }
         private void ApplyForReal(List<Action<T>> inOrder)
         {
+            ChangeCount++;
             foreach (Action<T> action in inOrder)
             {
                 if (!action.CommitAction(this))
@@ -497,6 +509,7 @@ namespace Combat
         /// </summary>
         public void AddToTimeline(Okazo<T> okazo)
         {
+            ChangeCount++;
             if (_timeline.Phase == TimelinePhase.Open)
             {
                 _timeline.AddEvent(okazo);

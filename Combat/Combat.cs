@@ -288,6 +288,156 @@ namespace Combat
             }
         }
         #endregion
+        #region Predictions
+        /// <summary>
+        /// The most steps a simulation is allowed before it is taken to be stuck.
+        /// </summary>
+        public const int SimulationStepLimit = 1_000_000;
+        /// <summary>
+        /// Predicts what a set of actions would lead to, and what doing nothing would lead to, so that the two can be compared.
+        /// What doing nothing leads to is only worked out the first time it is needed after the combat changes (see ForecastNothing).
+        /// Each is a clone of this combat run forward until its timeline runs out of events or its fight ends. In a clone nobody takes a turn,
+        /// so both show what happens if nobody decides anything more, and every hit is assumed to land and to be Normal.
+        /// Actions that aren't allowed are left out, as they would be for real.
+        /// </summary>
+        /// <remarks>The timeline has to be Open. This combat is not changed.</remarks>
+        /// <param name="actions">The actions to try, in order</param>
+        public Forecast<T> ForecastFor(IEnumerable<Action<T>> actions)
+        {
+            return new Forecast<T>(OutcomeOf(actions), ForecastNothing());
+        }
+        /// <summary>
+        /// Predicts what a set of actions would lead to, without also predicting what doing nothing leads to.
+        /// For comparing many sets of actions against one ForecastNothing.
+        /// </summary>
+        /// <remarks>The timeline has to be Open. This combat is not changed.</remarks>
+        /// <param name="actions">The actions to try, in order</param>
+        public Outcome<T> OutcomeOf(IEnumerable<Action<T>> actions)
+        {
+            Combat<T> withActions = (Combat<T>)CloneForSimulation();
+            withActions.TryCommitTogether(actions, out _);
+            return withActions.RunToOutcome();
+        }
+        //The forecast of doing nothing is what every other forecast is compared with, and what says whether bleeding is fatal, so it is asked for far more often than it changes.
+        //It is kept, with what the combat looked like when it was made, and handed back for as long as the combat still looks like that.
+        private Outcome<T>? _keptNothing;
+        private (int changes, int events, int possible) _keptNothingAt;
+        /// <summary>
+        /// What tells one moment of this combat from another as far as a forecast is concerned: how many times the combat has changed, and how many events its timeline holds.
+        /// The count of events is there to catch something put on the timeline without going through the combat.
+        /// </summary>
+        private (int changes, int events, int possible) ForecastStamp => (ChangeCount, Timeline.Events.Count, Timeline.PossibleEvents.Count);
+        /// <summary>
+        /// Predicts what happens if nobody decides anything more from here.
+        /// The answer is kept and handed back until the combat changes: a step is taken, actions are applied, an event is put on the timeline, or a combatant comes or goes.
+        /// So it is cheap to ask again during one turn, and a clone made in the meantime starts with the same answer.
+        /// </summary>
+        /// <remarks>
+        /// The timeline has to be Open. This combat is not changed.
+        /// A change made behind the combat's back that adds no event (setting a meter directly, say) isn't noticed. Call ForgetForecast after one.
+        /// </remarks>
+        public Outcome<T> ForecastNothing()
+        {
+            if (_keptNothing is not null && _keptNothingAt == ForecastStamp)
+            {
+                return _keptNothing;
+            }
+            Outcome<T> made = ((Combat<T>)CloneForSimulation()).RunToOutcome();
+            _keptNothing = made;
+            _keptNothingAt = ForecastStamp;
+            return made;
+        }
+        /// <summary>
+        /// Throws away the forecast of doing nothing that this combat kept, so that the next one asked for is worked out again.
+        /// Only needed after changing something in the fight directly, without the combat knowing.
+        /// </summary>
+        public void ForgetForecast()
+        {
+            _keptNothing = null;
+        }
+        /// <summary>
+        /// Says whether a combatant is bleeding, and if so whether the bleeding will kill it if nothing is done.
+        /// Working that out is a simulation, which is why it is asked for and not part of a combatant's view.
+        /// It reads ForecastNothing, so asking about every combatant in turn is one simulation and not one each.
+        /// </summary>
+        /// <param name="combatant">The combatant, which has to be in this combat</param>
+        public BleedOutlook BleedOutlookFor(Combatant<T> combatant)
+        {
+            if (!combatant.IsBleeding)
+            {
+                return BleedOutlook.NotBleeding;
+            }
+            return ForecastNothing().Combatants[combatant.UUID].State == CombatantState.Dead ? BleedOutlook.Fatal : BleedOutlook.Bleeding;
+        }
+        /// <summary>
+        /// Runs this combat, which has to be a simulation, until it ends, and gathers what it came to.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">If this isn't a simulation (running it would play the real fight out), or it didn't end within SimulationStepLimit steps</exception>
+        public Outcome<T> RunToOutcome()
+        {
+            if (!IsSimulation)
+            {
+                throw new InvalidOperationException("Only a simulation can be run to its outcome. Clone the combat first");
+            }
+            Dictionary<int, List<GuardChange<T>>> guardChanges = [];
+            Dictionary<int, T> wentDownAt = [];
+            void NoteEvent(OccurredEvent<T> occurred)
+            {
+                if (occurred.Event is GuardStateCard<T> card && Combatants.FirstOrDefault(c => ReferenceEquals(c.HealthMeter, card.Health)) is Combatant<T> owner)
+                {
+                    if (!guardChanges.TryGetValue(owner.UUID, out List<GuardChange<T>>? changes))
+                    {
+                        guardChanges[owner.UUID] = changes = [];
+                    }
+                    changes.Add(new GuardChange<T>(occurred.Time, card.Face));
+                }
+            }
+            void NoteState(StateChange<T> change)
+            {
+                if (change.Before == CombatantState.Up)
+                {
+                    wentDownAt.TryAdd(change.Combatant.UUID, change.Time);
+                }
+            }
+            EventOccurred += NoteEvent;
+            CombatantStateChanged += NoteState;
+            try
+            {
+                int steps = 0;
+                while (Step() != CombatStepResult.Ended)
+                {
+                    if (++steps > SimulationStepLimit)
+                    {
+                        throw new InvalidOperationException($"The simulation didn't end within {SimulationStepLimit} steps");
+                    }
+                }
+            }
+            finally
+            {
+                EventOccurred -= NoteEvent;
+                CombatantStateChanged -= NoteState;
+            }
+            Dictionary<int, CombatantOutcome<T>> combatants = [];
+            int playerTurns = 0;
+            Dictionary<int, T> nextTurnAt = [];
+            foreach (TurnNote<T> turn in TurnsNoted)
+            {
+                nextTurnAt.TryAdd(turn.Slot, turn.Time);
+                if (ConvertToCombatant.TryGetValue(turn.Slot, out Combatant<T>? whose) && whose.IsPlayerControlled)
+                {
+                    playerTurns++;
+                }
+            }
+            foreach (Combatant<T> combatant in Combatants)
+            {
+                int slot = combatant.UUID;
+                combatants[slot] = new CombatantOutcome<T>(slot, combatant.IsPlayerControlled, combatant.Health, combatant.HealthMeter.MaxValue, combatant.State,
+                    wentDownAt.ContainsKey(slot), wentDownAt.GetValueOrDefault(slot, T.Zero), nextTurnAt.ContainsKey(slot), nextTurnAt.GetValueOrDefault(slot, T.Zero),
+                    guardChanges.TryGetValue(slot, out List<GuardChange<T>>? changes) ? changes : []);
+            }
+            return new Outcome<T>(Timeline.TerminationReason, Clock, combatants, TurnsNoted.ToList(), playerTurns);
+        }
+        #endregion
         #region Cloning
         protected override BaseCombat<T> CreateEmptyForClone(CloneContext context)
         {
@@ -303,6 +453,12 @@ namespace Combat
             combatClone.PlayersCanEscape = PlayersCanEscape;
             combatClone.EnemiesCanEscape = EnemiesCanEscape;
             CopyEventStateTo(combatClone);
+            //A clone is this combat at this moment, so what doing nothing leads to is the same for both
+            if (_keptNothing is not null && _keptNothingAt == ForecastStamp)
+            {
+                combatClone._keptNothing = _keptNothing;
+                combatClone._keptNothingAt = combatClone.ForecastStamp;
+            }
             combatClone._lossWatch = _lossWatch is null ? null : context.GetOrClone(_lossWatch);
             combatClone._winWatch = _winWatch is null ? null : context.GetOrClone(_winWatch);
         }
