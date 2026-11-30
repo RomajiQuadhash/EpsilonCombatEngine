@@ -612,6 +612,42 @@ public class ReachThresholdEventTests
         Assert.Equal(-3, data.Before);
         Assert.Equal(7, data.After);
     }
+    [Fact(DisplayName = "A discrete threshold landed on by the last tick of a change that then stopped is still due, and has no transition data")]
+    public void DiscreteNoTransitionDataOnceTheChangeHasStopped()
+    {
+        Timeline<int> timeline = new();
+        LinearDiscreteMeter<int, int> meter = new(timeline, 95, 0, 1000);
+        meter.SetDerivative(5, 10, out _);
+        DiscreteReachThresholdEvent<int, int> threshold = new(meter, 100, PriorityRank.MeterLimit, timeline);
+        meter.OnAdvance(timeline, 10); //Lands on 100 exactly
+
+        meter.SetDerivative(0, 10, out _); //What moved it ends at the moment of that tick, as a damage phase does on its last one
+        meter.OnAdvance(timeline, 0); //What another event at the same moment occurring first does
+
+        Assert.Equal(new TimeOrNever<int>(0), threshold.TimeRemaining);
+        Assert.Null(threshold.TransitionData);
+    }
+    [Fact(DisplayName = "Two discrete thresholds due at the same moment on meters that have both stopped changing can be put in order")]
+    public void TwoStoppedDiscreteThresholdsCanBeCompared()
+    {
+        Timeline<int> timeline = new();
+        LinearDiscreteMeter<int, int> firstMeter = new(timeline, 95, 0, 1000);
+        firstMeter.SetDerivative(5, 10, out _);
+        DiscreteReachThresholdEvent<int, int> first = new(firstMeter, 100, PriorityRank.MeterLimit, timeline) { UUID = 1 };
+        LinearDiscreteMeter<int, int> secondMeter = new(timeline, 95, 0, 1000);
+        secondMeter.SetDerivative(5, 10, out _);
+        DiscreteReachThresholdEvent<int, int> second = new(secondMeter, 100, PriorityRank.MeterLimit, timeline) { UUID = 2 };
+        firstMeter.OnAdvance(timeline, 10);
+        secondMeter.OnAdvance(timeline, 10);
+        firstMeter.SetDerivative(0, 10, out _);
+        secondMeter.SetDerivative(0, 10, out _);
+        firstMeter.OnAdvance(timeline, 0);
+        secondMeter.OnAdvance(timeline, 0);
+
+        //Neither has anything to say about how it was reached, so the order falls to the UUIDs
+        Assert.True(first.CompareTo(second) < 0);
+        Assert.True(second.CompareTo(first) > 0);
+    }
     [Fact(DisplayName = "A clone of a DiscreteReachThresholdEvent is a DiscreteReachThresholdEvent on the clone of its meter")]
     public void DiscreteCloneKeepsItsKind()
     {

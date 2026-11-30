@@ -23,6 +23,8 @@ namespace Meters
         public new LinearDiscreteMeter<T, M> OwningMeter => (LinearDiscreteMeter<T, M>)_owningMeter;
         /// <summary>
         /// Computes the transition data for this event, if it is possible to compute it. If the meter is not going to reach the threshold, returns null.
+        /// It is also null for an event that is due now on a meter that isn't changing any more: the tick that reached the threshold was the last of whatever was moving the meter,
+        /// which stopped at that same moment. There is no change left to describe, so the event is put in order without it.
         /// </summary>
         public override DiscreteTransitionData<T,M>? TransitionData { get
             {
@@ -33,6 +35,12 @@ namespace Meters
                 }
                 if (T.IsZero(timeRemaining.Time))
                 {
+                    if (M.IsZero(OwningMeter.InstantChange) && M.IsZero(OwningMeter.Derivative))
+                    {
+                        //Still due, but what brought the meter here has already stopped and nothing else is moving it, so there is no transition to give.
+                        //TransitionData can't be made from no change at all, and comparing two of these at the same moment used to throw for that reason.
+                        return null;
+                    }
                     return new(OwningMeter.InstantChange,OwningMeter.CurrentValue,OwningMeter.Derivative,OwningMeter.Range,ThresholdPoint,OwningMeter.DerivativeDenominator,OwningMeter.TimeSinceLastIncrement==T.Zero);
                 }
                 //Add the time since last increment to the time remaining since it is subtracted by ThresholdReach, and we want the time we divide to be a whole number of ticks, since we're making it into an integer number that will get us past the threshold.
