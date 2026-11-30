@@ -663,4 +663,41 @@ public class CombatantTurnTests
         Assert.True(fast.Kill());
         Assert.Equal(6, slow.SpeedAdjusted(6));
     }
+    [Fact(DisplayName = "Turns that come at the same moment go in order of their combatants' UUIDs, whatever the UUIDs of the cards are")]
+    public void TurnsAtTheSameMomentGoByCombatant()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        CurrentTurnHolder<AbstractCombatant<int>> holder = new();
+        StatModificationMeter<int> lowDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> lowHealth = new(timeline, 100, 0, 100, lowDefense, new ModifierGroupCounter());
+        Combatant<int> low = new(lowHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { TurnHolder = holder, UUID = 1 };
+        StatModificationMeter<int> highDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> highHealth = new(timeline, 100, 0, 100, highDefense, new ModifierGroupCounter());
+        Combatant<int> high = new(highHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6)) { TurnHolder = holder, UUID = 2 };
+        List<int> started = [];
+        low.TurnStarted += who => { started.Add(who.UUID); who.TurnHolder.Clear(); };
+        high.TurnStarted += who => { started.Add(who.UUID); who.TurnHolder.Clear(); };
+        //Both at 5. The cards' own UUIDs are set so that they alone would put the higher combatant first.
+        TurnCard<int> highTurn = high.CreateTurn(0, 0, 5, PriorityRank.None, out TurnRetimeCard<int> highRetime);
+        highTurn.UUID = 1;
+        TurnCard<int> lowTurn = low.CreateTurn(0, 0, 5, PriorityRank.None, out TurnRetimeCard<int> lowRetime);
+        lowTurn.UUID = 2;
+        timeline.AddEvent(highTurn);
+        timeline.AddEvent(highRetime);
+        timeline.AddEvent(lowTurn);
+        timeline.AddEvent(lowRetime);
+        Card<int, string> after = new(6, timeline, PriorityRank.DebugLow);
+        timeline.AddEvent(after);
+        MostRecentEventHolder<int> reached = new();
+        after.Occurring += reached.OnTrigger;
+
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        Assert.Equal([1, 2], started);
+    }
 }

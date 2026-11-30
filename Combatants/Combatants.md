@@ -234,6 +234,10 @@ A combatant that can't act (knocked out, dead, Paused or asleep) doesn't count t
 - **Knocked out or killed** drops both. A revived combatant has no turn until one is made for it.
 - **Unaware** lets the turn pass in silence, and gives a new one the moment it ends.
 
+- **Turns at the same moment** with the same priority go in order of their combatants' UUIDs, lowest first.
+
+*Why:* without a rule the order fell to the cards' own UUIDs, which are different every time a fight is run. Whoever is asked first rolls first, so the same fight could go differently from one run to the next.
+
 When a turn card occurs for a combatant that isn't Unaware, the combatant puts itself in the turn holder and then raises `TurnStarted`. The holder is shared across the combat and is cleared by whatever runs the turn. A second turn starting before it is cleared throws.
 
 *Why `TurnStarted` isn't carried to a clone:* it is what a combat listens to in order to ask a commander what to do. Commanders aren't cloned, so a cloned combatant starts with nobody listening, and whatever runs the simulation decides what listens there.
@@ -278,7 +282,7 @@ One rule matters more here than elsewhere: an event that names a combatant must 
 
 - **Placeholder numbers.** `MinDefense` and `GuardScale` in `BattleTuning` are placeholders, and `GuardHealDuration` and `BleedLimit` are provisional.
 - **Whole-number and floating point timelines can differ by a few points.** Ticks and rounding fall differently. This is accepted.
-- **Things at the same moment with the same priority fall to their UUIDs** unless a rule here says otherwise. The rules so far: damage phases start largest first, and a meter's tick card goes before its leap year events.
+- **Things at the same moment with the same priority fall to their UUIDs** unless a rule here says otherwise. The rules so far: damage phases start largest first, a meter's tick card goes before its leap year events, and turns go by their combatants' UUIDs.
 - **A plain instant change gets past Intangible and Cursed.** Only the two `ApplyInstant` methods check.
 
 *made with Claude*

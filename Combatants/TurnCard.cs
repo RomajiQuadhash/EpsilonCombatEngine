@@ -12,7 +12,7 @@ namespace Combatants
     /// </summary>
     /// <remarks>Claude written, Romaji approved after using underscore to mark an unused parameter</remarks>
     /// <typeparam name="T">The numeric type used for the timeline</typeparam>
-    public class TurnCard<T> : AbstractTurnCard<T, AbstractCombatant<T>> where T : INumber<T>
+    public class TurnCard<T> : AbstractTurnCard<T, AbstractCombatant<T>>, IOkTiebreaker<T> where T : INumber<T>
     {
         /// <summary>
         /// The combatant whose turn this is.
@@ -27,6 +27,17 @@ namespace Combatants
         {
             Priority = priority; //Through the setter, which refuses anything but the two priorities a turn can have
             Face = combatant;
+        }
+        /// <summary>
+        /// Puts turns that come at the same moment with the same priority in order of their combatants' UUIDs, lowest first.
+        /// Without this the order fell to the cards' own UUIDs, which are different every time a fight is run,
+        /// so the same fight could go differently just because of who was asked first.
+        /// </summary>
+        /// <param name="other">Another event at the same time and priority</param>
+        /// <returns>Negative if this should come before other, 0 if this can't say, positive if it should come after</returns>
+        public new int Tiebreaker(Okazo<T> other)
+        {
+            return other is TurnCard<T> otherTurn ? Combatant.UUID.CompareTo(otherTurn.Combatant.UUID) : 0;
         }
         protected override BaseCard<T> CreateEmptyForClone(T timeToEvent, Timeline<T> owningTimeline)
         {
