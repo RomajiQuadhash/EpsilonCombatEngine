@@ -212,7 +212,17 @@ namespace Combatants
             {
                 //A revive card, which is the only plain card with a number for a face that this combatant listens to this way.
                 //The type is checked exactly since other cards a subclass makes can be cards with a number for a face too.
-                Revive(((Card<T, int>)okazo).Face);
+                //The revive card is the event for this revive, so no card is made for it.
+                bool wasFromItsOwnEvent = _fromItsOwnEvent;
+                _fromItsOwnEvent = true;
+                try
+                {
+                    Revive(((Card<T, int>)okazo).Face);
+                }
+                finally
+                {
+                    _fromItsOwnEvent = wasFromItsOwnEvent;
+                }
             }
         }
         /// <summary>
@@ -225,6 +235,76 @@ namespace Combatants
         }
         #endregion
         #region Going down and coming back
+        /// <summary>
+        /// True while this combatant is being knocked out, killed or revived by one of its own events on the timeline.
+        /// That event is what shows the change, so no card is made for it.
+        /// </summary>
+        private bool _fromItsOwnEvent;
+        /// <summary>
+        /// Puts a card on the timeline, to occur right now, for a change of state that no event on the timeline caused:
+        /// something called KnockOut, Kill or Revive directly. Every way of going down or coming back then has an event that occurred for it.
+        /// Does nothing when the change did come from one of this combatant's own events, which is already that event.
+        /// </summary>
+        /// <remarks>
+        /// The state has already changed by the time the card occurs. The card is for showing the change and for anything that wants to listen for it.
+        /// No card is made if the timeline can't take one right now (it has terminated, say).
+        /// </remarks>
+        /// <param name="change">What happened to this combatant</param>
+        protected void ShowStateChange(CombatantStateChange change)
+        {
+            if (_fromItsOwnEvent)
+            {
+                return;
+            }
+            if (OwningTimeline.Phase is TimelinePhase.Open or TimelinePhase.Zeroed or TimelinePhase.InstantAction)
+            {
+                OwningTimeline.AddPossibleEvent(new CombatantStateCard<T>(this, change, OwningTimeline));
+            }
+        }
+        /// <summary>
+        /// Kills the combatant on behalf of one of its own events (the one for its health reaching the lowest it can go while bleeding).
+        /// The same as Kill, except that no card is made, since that event is what shows the death.
+        /// </summary>
+        /// <returns>What Kill returns</returns>
+        protected bool KillFromItsOwnEvent()
+        {
+            bool wasFromItsOwnEvent = _fromItsOwnEvent;
+            _fromItsOwnEvent = true;
+            try
+            {
+                return Kill();
+            }
+            finally
+            {
+                _fromItsOwnEvent = wasFromItsOwnEvent;
+            }
+        }
+        /// <summary>
+        /// Knocks the combatant out now, whatever its health is. This is for something that knocks out directly.
+        /// Health reaching 0 does it without this, through the knock out event.
+        /// Its health counts as 0 from now on and only a revive brings it back. A card for the knock out goes on the timeline to occur right now.
+        /// </summary>
+        /// <remarks>
+        /// Time stops changing its health, unless it is bleeding. A knocked out combatant that is bleeding carries on bleeding, and can die of it.
+        /// </remarks>
+        /// <returns>True if it was knocked out. False if it wasn't up (it is knocked out already, or dead), in which case nothing changes</returns>
+        public virtual bool KnockOut()
+        {
+            if (State != CombatantState.Up)
+            {
+                return false;
+            }
+            DropPendingKnockOut();
+            State = CombatantState.KnockedOut;
+            UpdateSpeedCounting();
+            if (!IsBleeding)
+            {
+                HealthMeter.KnockOut();
+            }
+            OnKnockedOut();
+            ShowStateChange(CombatantStateChange.KnockedOut);
+            return true;
+        }
         /// <summary>
         /// Puts the event for health falling to 0 on the timeline, with this combatant listening to it.
         /// </summary>
@@ -257,6 +337,7 @@ namespace Combatants
         }
         /// <summary>
         /// Kills the combatant, whether it was up or knocked out. Its health counts as 0 from then on, time stops changing its health meter, and it can't be revived.
+        /// A card for the death goes on the timeline to occur right now, unless one of this combatant's own events is what killed it.
         /// </summary>
         /// <returns>True if it is now dead. False if it can't be killed, in which case nothing changes</returns>
         public virtual bool Kill()
@@ -273,11 +354,13 @@ namespace Combatants
             State = CombatantState.Dead;
             UpdateSpeedCounting();
             HealthMeter.KnockOut();
+            ShowStateChange(CombatantStateChange.Died);
             return true;
         }
         /// <summary>
         /// Brings a knocked out combatant back up at the given health, with nothing changing its health, and able to be knocked out again.
         /// This is the only thing that brings a combatant back. Healing of any kind doesn't.
+        /// A card for the revive goes on the timeline to occur right now, unless a revive card is what called this.
         /// </summary>
         /// <param name="newHealth">The health to come back at. Must be more than 0 and no more than the health meter's maximum</param>
         /// <returns>True if it was revived. False if it wasn't knocked out (it is up, or it is dead), in which case nothing changes</returns>
@@ -296,6 +379,7 @@ namespace Combatants
             State = CombatantState.Up;
             UpdateSpeedCounting();
             WatchForKnockOut();
+            ShowStateChange(CombatantStateChange.Revived);
             return true;
         }
         /// <summary>
@@ -386,5 +470,17 @@ namespace Combatants
         KnockedOut,
         /// <summary>Dead. Nothing brings it back</summary>
         Dead
+    }
+    /// <summary>
+    /// A change of a combatant's state that a CombatantStateCard shows.
+    /// </summary>
+    public enum CombatantStateChange
+    {
+        /// <summary>It was knocked out by something other than its knock out event</summary>
+        KnockedOut,
+        /// <summary>It was killed by something other than its health reaching the lowest it can go while bleeding</summary>
+        Died,
+        /// <summary>It was revived by something other than a revive card</summary>
+        Revived
     }
 }

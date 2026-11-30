@@ -17,6 +17,7 @@ It does not decide what an attack or any other kind of action is. Anything about
 | `BaseCombatant` | The least a combatant can be: health, speed, knocked out, dead, revived. Enough for a target dummy. |
 | `Combatant` | Everything else: statuses, bleeding, what it is dealing, turns, bundles. |
 | `TurnCard`, `TurnRetimeCard` | A combatant's next turn, and the card that corrects when that turn is. |
+| `CombatantStateCard` | Shows a knock out, death or revive that no event on the timeline caused. |
 | `EventBundle` | A set of events shown as one thing. It changes nothing. |
 
 ## Health
@@ -102,11 +103,26 @@ Neither is a pause. Both are a change of rate, like a Defense change.
 ### Up, knocked out, dead
 
 - **Knocked out** happens when the health reaches 0. An event on the timeline does it, so it shows among the events that occurred.
+- **`KnockOut`** knocks a combatant out directly, whatever its health. It only works on one that is up.
 - **Dead** happens through `Kill`, which only works if `CanBeKilled` is true. Nothing can happen to a dead combatant: it takes no notice of events, and its statuses and bleeds are cleared.
 - **Revive** only works on a knocked out combatant. It comes back with nothing on it.
 - **`Health` shows 0 while it isn't up,** whatever the meter says. A knocked out combatant's meter can be changed (an instant heal goes through), but that doesn't change the combatant's state.
 
 *Why the mask is on the combatant:* the meter doesn't know what knocked out means. The combatant does.
+
+### Every way down or back is an event that occurred
+
+Going down the usual way is already an event: the knock out event when health reaches 0, and the event for health reaching the lowest it can go while bleeding. A revive card is an event too.
+
+Anything else gets a `CombatantStateCard` at that moment: a direct call to `KnockOut`, `Kill` or `Revive`, and a bleed ending with the health at 0 or below. The card has the priority the timeline has for that change, for a player or for an enemy.
+
+- **The combatant has already changed when the card occurs.** The card changes nothing. It is there to be seen and to be listened to.
+- **A call that changes nothing makes no card:** `Kill` on one that can't be killed or is already dead, `KnockOut` on one that isn't up, `Revive` on one that isn't knocked out.
+- **No card is made if the timeline can't take one** at that moment (it has terminated, say).
+
+*Why the state doesn't wait for the card:* whoever calls `Kill` or `Revive` is told at once whether it worked, and may go on to act on it.
+
+`PendingKnockOut` and `PendingDeath` are the two events for going down the usual way, for anything that wants to listen to them.
 
 ### Exactly one of four
 

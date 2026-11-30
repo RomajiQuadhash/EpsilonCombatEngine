@@ -152,9 +152,9 @@ namespace Combatants
         {
             if (ReferenceEquals(okazo, _deathWatch))
             {
-                //Its health has fallen to the lowest it can go while bleeding
+                //Its health has fallen to the lowest it can go while bleeding. That event is what shows the death, so no card is made.
                 _deathWatch = null;
-                Kill();
+                KillFromItsOwnEvent();
             }
             else if (okazo is TurnRetimeCard<T> retime)
             {
@@ -673,6 +673,11 @@ namespace Combatants
         /// </summary>
         private DiscreteReachThresholdEvent<T, int>? _deathWatch;
         /// <summary>
+        /// The event that will kill this combatant if its health falls to the lowest it can go while bleeding. Null unless it is bleeding.
+        /// Something that wants to know when this combatant bleeds to death can listen to this, the way PendingKnockOut can be listened to.
+        /// </summary>
+        public DiscreteReachThresholdEvent<T, int>? PendingDeath => _deathWatch;
+        /// <summary>
         /// True while there is at least one bleed on this combatant. It can then go below 0 health without being knocked out, and dies if it gets to BleedMinimum.
         /// </summary>
         public override bool IsBleeding => _bleeds.Count > 0;
@@ -752,6 +757,8 @@ namespace Combatants
                     UpdateSpeedCounting();
                     HealthMeter.KnockOut();
                     OnKnockedOut();
+                    //No event is for this: the bleed that just ended only says the bleeding stopped
+                    ShowStateChange(CombatantStateChange.KnockedOut);
                 }
                 else
                 {
