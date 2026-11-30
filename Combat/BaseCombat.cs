@@ -548,6 +548,78 @@ namespace Combat
         }
         #endregion
         #endregion
+        #region What attacks ask of the combat
+        /// <summary>
+        /// Picks who an attack lands on when the one slot it was aimed at is empty.
+        /// Here it is the next slot up from the empty one, looping back round to the lowest, whose combatant is on the same side as the one that left and isn't dead.
+        /// A game will likely want a clearer rule of its own, and overrides this for it.
+        /// </summary>
+        /// <param name="emptySlot">The slot the attack was aimed at</param>
+        /// <param name="wasPlayerControlled">Which side the combatant in that slot was on when the attack was chosen</param>
+        /// <returns>The combatant to aim at instead. Null if there is nobody, in which case the attack does nothing</returns>
+        public virtual Combatant<T>? PickReplacementTarget(int emptySlot, bool wasPlayerControlled)
+        {
+            Combatant<T>? lowest = null;
+            Combatant<T>? nextUp = null;
+            foreach (Combatant<T> candidate in _combatants)
+            {
+                if (candidate.IsPlayerControlled != wasPlayerControlled || candidate.IsDead || candidate.HasLeft)
+                {
+                    continue;
+                }
+                if (lowest is null || candidate.UUID < lowest.UUID)
+                {
+                    lowest = candidate;
+                }
+                if (candidate.UUID > emptySlot && (nextUp is null || candidate.UUID < nextUp.UUID))
+                {
+                    nextUp = candidate;
+                }
+            }
+            return nextUp ?? lowest;
+        }
+        /// <summary>
+        /// Called by a hit evaluator for its target, once it knows whether it hit and how well. Does nothing here.
+        /// </summary>
+        public virtual void NoteAttackResolved(AttackResolution<T> resolution)
+        {
+        }
+        /// <summary>
+        /// The face of the attack whose beat is being applied right now: its name, and who it is by and at. Null when no beat is.
+        /// </summary>
+        public ActionFace? BeatBeingApplied { get; private set; }
+        private EventBundle<T, ActionFace>? _bundleBeingFilled;
+        /// <summary>
+        /// Called by a beat as it starts applying its actions, so that what they make joins its attack's bundle.
+        /// </summary>
+        /// <param name="face">The face of the attack</param>
+        /// <param name="bundle">The attack's bundle, if it has one that is still open</param>
+        public void BeginBeat(ActionFace face, EventBundle<T, ActionFace>? bundle)
+        {
+            BeatBeingApplied = face;
+            _bundleBeingFilled = bundle;
+        }
+        /// <summary>
+        /// Called by a beat once it has applied its actions.
+        /// </summary>
+        public void EndBeat()
+        {
+            BeatBeingApplied = null;
+            _bundleBeingFilled = null;
+        }
+        /// <summary>
+        /// Puts an event that an action has just made on the timeline. If a beat of an attack is being applied, the event also joins that attack's bundle.
+        /// Actions use this for everything they make, so that an attack shows as one thing without any action having to know about bundles.
+        /// </summary>
+        public void StartEvent(Okazo<T> made)
+        {
+            if (_bundleBeingFilled is not null && !_bundleBeingFilled.HasEnded)
+            {
+                _bundleBeingFilled.Add(made);
+            }
+            AddToTimeline(made);
+        }
+        #endregion
         #region Cloning
         /// <summary>
         /// Clones the combat and everything in it to simulate on: the timeline with its events, every combatant, and the things they share.
