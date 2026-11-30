@@ -219,9 +219,15 @@ An `EventBundle` is a set of events that belong together, such as everything one
 
 - It occurs with the Complex priorities, or with the animation priorities if `IsAnim` is set.
 - A bundle can be one of the events in another bundle.
+- A bundle can be given more events after it is made, with `Add`, until it has ended. It is everything its action sets going, as it sets it going, and not a set fixed at the start.
+- A bundle with nothing in it yet hasn't ended. It waits for its first event.
 - When a combatant is Paused its bundles end, and new ones with the same face are made when the pause is over.
 
 *Why it exists:* a multi-target attack is several events, one per target, since everything that can go differently is per target. The bundle is what lets them be shown and played back as one thing.
+
+*Why it can be added to:* an attack fixes its attacker's side at the moment its damage starts, so its damage phases don't exist when the attack is chosen. The bundle is made then and filled in as the attack goes.
+
+*What that asks of whoever adds:* a bundle ends when the last event it has at that moment finishes. An event that makes more for its own bundle as it occurs has to add them before it tells its listeners.
 
 ## Cloning
 

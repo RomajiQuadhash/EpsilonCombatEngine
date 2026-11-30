@@ -351,4 +351,212 @@ public class CombatantBundleTests
         Assert.False(bundle.HasStarted);
         Assert.Same(bundle, Assert.Single(attacker.Bundles));
     }
+    [Fact(DisplayName = "An event added to a bundle that is under way keeps it open until that event has finished too, on the original and on a clone made after the add")]
+    public void AddedEventKeepsTheBundleOpen()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
+        //From 2 to 7
+        DamagePhaseEvent<int> first = attacker.CreateDamagePhase(targetHealth, new ModInstance<int, int>(100, 5), 2, 5, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd);
+        timeline.AddEvent(first);
+        Card<int, string> atFive = new(5, timeline, PriorityRank.None);
+        timeline.AddEvent(atFive);
+        Card<int, string> longAfter = new(30, timeline, PriorityRank.None);
+        timeline.AddEvent(longAfter);
+        MostRecentEventHolder<int> reached = new();
+        atFive.Occurring += reached.OnTrigger;
+        longAfter.Occurring += reached.OnTrigger;
+        EventBundle<int, string> bundle = attacker.CreateBundle("Slash", first);
+        timeline.AddEvent(bundle);
+
+        int clock = 0;
+        List<(int time, bool finished)> shown = [];
+        while (!ReferenceEquals(reached.MostRecentEvent, atFive))
+        {
+            foreach (StepReport<int> report in timeline.TakeSteps())
+            {
+                clock += report.AdvanceAmount;
+                if (report.OccurredEvent is EventBundle<int, string> occurred)
+                {
+                    shown.Add((clock, occurred.IsFinished));
+                }
+            }
+            timeline.SetOpen();
+        }
+        //At 5, something more for the same action: from 5 to 15
+        DamagePhaseEvent<int> second = attacker.CreateDamagePhase(targetHealth, new ModInstance<int, int>(100, 5), 0, 10, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd);
+        timeline.AddEvent(second);
+        bundle.Add(second);
+        bundle.Add(second); //Already in it, so this changes nothing
+        Assert.Equal([first, second], bundle.Members);
+
+        CloneContext context = new();
+        timeline.Clone(context);
+        context.GetOrClone<AbstractCombatant<int>>(attacker);
+        MostRecentEventHolder<int> reachedClone = context.GetOrClone(reached);
+        timeline.RewireAllEvents(context);
+        Assert.True(context.TryGet(timeline, out Timeline<int> timelineClone));
+        Assert.True(context.TryGet(bundle, out EventBundle<int, string> bundleClone));
+        Assert.True(context.TryGet(longAfter, out Card<int, string> longAfterClone));
+
+        while (!ReferenceEquals(reached.MostRecentEvent, longAfter))
+        {
+            foreach (StepReport<int> report in timeline.TakeSteps())
+            {
+                clock += report.AdvanceAmount;
+                if (report.OccurredEvent is EventBundle<int, string> occurred)
+                {
+                    shown.Add((clock, occurred.IsFinished));
+                }
+            }
+            timeline.SetOpen();
+        }
+        //Without the add it would have ended at 7, with the first damage phase
+        Assert.Equal([(2, false), (15, true)], shown);
+
+        int cloneClock = 5;
+        List<(int time, bool finished)> shownOnTheClone = [];
+        while (!ReferenceEquals(reachedClone.MostRecentEvent, longAfterClone))
+        {
+            foreach (StepReport<int> report in timelineClone.TakeSteps())
+            {
+                cloneClock += report.AdvanceAmount;
+                if (report.OccurredEvent is EventBundle<int, string> occurred)
+                {
+                    Assert.Same(bundleClone, occurred);
+                    shownOnTheClone.Add((cloneClock, occurred.IsFinished));
+                }
+            }
+            timelineClone.SetOpen();
+        }
+        Assert.Equal([(15, true)], shownOnTheClone);
+    }
+    [Fact(DisplayName = "A bundle made with nothing in it waits, and starts at once when something already under way is added")]
+    public void EmptyBundleStartsWhenSomethingUnderWayIsAdded()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
+        //From 1 to 11
+        DamagePhaseEvent<int> damagePhase = attacker.CreateDamagePhase(targetHealth, new ModInstance<int, int>(100, 5), 1, 10, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd);
+        timeline.AddEvent(damagePhase);
+        Card<int, string> atThree = new(3, timeline, PriorityRank.None);
+        timeline.AddEvent(atThree);
+        Card<int, string> longAfter = new(20, timeline, PriorityRank.None);
+        timeline.AddEvent(longAfter);
+        MostRecentEventHolder<int> reached = new();
+        atThree.Occurring += reached.OnTrigger;
+        longAfter.Occurring += reached.OnTrigger;
+        EventBundle<int, string> bundle = attacker.CreateBundle("Slash");
+        timeline.AddEvent(bundle);
+
+        int clock = 0;
+        List<(int time, bool finished)> shown = [];
+        while (!ReferenceEquals(reached.MostRecentEvent, atThree))
+        {
+            foreach (StepReport<int> report in timeline.TakeSteps())
+            {
+                clock += report.AdvanceAmount;
+                if (report.OccurredEvent is EventBundle<int, string> occurred)
+                {
+                    shown.Add((clock, occurred.IsFinished));
+                }
+            }
+            timeline.SetOpen();
+        }
+        Assert.Empty(shown);
+        Assert.False(bundle.HasStarted);
+        Assert.False(bundle.HasEnded);
+        Assert.Same(bundle, Assert.Single(attacker.Bundles));
+
+        bundle.Add(damagePhase);
+        Assert.True(bundle.HasStarted);
+
+        while (!ReferenceEquals(reached.MostRecentEvent, longAfter))
+        {
+            foreach (StepReport<int> report in timeline.TakeSteps())
+            {
+                clock += report.AdvanceAmount;
+                if (report.OccurredEvent is EventBundle<int, string> occurred)
+                {
+                    shown.Add((clock, occurred.IsFinished));
+                }
+            }
+            timeline.SetOpen();
+        }
+        Assert.Equal([(3, false), (11, true)], shown);
+    }
+    [Fact(DisplayName = "A bundle that has ended refuses to be added to")]
+    public void EndedBundleRefusesMore()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
+        DamagePhaseEvent<int> first = attacker.CreateDamagePhase(targetHealth, new ModInstance<int, int>(100, 5), 2, 5, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd);
+        DamagePhaseEvent<int> late = attacker.CreateDamagePhase(targetHealth, new ModInstance<int, int>(100, 5), 4, 5, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd);
+        EventBundle<int, string> bundle = attacker.CreateBundle("Slash", first);
+        bundle.End();
+
+        Assert.Throws<InvalidOperationException>(() => bundle.Add(late));
+        Assert.Equal([first], bundle.Members);
+        Assert.Empty(late.GetOccurringSubscribers());
+    }
+    [Fact(DisplayName = "After a pause, the bundle it ended no longer listens to an event that outlived the pause, so the timeline can still be cloned")]
+    public void BundleEndedByAPauseLetsGoOfWhatOutlivesIt()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> speeds = new();
+        StatModificationMeter<int> attackerDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> attackerHealth = new(timeline, 100, 0, 100, attackerDefense, new ModifierGroupCounter());
+        Combatant<int> attacker = new(attackerHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        StatModificationMeter<int> targetDefense = new(timeline, 10, new Rational<long>(-6), new Rational<long>(6));
+        HealthMeter<int> targetHealth = new(timeline, 1000, 0, 1000, targetDefense, new ModifierGroupCounter());
+        Combatant<int> target = new(targetHealth, speeds, 10, new Rational<long>(-6), new Rational<long>(6));
+        //Silenced from 1 to 41: a pause of the attacker doesn't stop this, so it is still unfinished when the pause is over
+        StatusCard<int> silence = new(target, StatusEffects.Silence, attacker, 1, 40, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline);
+        timeline.AddEvent(silence);
+        //The attacker is Paused from 5 to 10
+        timeline.AddEvent(new StatusCard<int>(attacker, StatusEffects.Paused, null, 5, 5, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, timeline));
+        Card<int, string> afterPause = new(15, timeline, PriorityRank.None);
+        timeline.AddEvent(afterPause);
+        MostRecentEventHolder<int> reached = new();
+        afterPause.Occurring += reached.OnTrigger;
+        EventBundle<int, string> bundle = attacker.CreateBundle("Hush", silence);
+        timeline.AddEvent(bundle);
+
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+        Assert.True(bundle.HasEnded);
+        IEventBundle<int> carriedOn = Assert.Single(attacker.Bundles);
+        Assert.NotSame(bundle, carriedOn);
+        //Only the bundle that carries on listens to it now, along with its target
+        Assert.DoesNotContain(bundle, silence.GetOccurringSubscribers());
+        Assert.Contains(carriedOn, silence.GetOccurringSubscribers());
+
+        CloneContext context = new();
+        timeline.Clone(context);
+        context.GetOrClone<AbstractCombatant<int>>(attacker);
+        context.GetOrClone<AbstractCombatant<int>>(target);
+        context.GetOrClone(reached);
+        //This threw before, since the ended bundle was still listening and nothing cloned it
+        timeline.RewireAllEvents(context);
+        Assert.True(context.TryGet(silence, out StatusCard<int> silenceClone));
+        Assert.Equal(2, silenceClone.GetOccurringSubscribers().Count);
+    }
 }

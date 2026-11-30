@@ -513,7 +513,8 @@ namespace Combatants
             }
             _dealing.Clear();
             _pausedDealing.Clear();
-            _pausedBundles.Clear(); //Nothing is carried on, so there is nothing to bundle again
+            //Nothing is carried on, so there is nothing to bundle again
+            LetGoOfPausedBundles();
         }
         /// <summary>
         /// Ends every damage phase and bleed this combatant is dealing, and keeps them so that ResumeDealing can carry each one on for the time it had left.
@@ -645,6 +646,19 @@ namespace Combatants
                     _bundles.Add(followUp);
                     OwningTimeline.AddPossibleEvent(followUp.AsOkazo);
                 }
+            }
+            LetGoOfPausedBundles();
+        }
+        /// <summary>
+        /// Forgets the bundles a pause ended, and stops each of them listening to its events.
+        /// Until now they had to listen, to know what was still unfinished for their follow ups. Nothing holds them after this,
+        /// so one that still listened to an event on the timeline couldn't be reached when the timeline was cloned.
+        /// </summary>
+        private void LetGoOfPausedBundles()
+        {
+            foreach ((IEventBundle<T> bundle, List<DamagePhaseEvent<T>> _) in _pausedBundles)
+            {
+                bundle.StopListening();
             }
             _pausedBundles.Clear();
         }

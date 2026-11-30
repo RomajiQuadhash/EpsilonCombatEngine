@@ -33,6 +33,14 @@ namespace Combatants
         /// </summary>
         void End();
         /// <summary>
+        /// Stops the bundle listening to its events, for good. For a bundle that was ended by hand, once nothing needs its Unfinished kept up to date any more.
+        /// </summary>
+        void StopListening();
+        /// <summary>
+        /// Puts one more event in the bundle, for something its action only makes once it is under way. Refused once the bundle has ended.
+        /// </summary>
+        void Add(Okazo<T> member);
+        /// <summary>
         /// Makes a new bundle with the same face for a different set of events, to carry on after this one was ended.
         /// </summary>
         IEventBundle<T> CreateFollowUp(IEnumerable<Okazo<T>> members);
@@ -197,6 +205,36 @@ namespace Combatants
             }
         }
         /// <summary>
+        /// Puts one more event in the bundle and starts listening to it. This is for an action that makes some of its events only once it is under way
+        /// (an attack that works out its damage at the moment it starts, say), so a bundle is everything its action sets going, as it sets it going.
+        /// The bundle then stays open until that event has finished too. If the event is already under way, the bundle starts at once.
+        /// Adding one that is already in the bundle does nothing.
+        /// </summary>
+        /// <remarks>
+        /// A bundle ends when the last of the events it has at that moment finishes. So an event that makes more for its own bundle as it occurs
+        /// has to add them before it tells its listeners, or the bundle will have ended by then.
+        /// </remarks>
+        /// <param name="member">The event to add. It doesn't have to be on the timeline yet</param>
+        /// <exception cref="InvalidOperationException">If the bundle has ended. Nothing is changed in that case</exception>
+        public void Add(Okazo<T> member)
+        {
+            if (HasEnded)
+            {
+                throw new InvalidOperationException($"{this} has ended, so nothing more can be put in it");
+            }
+            if (_members.Contains(member))
+            {
+                return;
+            }
+            _members.Add(member);
+            _unfinished.Add(member);
+            member.Occurring += OnMemberOccurring;
+            if (member is ITwoPhaseEvent { LifeCyclePhase: ApplyOrRemove.Remove, IsFinished: false })
+            {
+                Start();
+            }
+        }
+        /// <summary>
         /// Starts the bundle now if it hasn't started, so that it is due to occur for its start.
         /// This happens by itself when the first event occurs. It is here for a follow up bundle whose events are already under way.
         /// </summary>
@@ -222,6 +260,20 @@ namespace Combatants
             }
             HasEnded = true;
             _endIsDue = HasStarted;
+        }
+        /// <summary>
+        /// Stops listening to every event in the bundle, for good. Unfinished is not kept up to date after this.
+        /// A bundle that was ended by hand goes on listening so that whoever makes its follow up can see what is still unfinished.
+        /// Once that is done (or will never be), this has to be called: a bundle that nothing holds any more but that still listens to an event on the timeline
+        /// can't be reached when the timeline is cloned, and rewiring that event then fails.
+        /// A bundle that ended by itself has nothing unfinished left to listen to, so it doesn't need this.
+        /// </summary>
+        public void StopListening()
+        {
+            foreach (Okazo<T> member in _members)
+            {
+                member.Occurring -= OnMemberOccurring;
+            }
         }
         /// <summary>
         /// Time passing changes nothing about it, since it has no time to count down.
