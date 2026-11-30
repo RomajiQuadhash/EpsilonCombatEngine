@@ -142,6 +142,152 @@ namespace Combat
             return combatant.IsPlayerControlled ? PlayersCanEscape : EnemiesCanEscape;
         }
         #endregion
+        #region What a UI is told
+        //None of these listeners is carried to a clone, the same as a combatant's TurnStarted. A simulation tells nobody unless something listens to it on purpose.
+        //Since nothing here is cloned, a listener can be anything, a lambda included.
+
+        /// <summary>
+        /// Raised each time an event on the timeline occurs. Everything that happens in a fight comes through here:
+        /// damage phases, status effects, Guard state cards, knock outs, bundles (whose face says which attack, and whose IsAnim says to play it as one animation).
+        /// </summary>
+        public event System.Action<OccurredEvent<T>>? EventOccurred;
+        /// <summary>
+        /// Raised when a combatant's turn has come and it is waiting for its actions.
+        /// </summary>
+        public event System.Action<Combatant<T>>? TurnStarted;
+        /// <summary>
+        /// Raised when a combatant's turn came and passed without it acting: it has no commander, or it isn't able to act.
+        /// </summary>
+        public event System.Action<Combatant<T>>? TurnSkipped;
+        /// <summary>
+        /// Raised after each action of a turn is tried, whether it happened or was refused.
+        /// </summary>
+        public event System.Action<CommittedAction<T>>? ActionCommitted;
+        /// <summary>
+        /// Raised for each target of each beat of an attack, once it is known whether it hit and how well.
+        /// </summary>
+        public event System.Action<AttackResolution<T>>? AttackResolved;
+        /// <summary>
+        /// Raised when a combatant goes from one of up, knocked out and dead to another, however that came about.
+        /// </summary>
+        public event System.Action<StateChange<T>>? CombatantStateChanged;
+        /// <summary>
+        /// Raised once, when the fight has ended.
+        /// </summary>
+        public event System.Action<TerminationType>? Ended;
+
+        private readonly Dictionary<int, CombatantState> _lastSeenStates = [];
+        private readonly Dictionary<int, string> _names = [];
+        /// <summary>
+        /// Gives the combatant in a slot a name to be shown by. The combat does nothing with it.
+        /// </summary>
+        public void SetName(int slot, string name)
+        {
+            _names[slot] = name;
+        }
+        /// <summary>
+        /// The name of the combatant in a slot. If none was set, "Slot" and the slot's number.
+        /// </summary>
+        public string NameOf(int slot)
+        {
+            return _names.TryGetValue(slot, out string? name) ? name : $"Slot {slot}";
+        }
+        protected override void OnStepTaken(StepReport<T> report)
+        {
+            base.OnStepTaken(report);
+            if (report.OccurredEvent is null)
+            {
+                return;
+            }
+            EventOccurred?.Invoke(new OccurredEvent<T>(Clock, report.OccurredEvent));
+            RaiseStateChanges();
+        }
+        /// <summary>
+        /// Compares each combatant's state with what it was the last time this looked, and raises CombatantStateChanged for each one that differs.
+        /// Reading is the one way to catch every change, since a combatant can go down in ways that only show as some other event's side effect.
+        /// </summary>
+        private void RaiseStateChanges()
+        {
+            foreach (Combatant<T> combatant in Combatants)
+            {
+                CombatantState now = combatant.State;
+                if (_lastSeenStates.TryGetValue(combatant.UUID, out CombatantState before) && before != now)
+                {
+                    CombatantStateChanged?.Invoke(new StateChange<T>(combatant, before, now, Clock));
+                }
+                _lastSeenStates[combatant.UUID] = now;
+            }
+        }
+        protected override void OnTurnStarted(Combatant<T> combatant)
+        {
+            base.OnTurnStarted(combatant);
+            TurnStarted?.Invoke(combatant);
+        }
+        protected override void OnTurnSkipped(Combatant<T> combatant)
+        {
+            base.OnTurnSkipped(combatant);
+            TurnSkipped?.Invoke(combatant);
+        }
+        protected override void OnActionCommitted(Action<T> action, bool happened, string? whyNot)
+        {
+            base.OnActionCommitted(action, happened, whyNot);
+            ActionCommitted?.Invoke(new CommittedAction<T>(action, happened, whyNot));
+            //An action can change a state directly, with no event occurring for it until the timeline next runs
+            RaiseStateChanges();
+        }
+        public override void NoteAttackResolved(AttackResolution<T> resolution)
+        {
+            base.NoteAttackResolved(resolution);
+            AttackResolved?.Invoke(resolution);
+        }
+        protected override void OnEnded(TerminationType reason)
+        {
+            base.OnEnded(reason);
+            Ended?.Invoke(reason);
+        }
+        /// <summary>
+        /// Where a combatant stands right now, as plain data for showing. The Guard is given as its state and never as the meter's number.
+        /// A stat is given as its multiplier, an exact fraction: 2 for doubled, 1/2 for halved. How to write that (2:1, say) is up to whatever shows it.
+        /// </summary>
+        /// <param name="combatant">The combatant, which has to be in this combat</param>
+        public CombatantView<T> View(Combatant<T> combatant)
+        {
+            Dictionary<CombatStats, Rational<long>> stats = [];
+            foreach (KeyValuePair<CombatStats, StatModificationMeter<T>> stat in combatant.ChangeableStats)
+            {
+                stats[stat.Key] = stat.Value.GetMultiplier();
+            }
+            Dictionary<MeterTypes, Rational<long>> meters = [];
+            foreach (KeyValuePair<MeterTypes, IMeter<T>> meter in combatant.AdditionalMeters)
+            {
+                //The Guard's number is never shown
+                if (meter.Key != MeterTypes.Guard && CombatMeters.ValueOf(meter.Value) is Rational<long> value)
+                {
+                    meters[meter.Key] = value;
+                }
+            }
+            Dictionary<StatusEffects, int?> statuses = [];
+            foreach (KeyValuePair<StatusEffects, AbstractCombatant<T>?> status in combatant.StatusEffects)
+            {
+                statuses[status.Key] = status.Value?.UUID;
+            }
+            TimeOrNever<T>? turn = combatant.TurnCard?.TimeRemaining;
+            return new CombatantView<T>(combatant.UUID, NameOf(combatant.UUID), combatant.IsPlayerControlled, combatant.Health, combatant.HealthMeter.MaxValue, combatant.State,
+                combatant.IsActive, combatant.IsBleeding, combatant.HealthMeter.Guard is null ? null : combatant.HealthMeter.CurrentGuardState,
+                statuses, stats, meters, turn is not null && !turn.IsNever, turn is not null && !turn.IsNever ? turn.Time : T.Zero);
+        }
+        private void CopyEventStateTo(Combat<T> clone)
+        {
+            foreach (KeyValuePair<int, string> name in _names)
+            {
+                clone._names[name.Key] = name.Value;
+            }
+            foreach (Combatant<T> combatant in Combatants)
+            {
+                clone._lastSeenStates[combatant.UUID] = combatant.State;
+            }
+        }
+        #endregion
         #region Cloning
         protected override BaseCombat<T> CreateEmptyForClone(CloneContext context)
         {
@@ -156,6 +302,7 @@ namespace Combat
             }
             combatClone.PlayersCanEscape = PlayersCanEscape;
             combatClone.EnemiesCanEscape = EnemiesCanEscape;
+            CopyEventStateTo(combatClone);
             combatClone._lossWatch = _lossWatch is null ? null : context.GetOrClone(_lossWatch);
             combatClone._winWatch = _winWatch is null ? null : context.GetOrClone(_winWatch);
         }
