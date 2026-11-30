@@ -181,7 +181,10 @@ namespace Timeline
                         Events[0].Trigger();
                         curReport.OccurredEvent=Events[0];
                         Events.RemoveAt(0);
-                        Phase = TimelinePhase.PostEffect;
+                        if (Phase != TimelinePhase.Terminated) //The event may have terminated the timeline, which has to stay that way
+                        {
+                            Phase = TimelinePhase.PostEffect;
+                        }
                         break;
                     case TimelinePhase.PostEffect:
                         // We've done the event and removed it from the list, but we haven't checked for any things that should happen immediately as a result of this event.
@@ -208,6 +211,10 @@ namespace Timeline
                         InstantActionEvent.Trigger();
                         curReport.OccurredEvent = InstantActionEvent;
                         InstantActionEvent = null;
+                        if (Phase == TimelinePhase.Terminated)
+                        {
+                            break; //The event terminated the timeline, which has to stay that way
+                        }
                         Phase = TimelinePhase.PostEffect; // Then go back to PostEffect to check for any more consequences of the original event or the new event, and repeat this process until there are no more instant actions to perform, at which point we can move to Cleaning.
                         break;
                     case TimelinePhase.Cleaning:

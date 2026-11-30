@@ -1,6 +1,7 @@
 ﻿using CoreMetrics;
 using System.Numerics;
 using Timeline;
+using Timeline.OkazoOptionalProperties;
 using System.Threading.Tasks;
 
 namespace Timeline_Test
@@ -108,6 +109,67 @@ namespace Timeline_Test
             Assert.Equal(1, stepsTaken);
             Assert.Equal(TimelinePhase.Terminated, timeline.Phase);
             Assert.Equal(TerminationType.NoEvents, timeline.TerminationReason);
+        }
+        [Fact(DisplayName = "An event that terminates the timeline as it occurs leaves it terminated, and nothing after it occurs")]
+        public void TerminateInsideAnEventStays()
+        {
+            Timeline<int> timeline = new();
+            Card<int, string> ender = new(5, timeline, PriorityRank.DebugHigh);
+            ender.Occurring += (_, _) => timeline.Terminate(TerminationType.Victory);
+            BaseCard<int> sameMoment = new(5, timeline);
+            MostRecentEventHolder<int> holder = new();
+            sameMoment.Occurring += holder.OnTrigger;
+            timeline.AddEvent(ender);
+            timeline.AddEvent(sameMoment);
+
+            StepReport<int>? last = null;
+            foreach (var stepReport in timeline.TakeSteps())
+            {
+                last = stepReport;
+            }
+
+            Assert.NotNull(last);
+            Assert.Equal(TimelinePhase.Zeroed, last.InitialPhase);
+            Assert.Equal(TimelinePhase.Terminated, last.FinalPhase);
+            Assert.Same(ender, last.OccurredEvent);
+            Assert.Equal(TimelinePhase.Terminated, timeline.Phase);
+            Assert.Equal(TerminationType.Victory, timeline.TerminationReason);
+            Assert.Null(holder.MostRecentEvent);
+        }
+        [Fact(DisplayName = "An instant action that terminates the timeline as it occurs leaves it terminated, and no further instant action occurs")]
+        public void TerminateInsideAnInstantActionStays()
+        {
+            Timeline<int> timeline = new();
+            BaseCard<int> first = new(3, timeline);
+            //Both of these start with no time. The first card makes them due as it occurs, so they are instant actions.
+            //Neither has a priority, so the lower UUID goes first. The UUIDs are set before they go on the timeline, since the timeline finds them by it.
+            PassiveDynamicEvent<int> ender = new(new TimeOrNever<int>(true), true, timeline) { UUID = 1 };
+            ender.Occurring += (_, _) => timeline.Terminate(TerminationType.DefeatedKO);
+            PassiveDynamicEvent<int> alsoInstant = new(new TimeOrNever<int>(true), true, timeline) { UUID = 2 };
+            MostRecentEventHolder<int> holder = new();
+            alsoInstant.Occurring += holder.OnTrigger;
+            timeline.AddPossibleEvent(ender);
+            timeline.AddPossibleEvent(alsoInstant);
+            first.Occurring += (_, _) =>
+            {
+                ender.TimeRemaining = new(0);
+                alsoInstant.TimeRemaining = new(0);
+            };
+            timeline.AddEvent(first);
+
+            StepReport<int>? last = null;
+            foreach (var stepReport in timeline.TakeSteps())
+            {
+                last = stepReport;
+            }
+
+            Assert.NotNull(last);
+            Assert.Equal(TimelinePhase.InstantAction, last.InitialPhase);
+            Assert.Equal(TimelinePhase.Terminated, last.FinalPhase);
+            Assert.Same(ender, last.OccurredEvent);
+            Assert.Equal(TimelinePhase.Terminated, timeline.Phase);
+            Assert.Equal(TerminationType.DefeatedKO, timeline.TerminationReason);
+            Assert.Null(holder.MostRecentEvent);
         }
         #endregion
         #region Open -> Purged
