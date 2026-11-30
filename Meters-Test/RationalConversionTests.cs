@@ -227,6 +227,40 @@ public class RationalConversionTests
         Assert.True(RationalConversion.Compare(slightlySmaller, slightlyBigger) < 0);
     }
     #endregion
+    #region AddOverTime and Sum
+    [Fact(DisplayName = "AddOverTime is value + time × rate, exact for fractions whenever the answer is a simple one")]
+    public void AddOverTimeIsExactForSimpleFractions()
+    {
+        Assert.Equal(new Rational<long>(2, 3), RationalConversion.AddOverTime(new Rational<long>(1, 3), 2, new Rational<long>(1, 6)));
+        Assert.Equal(Rational<long>.One, RationalConversion.AddOverTime(Rational<long>.Zero, 10.0 / 3.0, new Rational<long>(3, 10)));
+        Assert.Equal(new Rational<long>(-1, 2), RationalConversion.AddOverTime(Rational<long>.Zero, -5, new Rational<long>(1, 10)));
+    }
+    [Fact(DisplayName = "AddOverTime gives the closest small fraction for a time that isn't a simple fraction, instead of one with a huge denominator")]
+    public void AddOverTimeKeepsTheDenominatorSmall()
+    {
+        //A rounding remainder, and the time worked out for it to get back to 0 at 7/34 per time unit
+        Rational<long> start = new(-116089993, 79900000);
+
+        Rational<long> moved = RationalConversion.AddOverTime(start, 7.057142431610942, new Rational<long>(7, 34));
+
+        Assert.True(moved.Denominator <= RationalConversion.DefaultMaxDenominator, $"The denominator came out as {moved.Denominator}");
+        Assert.True(Rational<long>.Abs(moved) < new Rational<long>(1, 1_000_000), $"Expected to be back at 0, give or take rounding, and got {moved}");
+    }
+    [Fact(DisplayName = "Sum adds fractions exactly whenever the answer is a simple one")]
+    public void SumIsExactForSimpleFractions()
+    {
+        Assert.Equal(new Rational<long>(1, 2), RationalConversion.Sum(new Rational<long>(1, 3), new Rational<long>(1, 6)));
+        Assert.Equal(new Rational<long>(-5, 4), RationalConversion.Sum(new Rational<long>(1, 4), new Rational<long>(-3, 2)));
+    }
+    [Fact(DisplayName = "Sum gives the closest small fraction when adding would multiply two big denominators together")]
+    public void SumKeepsTheDenominatorSmall()
+    {
+        Rational<long> sum = RationalConversion.Sum(new Rational<long>(1, 9_999_991), new Rational<long>(1, 9_999_973));
+
+        Assert.True(sum.Denominator <= RationalConversion.DefaultMaxDenominator, $"The denominator came out as {sum.Denominator}");
+        Assert.Equal(2e-7, RationalConversion.FromRational<double>(sum), 1e-12);
+    }
+    #endregion
     #region ConvertChecked and ConvertTruncating
     [Fact(DisplayName = "ConvertChecked and ConvertTruncating turn a number into a fraction the same way ToRational does")]
     public void ConvertIntoAFraction()

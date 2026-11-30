@@ -47,17 +47,50 @@ namespace Meters
             SpeedAggregator.Meters.Add(this);
         }
         /// <summary>
-        /// How many times larger than the delay at max speed can the delay be? 
+        /// Whether this speed is one of those the fastest is picked from. True unless it is set otherwise.
+        /// Set it to false for a combatant that can't act for now (knocked out, asleep and so on), so that the others aren't measured against someone who isn't taking part,
+        /// and back to true when it can act again.
         /// </summary>
-        public static readonly Rational<long> MaxDelayMagnitude = new(3, 1); //BATTLE TUNING PROPERTY
+        /// <remarks>A speed that doesn't count is simply not in the aggregator. It is still measured against the ones that are.</remarks>
+        public bool IsCounted
+        {
+            get => _isCounted;
+            set
+            {
+                _isCounted = value;
+                if (value)
+                {
+                    SpeedAggregator.Meters.Add(this);
+                }
+                else
+                {
+                    SpeedAggregator.Meters.Remove(this);
+                }
+            }
+        }
+        private bool _isCounted = true;
+        /// <summary>
+        /// The speed everything is measured against: the highest of the speeds that count.
+        /// For one that doesn't count and is faster than all of those (or if none count), it is its own speed, so it is never treated as faster than the fastest.
+        /// </summary>
+        private Rational<long> FastestSpeed
+        {
+            get
+            {
+                Rational<long> fastestCounted = SpeedAggregator.GetMaximum();
+                Rational<long> own = GetModifiedStat();
+                return !IsCounted && own > fastestCounted ? own : fastestCounted;
+            }
+        }
         /// <summary>
         /// This speed/max speed. Never use the raw speed value for delay calculations, instead only this fraction
         /// </summary>
-        public Rational<long> SpeedFraction { get => GetModifiedStat() / SpeedAggregator.GetMaximum(); }
+        public Rational<long> SpeedFraction { get => GetModifiedStat() / FastestSpeed; }
         /// <summary>
-        /// One over SpeedFraction, maxed out at MaxDelayMagnitude. This effectively means SF below 1/MaxDelayMagnitude are all the same
+        /// One over SpeedFraction, maxed out at BattleTuning.MaxDelayMagnitude (how many times larger than the delay at max speed the delay can be).
+        /// This effectively means SF below 1/MaxDelayMagnitude are all the same
         /// </summary>
-        public Rational<long> DelayMultiplier { get =>Rational<long>.MinMagnitude(SpeedAggregator.GetMaximum()/GetModifiedStat(),MaxDelayMagnitude); }
+        public Rational<long> DelayMultiplier { get =>Rational<long>.MinMagnitude(FastestSpeed/GetModifiedStat(),BattleTuning.MaxDelayMagnitude); }
 
         public override object Clone(CloneContext context)
         {
@@ -77,7 +110,8 @@ namespace Meters
                 {
                     return newClone;
                 }
-                else
+                //One that doesn't count isn't in the aggregator, so cloning the aggregator didn't reach it. It is cloned below like any other.
+                if (IsCounted || !context.TryGet(SpeedAggregator, out aggregatorClone))
                 {
                     throw new UnrecoverableCloneException("Somehow, cloning the aggregator for speed didn't clone us.");
                 }
@@ -89,6 +123,7 @@ namespace Meters
             //Update to match.
             clone._currentValue = CurrentValue - InstantChange;
             clone.AddInstantChange(InstantChange); //Set instant change and bring CurrentValue back to where it is here
+            clone.IsCounted = IsCounted; //The constructor put it in the aggregator, which is wrong for one that doesn't count
             return clone;
         }
     }

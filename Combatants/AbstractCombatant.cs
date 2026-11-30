@@ -21,11 +21,12 @@ namespace Combatants
         /// What the combatant's health is. Also includes the combatant's max and min health (min only not zero if the combatant is bleeding).
         /// </summary>
         /// <remarks>Should be a type designed to take changes over time well.</remarks>
-        public abstract required AbstractMeter<T,int> HealthMeter { get; set; }
+        public abstract HealthMeter<T> HealthMeter { get; }
         /// <summary>
         /// Shared across all combatants in a combat, holds who has the next turn
+        /// A combatant's turn card puts that combatant here when it occurs. Whatever runs the turn clears it when the turn is over.
         /// </summary>
-        public abstract CurrentTurnHolder<AbstractCombatant<T>> TurnHolder { get;}
+        public abstract CurrentTurnHolder<AbstractCombatant<T>> TurnHolder { get; init; }
 
         public abstract object Clone(CloneContext context);
 
@@ -45,9 +46,14 @@ namespace Combatants
         /// <remarks>Likely similar to TurnCard is not null, but there might be cases where they're different</remarks>
         public abstract bool IsActive { get; }
         /// <summary>
+        /// True if a player decides what this combatant does, false if something else does.
+        /// Wherever the timeline has one priority for players and another for everyone else (knock out, death, bleeding, getting control back), this picks between them.
+        /// </summary>
+        public abstract bool IsPlayerControlled { get; init; }
+        /// <summary>
         /// Might be per enemy or battle generally (like a human enemy combatant not killable but the aliens are)
         /// </summary>
-        public abstract bool CanBeKilled { get; }
+        public abstract bool CanBeKilled { get; set; }
         /// <summary>
         /// If the combatant is dead. If this is a player, this will be a game over condition
         /// </summary>
@@ -74,16 +80,27 @@ namespace Combatants
         //These are collections of properties that may or may not be needed stored in a standard way
 
         /// <summary>
-        /// What status effects are applying to this combatant. Note that they don't have durations, those are set by events adding and removing them
+        /// What status effects are applying to this combatant, and for each one, which combatant owns it (the one that put it there, or took it over).
+        /// The owner is null for an effect that nobody owns, such as one from the battle itself.
+        /// Note that they don't have durations, those are set by events adding and removing them
         /// </summary>
-        public abstract ISet<StatusEffects> StatusEffects { get; set; }
+        /// <remarks>
+        /// A combatant has each status effect at most once, which is why this is keyed by the effect: one that is already here can't be added again.
+        /// Taking an effect over means changing its owner, not adding a second one.
+        /// </remarks>
+        public abstract IDictionary<StatusEffects, AbstractCombatant<T>?> StatusEffects { get; set; }
         /// <summary>
         /// Additional elements represented by meters that others might look to modify
         /// </summary>
         public abstract IDictionary<MeterTypes,IMeter<T>> AdditionalMeters { get; set; }
         /// <summary>
-        /// Stores the stats including their modifications, except speed (since everyone needs it and it has special properties)
+        /// Stores the stats including their modifications. Speed is in here too, as the same meter that the Speed property gives,
+        /// so that changing or showing "a stat" never has to treat Speed as a special case.
         /// </summary>
+        /// <remarks>
+        /// Use this to change or show a stat. For anything about timing, use the Speed property:
+        /// here Speed is only a stat meter, whose value is the raw speed, and delays must come from the speed fraction and never the raw speed.
+        /// </remarks>
         public abstract IDictionary<CombatStats,StatModificationMeter<T>> ChangeableStats {  get; set; }
         #endregion
 
@@ -99,7 +116,7 @@ namespace Combatants
         /// Will be null if the combatant isn't active but the converse isn't true (it will be null if 
         /// </summary>
         /// <remarks>You will likely want to make a more type specific version and override this property to return that one.</remarks>
-        public abstract AbstractTurnCard<T, object>? TurnCard { get; set; }
+        public abstract AbstractTurnCard<T, AbstractCombatant<T>>? TurnCard { get; set; }
         /// <summary>
         /// How fast the combatant is. Note that not all elements of the events this combatant takes will be based on Speed,
         /// but higher Speed should generally reduce the time spent waiting between taking meaningful actions (windup, recovery, etc.).

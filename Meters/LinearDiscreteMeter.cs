@@ -37,6 +37,11 @@ namespace Meters
         /// How much time it takes between updates?
         /// </summary>
         public override T DerivativeDenominator => _derivativeDenominator;
+        /// <summary>
+        /// True if time passing isn't going to change this meter as things stand, so only an instant change can take it to a threshold.
+        /// A subclass that can hold itself still while it has a derivative overrides this, and has to stay true whenever the derivative is 0.
+        /// </summary>
+        protected virtual bool IsStill => M.IsZero(Derivative);
         #region Function Overrides
         /// <summary>
         /// Everything about a discrete meter that moving time forward can change.
@@ -86,9 +91,25 @@ namespace Meters
             // floor(n/d) and n mod d for n possibly negative.
             // This keeps TimeSinceLastIncrement in [0, Denominator) and applies
             // the correct number of increments (negative if rewinding).
-            T remainder = ((nextTimeSinceLastIncrement % start.DerivativeDenominator) + start.DerivativeDenominator) % start.DerivativeDenominator;
-            T floorQuotient = (nextTimeSinceLastIncrement - remainder) / start.DerivativeDenominator;
-            M numberOfIncrements = M.CreateTruncating(floorQuotient);
+            // The remainder takes the sign of n, so a negative one is moved up by one denominator and one increment is taken back.
+            // (Adding the denominator to every remainder and taking the remainder again looks the same, but with a floating point T
+            // a remainder a hair under the denominator rounds up to it on the addition and comes out as 0 with no increment counted, which loses a tick.)
+            T remainder = nextTimeSinceLastIncrement % start.DerivativeDenominator;
+            T wholeIncrements = (nextTimeSinceLastIncrement - remainder) / start.DerivativeDenominator;
+            if (T.IsNegative(remainder))
+            {
+                remainder += start.DerivativeDenominator;
+                wholeIncrements -= T.One;
+                if (remainder >= start.DerivativeDenominator)
+                {
+                    //It was so little below zero that adding the denominator rounded to the denominator itself, which is the tick that was just taken back.
+                    remainder = T.Zero;
+                    wholeIncrements += T.One;
+                }
+            }
+            //The division can land a hair to either side of the whole number it should be, so go to the closest one before the fraction is dropped.
+            T half = T.One / (T.One + T.One); //0 for a whole-number T, which needs no help
+            M numberOfIncrements = M.CreateTruncating(T.IsNegative(wholeIncrements) ? wholeIncrements - half : wholeIncrements + half);
 
             // If the time elapsed is exactly what TimeUntilTick said a tick was away, land exactly on that tick.
             // With a floating point T, the addition and modulo above can come out a hair to either side of it.
@@ -169,7 +190,7 @@ namespace Meters
                 //The meter stops at its minimum and maximum, so it can never get there
                 return new(true);
             }
-            if (M.IsZero(Derivative))
+            if (IsStill)
             {
                 return base.ThresholdReach(threshold, allowNegative);
             }
@@ -220,7 +241,7 @@ namespace Meters
                 //The meter stops at its minimum and maximum, so it can never get there
                 return new(true);
             }
-            if (M.IsZero(Derivative))
+            if (IsStill)
             {
                 return base.ThresholdPass(threshold, allowNegative);
             }

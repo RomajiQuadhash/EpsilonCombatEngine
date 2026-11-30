@@ -27,6 +27,25 @@ namespace Meters
         /// Set if we are subscribed properly
         /// </summary>
         protected bool _properlySubscribed;
+        /// <summary>
+        /// Set when the timeline moved forward by exactly the time this event had worked out, so the meter is at the threshold as far as this event goes.
+        /// Rounding in the meter's own arithmetic can leave its value a hair to either side of the threshold (a double meter, or any meter on a double timeline),
+        /// and without this the event would see a tiny amount of time still left, or already gone, when the timeline comes to trigger it.
+        /// Never set on a whole-number timeline, where an event's time has its fraction dropped and arriving early is expected.
+        /// </summary>
+        protected bool _arrived;
+        /// <summary>
+        /// The time most recently worked out from where the meter is and how fast it is moving. Kept so that arriving can be recognised.
+        /// </summary>
+        private TimeOrNever<T> _predictedTime = new(true);
+        /// <summary>
+        /// The meter's value when _predictedTime was worked out.
+        /// </summary>
+        private M _predictedFrom = M.Zero;
+        /// <summary>
+        /// True if the timeline's number type has nothing between whole numbers.
+        /// </summary>
+        private static readonly bool TimeIsWholeNumbers = T.One / (T.One + T.One) == T.Zero;
 
         public ReachThresholdEvent(AbstractMeter<T, M> owningMeter, M thresholdPoint, PriorityRank? priority, Timeline<T> owningTimeline)
     : this(owningMeter, thresholdPoint, priority, owningTimeline, instantFlag: false, allowNegative: false) { }
@@ -71,7 +90,17 @@ namespace Meters
                 }
                 if (T.IsZero(timeRemaining.Time))
                 {
-                   return new(_owningMeter.InstantChange, _owningMeter.CurrentValue, _owningMeter.Derivative, _owningMeter.Range, ThresholdPoint);
+                    if (_owningMeter.DidInstantlyCross(ThresholdPoint, true))
+                    {
+                        return new(_owningMeter.InstantChange, _owningMeter.CurrentValue, _owningMeter.Derivative, _owningMeter.Range, ThresholdPoint);
+                    }
+                    //Due now, but not from an instant change the meter still remembers. Either the time was rounded down to 0 on a whole-number timeline,
+                    //or the instant change that made this due was forgotten when another event at the same moment occurred first (the meter forgets on every advance, even one of 0).
+                    //What the meter remembers now is no use, so this goes by how fast the meter is moving, or says nothing if it isn't moving.
+                    if (M.IsZero(_owningMeter.Derivative))
+                    {
+                        return null;
+                    }
                 }
                 return new(M.Zero, ThresholdPoint, _owningMeter.Derivative, _owningMeter.Range, ThresholdPoint);
             } }
@@ -100,6 +129,8 @@ namespace Meters
             //Reset information
             _instantFlag = false;
             _allowNegative = false;
+            _arrived = false;
+            _predictedTime = new(true);
         }
 
         /// <summary>
@@ -137,6 +168,9 @@ namespace Meters
             clone.HaltsInstantAction = HaltsInstantAction;
             clone.Direction = Direction;
             clone.CouldOccur = CouldOccur;
+            clone._arrived = _arrived;
+            clone._predictedTime = _predictedTime;
+            clone._predictedFrom = _predictedFrom;
         }
 
         public override void OnAdvance(object? sender, T timeElapsed)
@@ -149,7 +183,22 @@ namespace Meters
             {
                 throw new InvalidOperationException("Subscribe only with SubscribeToAll");
             }
-            //We don't do anything else, since we recalculate based on the meter and its events
+            //Mostly we don't do anything else, since we recalculate based on the meter and its events.
+            //The exception is arriving after so little time that the meter's value couldn't change, since then the meter has nothing to report.
+            if (IsArrival(timeElapsed, OwningMeter.CurrentValue) && !T.IsZero(timeElapsed))
+            {
+                _arrived = true;
+            }
+        }
+        /// <summary>
+        /// True if the timeline just moved by exactly the time this event had worked out, starting from the value it was worked out from.
+        /// Always false on a whole-number timeline.
+        /// </summary>
+        /// <param name="timeElapsed">How far the timeline moved</param>
+        /// <param name="valueBefore">What the meter was before it moved</param>
+        private bool IsArrival(T timeElapsed, M valueBefore)
+        {
+            return !TimeIsWholeNumbers && !_predictedTime.IsNever && valueBefore == _predictedFrom && timeElapsed == _predictedTime.Time;
         }
 
         public override string? ToString()
@@ -161,6 +210,7 @@ namespace Meters
 
         protected override TimeOrNever<T> ComputeTimeRemaining()
         {
+            _predictedTime = new(true); //Only the last line gives a time that moving the timeline by counts as arriving
             if (_instantFlag)
             {
                 return new(false); //An instant change has told us we should occur as soon as possible
@@ -175,6 +225,11 @@ namespace Meters
                 //If it is going up, it can't cross through going down
                 return new(true);
             }
+            if (_arrived)
+            {
+                //The meter is at the threshold, give or take rounding. Checked after the two above, so turning the meter around still means Never.
+                return new(false);
+            }
             if (Direction != ThresholdDirection.Both && M.IsZero(OwningMeter.Derivative) && OwningMeter.CurrentValue != ThresholdPoint)
             {
                 //A meter that isn't changing only reaches a threshold it isn't sitting on by jumping over it,
@@ -185,7 +240,9 @@ namespace Meters
                     return new(true);
                 }
             }
-            return OwningMeter.ThresholdReach(ThresholdPoint, _allowNegative);
+            _predictedFrom = OwningMeter.CurrentValue;
+            _predictedTime = OwningMeter.ThresholdReach(ThresholdPoint, _allowNegative);
+            return _predictedTime;
         }
         protected override void OnInstantChange(object sender, M before, M after)
         {
@@ -197,6 +254,12 @@ namespace Meters
             if (_properlySubscribed == false)
             {
                 throw new InvalidOperationException("Subscribe only with SubscribeToAll");
+            }
+            if (_arrived)
+            {
+                //The meter was at the threshold, so the change starts from there whatever rounding left its value as.
+                before = ThresholdPoint;
+                _arrived = false;
             }
             if (M.Sign(before-ThresholdPoint)*M.Sign(after-ThresholdPoint) > 0)
             {
@@ -231,6 +294,12 @@ namespace Meters
             }
             //Default: Don't allow negative
             _allowNegative = false;
+            //The timeline moved by exactly the time worked out from the value the meter had, so this is the meter arriving.
+            _arrived = IsArrival(timeElapsed, before);
+            if (_arrived)
+            {
+                return;
+            }
             if (after<ThresholdPoint && Direction == ThresholdDirection.Up)
             {
                 return; //We are below afterwards when we should move up

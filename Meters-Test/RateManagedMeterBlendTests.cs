@@ -139,7 +139,7 @@ namespace Meters_Test
             ModifierKey key = meter.Add(new ModInstance<int, int>(60, 10));
             //At 4: 24 built up, due in 6, so 3 ticks of a tick every 2 with 8 extra each (at 6, 8 and 10)
             At(timeline, 4, () => meter.Replace(key, new ModInstance<int, int>(8, 2)));
-            //At 7 the second of those ticks is in progress. It lands as it was, and the third then only has the blend to add.
+            //At 7 the second of those ticks is half way. It lands with the 4 it had built up and its 8 of the blend, and the third then only has the blend to add.
             At(timeline, 7, () => meter.Remove(key));
             Dictionary<int, int> values = ValuesAt(timeline, meter, 6, 8, 9, 10);
             Card<int, string> end = At(timeline, 30);
@@ -147,11 +147,11 @@ namespace Meters_Test
             RunUntil(timeline, end);
 
             Assert.Equal(16, values[6]);
-            Assert.Equal(32, values[8]);
-            Assert.Equal(32, values[9]);
-            Assert.Equal(40, values[10]); //Just the 8 of the blend
-            //All 24 landed, plus the two ordinary 8s from before the modifier went away
-            Assert.Equal(40, meter.CurrentValue);
+            Assert.Equal(28, values[8]);
+            Assert.Equal(28, values[9]);
+            Assert.Equal(36, values[10]); //Just the 8 of the blend
+            //All 24 landed, plus the 8 and the 4 that built up before the modifier went away
+            Assert.Equal(36, meter.CurrentValue);
             Assert.Equal((0, 0, 0), (meter.Derivative, meter.BlendPerTick, meter.BlendTicksLeft));
             Assert.Equal(Fraction(0), meter.CurrentSpilloverFraction);
             Assert.Equal(0, meter.MidAdvanceRateChanges);
@@ -173,7 +173,7 @@ namespace Meters_Test
             RunUntil(timeline, end);
 
             Assert.Equal((0, 0), atChange);
-            Assert.Equal(50, meter.CurrentValue);
+            Assert.Equal(20, meter.CurrentValue); //What the tick had built up by 4, landing when the tick was due
         }
         [Fact(DisplayName = "If the tick rate changes during a blend and has to wait, what the blend still owes is spread again on the new schedule")]
         public void BlendIsSpreadAgainWhenTheTickRateChanges()

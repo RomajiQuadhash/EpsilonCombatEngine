@@ -68,6 +68,7 @@ namespace Timeline.OkazoOptionalProperties
         EnemyDeath,
         EnemyBleedStart,
         EnemyKO,
+        EnemyRes, //Done so a spawn fails if it would go over enemy cap, but res can't fail
         EnemySpawn, //If an enemy spawns, that should occur before a "no enemies remain" victory
         NoEnemiesRemain,
 
@@ -90,14 +91,19 @@ namespace Timeline.OkazoOptionalProperties
         //Status effects are integer or binary changes, so the instant/progressive distinction doesn't apply.
         StatusEffectEnd, //Also used for decreasing stacks
         StatusEffectStart, //Likewise, also used for increasing stacks
-        //Complex events likely involve multiple changes, so if they're valid, all of their simple components should should happen before starting another complex event
-        //Most should be instant and set up progressive changes, but some might have lingering effects more complex than meter/damage/status changes, so they get their own category.
-        ComplexInstant,
+        //Complex events are made of several simple changes. They come after all of the simple priorities above,
+        //so everything a complex event is made of has happened before it is shown, and before another complex event starts.
+        //In practice ComplexStart and ComplexEnd are mostly what bundles of events use (EventBundle in Combatants): a bundle occurs with ComplexStart
+        //when the first of its events occurs and with ComplexEnd when the last of them has finished. It changes nothing, it only marks the set for display.
+        //End is before Start so that one bundle ending and another starting at the same moment show in that order.
+        ComplexInstant, //For a complex event that happens all at once and isn't a bundle
         ComplexEnd,
         ComplexStart,
 
         //"Animations"
         //Used for literal animations in playback, but more directly for timing of moves/attacks (windup, active, and recovery)
+        //A bundle of events that stands for an animation (one with IsAnim set) occurs with these instead of the Complex ones,
+        //so that playing back the events that occurred has a start and an end to play the whole sequence between.
         AnimPhaseEnd, //End of an animation phase, usually will start another animation phase or return control to the player/AI
         AnimPhaseStart, //Shouldn't start before the previous phase ends, so a specific entity shouldn't be in two animations at once.
 

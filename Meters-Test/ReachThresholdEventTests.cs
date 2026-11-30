@@ -1,5 +1,6 @@
 using CoreMetrics;
 using Meters;
+using Rationalz;
 using Timeline;
 using Timeline.OkazoOptionalProperties;
 namespace Meters_Test;
@@ -313,6 +314,40 @@ public class ReachThresholdEventTests
 
         Assert.Equal(new TimeOrNever<int>(-2), threshold.TimeRemaining);
     }
+    [Theory(DisplayName = "On a floating point timeline a ReachThresholdEvent occurs when its time comes, even if rounding leaves the meter a hair off the threshold")]
+    [InlineData(49.0, 1.0)] //1/49 of a time unit at 49 per time unit comes to 0.9999999999999999
+    [InlineData(4.9, 5.0)]  //5/4.9 of a time unit at 4.9 per time unit comes to 5.000000000000001
+    public void OccursWhenRoundingLeavesTheMeterAHairOff(double rate, double thresholdPoint)
+    {
+        Timeline<double> timeline = new();
+        LinearContinuousMeter<double, double> meter = new(timeline, 0, 0, 100);
+        meter.SetDerivative(rate);
+        ReachThresholdEvent<double, double> threshold = new(meter, thresholdPoint, PriorityRank.MeterLimit, timeline);
+        timeline.AddEvent(threshold);
+        MostRecentEventHolder<double> occurred = new();
+        threshold.Occurring += occurred.OnTrigger;
+
+        foreach (StepReport<double> _ in timeline.TakeSteps()) { }
+
+        Assert.Same(threshold, occurred.MostRecentEvent);
+        Assert.NotEqual(thresholdPoint, meter.CurrentValue); //If this fails the numbers above no longer round the way this test needs
+    }
+    [Fact(DisplayName = "A ReachThresholdEvent occurs when its time comes, even if that time is too short to move its meter at all")]
+    public void OccursWhenTheTimeIsTooShortToMoveTheMeter()
+    {
+        Timeline<double> timeline = new();
+        //A billionth below 0. A billionth of a time unit is read as the fraction 0, since no fraction with a small enough denominator is closer to it.
+        LinearContinuousMeter<double, Rational<long>> meter = new(timeline, new Rational<long>(-1, 1_000_000_000), new Rational<long>(-1), new Rational<long>(1));
+        meter.SetDerivative(Rational<long>.One);
+        ReachThresholdEvent<double, Rational<long>> threshold = new(meter, Rational<long>.Zero, PriorityRank.MeterLimit, timeline) { Direction = ThresholdDirection.Up };
+        timeline.AddEvent(threshold);
+        MostRecentEventHolder<double> occurred = new();
+        threshold.Occurring += occurred.OnTrigger;
+
+        foreach (StepReport<double> _ in timeline.TakeSteps()) { }
+
+        Assert.Same(threshold, occurred.MostRecentEvent);
+    }
     #endregion
     #region Staying on the timeline
     [Fact(DisplayName = "A ReachThresholdEvent that can't currently occur is kept by the timeline, unless CouldOccur was set to false")]
@@ -333,6 +368,38 @@ public class ReachThresholdEventTests
         Assert.Contains(kept, timeline.PossibleEvents);
         Assert.DoesNotContain(thrownAway, timeline.PossibleEvents);
         Assert.DoesNotContain(thrownAway, timeline.Events);
+    }
+    [Fact(DisplayName = "A ReachThresholdEvent told it can't occur has no time even while its meter is heading for the threshold, so the timeline drops it and it never occurs")]
+    public void CouldOccurFalseMeansNever()
+    {
+        Timeline<int> timeline = new();
+        LinearContinuousMeter<int, double> meter = new(timeline, 50, 0, 100);
+        meter.SetDerivative(10);
+        ReachThresholdEvent<int, double> threshold = new(meter, 80, PriorityRank.MeterLimit, timeline);
+        timeline.AddEvent(threshold);
+        MostRecentEventHolder<int> occurred = new();
+        threshold.Occurring += occurred.OnTrigger;
+        Card<int, string> after = new(5, timeline, PriorityRank.None);
+        timeline.AddEvent(after);
+        MostRecentEventHolder<int> reached = new();
+        after.Occurring += reached.OnTrigger;
+        Assert.Equal(new TimeOrNever<int>(3), threshold.TimeRemaining);
+        Assert.Contains(threshold, timeline.Events); //It had a time, so it is with the events that do
+
+        threshold.CouldOccur = false;
+        Assert.True(threshold.TimeRemaining.IsNever);
+
+        while (reached.MostRecentEvent is null)
+        {
+            foreach (StepReport<int> _ in timeline.TakeSteps()) { }
+            timeline.SetOpen();
+        }
+
+        //The meter went through 80 at 3, and nobody was told
+        Assert.Equal(100, meter.CurrentValue);
+        Assert.Null(occurred.MostRecentEvent);
+        Assert.DoesNotContain(threshold, timeline.Events);
+        Assert.DoesNotContain(threshold, timeline.PossibleEvents);
     }
     #endregion
     #region Transition data
@@ -375,6 +442,55 @@ public class ReachThresholdEventTests
         Assert.Equal(-10, data.Before);
         Assert.Equal(20, data.After);
         Assert.Equal(0, data.ProgressiveChange);
+    }
+    [Fact(DisplayName = "An event made due by an instant change has no transition data once its meter has forgotten the change and isn't moving")]
+    public void NoTransitionDataOnceTheJumpIsForgotten()
+    {
+        Timeline<int> timeline = new();
+        InstantChangeMeter<int, int> meter = new(timeline, 50, 0, 100);
+        ReachThresholdEvent<int, int> threshold = new(meter, 60, PriorityRank.MeterLimit, timeline);
+        meter.AddInstantChange(30);
+
+        meter.OnAdvance(timeline, 0); //What another event at the same moment occurring first does
+
+        Assert.Equal(new TimeOrNever<int>(0), threshold.TimeRemaining); //Still due
+        Assert.Null(threshold.TransitionData);
+    }
+    [Fact(DisplayName = "An event made due by an instant change has transition data from its meter's rate once the meter has forgotten the change but is moving")]
+    public void TransitionDataFromTheRateOnceTheJumpIsForgotten()
+    {
+        Timeline<int> timeline = new();
+        LinearContinuousMeter<int, double> meter = new(timeline, 50, 0, 100);
+        meter.SetDerivative(-10);
+        ReachThresholdEvent<int, double> threshold = new(meter, 20, PriorityRank.MeterLimit, timeline);
+        meter.AddInstantChange(-40);
+
+        meter.OnAdvance(timeline, 0);
+
+        Assert.Equal(new TimeOrNever<int>(0), threshold.TimeRemaining);
+        TransitionData<double>? data = threshold.TransitionData;
+        Assert.NotNull(data);
+        Assert.Equal(0, data.Before);
+        Assert.Equal(0, data.After);
+        Assert.Equal(10, data.ProgressiveChange);
+    }
+    [Fact(DisplayName = "On a whole-number timeline, an event due now only because its time was rounded down has transition data from its meter's rate, whatever instant change the meter has just had")]
+    public void TransitionDataWhenTheTimeWasRoundedDown()
+    {
+        Timeline<int> timeline = new();
+        LinearContinuousMeter<int, double> meter = new(timeline, 50, 0, 100);
+        meter.SetDerivative(40);
+        ReachThresholdEvent<int, double> threshold = new(meter, 80, PriorityRank.MeterLimit, timeline);
+        //A jump that stops well short of 80. From 55 it is 5/8 of a time unit away, which on this timeline is now
+        meter.AddInstantChange(5);
+        Assert.Equal(new TimeOrNever<int>(0), threshold.TimeRemaining);
+
+        TransitionData<double>? data = threshold.TransitionData;
+
+        Assert.NotNull(data);
+        Assert.Equal(0, data.Before);
+        Assert.Equal(0, data.After);
+        Assert.Equal(40, data.ProgressiveChange);
     }
     #endregion
     #region Cloning

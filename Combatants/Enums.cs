@@ -7,7 +7,6 @@
     {
         MP, // Generic magic/mental points resource. Called MP rather than Mana so it stays neutral across settings (magic points, mental points, etc.)
         Guard, // This meter determines if the Guard stat should be applied along with Defense. Any DOT should subtract from this value when it starts, then return to the prior level after the DOT ends "gradually" (define a constant for how long the heal should take). If the value is at 0, the guard is Staggered. If a new DOT starts while the guard is Staggered, it Breaks the guard (set the min to "negative infinity") and deals full damage. Once the guard climbs back above 0, set the minimum back to 0 and the break ends. This should exist on all but test combatants probably
-        IncomingDamage, // Might not be needed but it could be useful to split this off from Health, to make health a simpler meter and just use stat/guard changes and this to change the HP drain. Or maybe this will be merged into the HP meter, possibly with guard
 
         //Player Only
         Vibe, //controls when a set of actions can be taken, represents a mood
@@ -22,10 +21,11 @@
     /// </summary>
     public enum StatusEffects
     {
-        Sleep, //TODO: Decide the mechanics around waking
+        Sleep, //Counts as incapacitated (IsOtherwiseIncapacitated), so its speed doesn't count towards who is fastest. It does nothing else yet. There is no waking mechanic in the code: it ends only when the status event that applied it removes it
         Silence, //No MP can be used 
         Unaware, //Can't start new actions until Unaware is cleared
         Intangible, //Can't be dealt damage
+        Cursed, //Can't be healed
         Nullified, //Can't deal damage
         Paused, //Doesn't do anything while paused, continues afterwards
     }

@@ -197,6 +197,25 @@ public class LinearDiscreteMeterTests
 
         Assert.Equal(0, misses);
     }
+    [Fact(DisplayName = "On a floating point timeline, stopping a hair short of a tick doesn't lose it")]
+    public void AHairShortOfATickKeepsIt()
+    {
+        Timeline<double> timeline = new();
+        LinearDiscreteMeter<double, int> meter = new(timeline, 100, 0, 1000);
+        meter.SetDerivative(-5, 5.0, out _);
+        meter.OnAdvance(timeline, 4.285714285714285);
+
+        meter.OnAdvance(timeline, 0.7142857142857144); //As doubles these two add up to 4.999999999999999
+
+        //Not there yet, and still on the way
+        Assert.Equal(100, meter.CurrentValue);
+        Assert.Equal(4.999999999999999, meter.TimeSinceLastIncrement);
+
+        meter.OnAdvance(timeline, meter.ThresholdReach(95, false).Time);
+
+        Assert.Equal(95, meter.CurrentValue);
+        Assert.Equal(0, meter.TimeSinceLastIncrement);
+    }
     #endregion
     #region ThresholdReach
     [Theory(DisplayName = "ThresholdReach is the tick that first gets to or past the threshold")]

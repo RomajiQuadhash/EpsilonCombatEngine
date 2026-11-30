@@ -201,7 +201,7 @@ namespace Meters
         public bool AddInstantChange(M additionalChange)
         {
             M beforeState = CurrentValue;
-            M afterState = CurrentValue + additionalChange;
+            M afterState = RationalConversion.Sum(CurrentValue, additionalChange); //Not a plain +, so a meter of fractions can't build up a denominator that breaks the comparisons below
             if (afterState>MaxValue)
             {
                 _instantChange += MaxValue - CurrentValue; //amount needed to hit the maximum

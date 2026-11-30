@@ -10,14 +10,14 @@ using System.Numerics;
 namespace Combatants
 {
     /// <summary>
-    /// A card for a combatant that represents that combatant's turn.
+    /// A card for a combatant that represents that combatant's turn. It can be held (see HoldableCard), for a combatant whose schedule has stopped.
     /// </summary>
     /// <typeparam name="T">The numeric type used for the timeline</typeparam>
     /// <typeparam name="F">Type of the data stored on the card</typeparam>
     /// <param name="timeToEvent">How far in the future this card is</param>
     /// <param name="owningTimeline">What timeline this Card should be owned by</param>
     /// <param name="priority">Either ReturnAIControl or ReturnPlayerControl</param>
-    public abstract class AbstractTurnCard<T,F>(T timeToEvent, Timeline<T> owningTimeline, PriorityRank priority) : Timeline.Card<T,F>(timeToEvent, owningTimeline, priority) where T : INumber<T>
+    public abstract class AbstractTurnCard<T,F>(T timeToEvent, Timeline<T> owningTimeline, PriorityRank priority) : HoldableCard<T,F>(timeToEvent, owningTimeline, priority) where T : INumber<T>
     {
         /// <summary>
         /// Enforces that the priority of a TurnCard must be either ReturnAIControl or ReturnPlayerControl,
@@ -33,7 +33,15 @@ namespace Combatants
             }
         }
         public override bool HaltsInstantAction { get => true; 
-            set => throw new InvalidOperationException($"{this} is a Turn Card and hence always halts instant action"); }
+            set
+            {
+                //Setting it to what it already is has to be allowed, since cloning a card copies this across
+                if (!value)
+                {
+                    throw new InvalidOperationException($"{this} is a Turn Card and hence always halts instant action");
+                }
+            }
+        }
         public override string ToString()
         {
             return "Turn!"+base.ToString();

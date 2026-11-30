@@ -83,11 +83,11 @@ public class SpeedMeterTests
         MaxStatAggregator<int, SpeedMeter<int>> aggregator = new();
         _ = new SpeedMeter<int>(timeline, 100, new Rational<long>(-2), new Rational<long>(2), aggregator);
         SpeedMeter<int> exactlyAtTheCap = new(timeline, 100, new Rational<long>(-2), new Rational<long>(2), aggregator);
-        exactlyAtTheCap.AddInstantChange(-SpeedMeter<int>.MaxDelayMagnitude + 1); //A MaxDelayMagnitude of 100
+        exactlyAtTheCap.AddInstantChange(-BattleTuning.MaxDelayMagnitude + 1); //A MaxDelayMagnitude of 100
         SpeedMeter<int> verySlow = new(timeline, 1, new Rational<long>(-2), new Rational<long>(2), aggregator);
 
-        Assert.Equal(SpeedMeter<int>.MaxDelayMagnitude, exactlyAtTheCap.DelayMultiplier);
-        Assert.Equal(SpeedMeter<int>.MaxDelayMagnitude, verySlow.DelayMultiplier);
+        Assert.Equal(BattleTuning.MaxDelayMagnitude, exactlyAtTheCap.DelayMultiplier);
+        Assert.Equal(BattleTuning.MaxDelayMagnitude, verySlow.DelayMultiplier);
         Assert.Equal(new Rational<long>(1, 100), verySlow.SpeedFraction); //The fraction itself isn't capped
     }
     [Fact(DisplayName = "Buffing the fastest meter slows everyone else's speed fraction")]
@@ -102,7 +102,7 @@ public class SpeedMeterTests
         fast.AddInstantChange(Rational<long>.One); //Now 40
 
         Assert.Equal(new Rational<long>(1, 4), slower.SpeedFraction);
-        Assert.Equal(SpeedMeter<int>.MaxDelayMagnitude, slower.DelayMultiplier); //Would be 4, but it is capped
+        Assert.Equal(BattleTuning.MaxDelayMagnitude, slower.DelayMultiplier); //Would be 4, but it is capped
     }
     [Fact(DisplayName = "A meter that overtakes the fastest becomes the one the others are measured against")]
     public void OvertakingBecomesTheMeasure()
@@ -119,6 +119,65 @@ public class SpeedMeterTests
     }
     #endregion
     #region Cloning
+    [Fact(DisplayName = "A speed that doesn't count isn't what the others are measured against, and counts again when it is set back")]
+    public void UncountedSpeedIsNotTheFastest()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> aggregator = new();
+        SpeedMeter<int> slow = new(timeline, 10, new Rational<long>(-2), new Rational<long>(2), aggregator);
+        SpeedMeter<int> fast = new(timeline, 20, new Rational<long>(-2), new Rational<long>(2), aggregator);
+        Assert.True(fast.IsCounted);
+        Assert.Equal(new Rational<long>(2), slow.DelayMultiplier);
+
+        fast.IsCounted = false;
+
+        //The slow one is the fastest of those that count
+        Assert.DoesNotContain(fast, aggregator.Meters);
+        Assert.Equal(Rational<long>.One, slow.DelayMultiplier);
+        //The one that doesn't count is still never treated as faster than the fastest
+        Assert.Equal(Rational<long>.One, fast.DelayMultiplier);
+        Assert.Equal(Rational<long>.One, fast.SpeedFraction);
+
+        fast.IsCounted = true;
+        Assert.Equal(new Rational<long>(2), slow.DelayMultiplier);
+    }
+    [Fact(DisplayName = "A slower speed that doesn't count is still measured against the fastest that does")]
+    public void UncountedSlowSpeedIsStillMeasured()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> aggregator = new();
+        SpeedMeter<int> slow = new(timeline, 10, new Rational<long>(-2), new Rational<long>(2), aggregator);
+        SpeedMeter<int> fast = new(timeline, 20, new Rational<long>(-2), new Rational<long>(2), aggregator);
+
+        slow.IsCounted = false;
+
+        Assert.Equal(new Rational<long>(2), slow.DelayMultiplier);
+        Assert.Equal(Rational<long>.One, fast.DelayMultiplier);
+    }
+    [Fact(DisplayName = "A speed that doesn't count is cloned as one that doesn't count, whichever speed is cloned first")]
+    public void UncountedSpeedClonesAsUncounted()
+    {
+        Timeline<int> timeline = new();
+        MaxStatAggregator<int, SpeedMeter<int>> aggregator = new();
+        SpeedMeter<int> slow = new(timeline, 10, new Rational<long>(-2), new Rational<long>(2), aggregator);
+        SpeedMeter<int> fast = new(timeline, 20, new Rational<long>(-2), new Rational<long>(2), aggregator);
+        fast.IsCounted = false;
+
+        CloneContext context = new();
+        timeline.Clone(context);
+        //The one that doesn't count first, which the aggregator's own clone can't reach
+        SpeedMeter<int> fastClone = context.GetOrClone(fast);
+        SpeedMeter<int> slowClone = context.GetOrClone(slow);
+
+        Assert.False(fastClone.IsCounted);
+        Assert.Same(slowClone.SpeedAggregator, fastClone.SpeedAggregator);
+        Assert.Same(slowClone, Assert.Single(slowClone.SpeedAggregator.Meters));
+        Assert.Equal(Rational<long>.One, slowClone.DelayMultiplier);
+        //Counting the clone again leaves the original as it was
+        fastClone.IsCounted = true;
+        Assert.Equal(new Rational<long>(2), slowClone.DelayMultiplier);
+        Assert.Equal(Rational<long>.One, slow.DelayMultiplier);
+    }
     [Fact(DisplayName = "Cloning one SpeedMeter clones its aggregator and every other speed in it")]
     public void CloningOneClonesThemAll()
     {
