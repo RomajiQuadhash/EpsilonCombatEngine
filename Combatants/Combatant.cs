@@ -131,7 +131,7 @@ namespace Combatants
         /// </summary>
         public override void OnOccur(object _, Okazo<T> okazo)
         {
-            if (IsDead)
+            if (IsDead || HasLeft)
             {
                 return;
             }
@@ -150,6 +150,10 @@ namespace Combatants
         /// </summary>
         protected override void OnOccurSelf(object _, Okazo<T> okazo)
         {
+            if (HasLeft)
+            {
+                return; //Nothing happens to one that has left
+            }
             if (ReferenceEquals(okazo, _deathWatch))
             {
                 //Its health has fallen to the lowest it can go while bleeding. That event is what shows the death, so no card is made.
@@ -218,10 +222,10 @@ namespace Combatants
             return _statusEvents.GetValueOrDefault(status);
         }
         /// <summary>
-        /// True if the combatant is up but can't act: asleep or Paused. Never true for one that is knocked out or dead, whatever statuses it still has.
+        /// True if the combatant is up but can't act: asleep, Paused, or gone from the fight. Never true for one that is knocked out or dead, whatever statuses it still has.
         /// Unaware isn't one of these. An Unaware combatant carries on with what it is doing, and only can't start anything new.
         /// </summary>
-        public override bool IsOtherwiseIncapacitated => State == CombatantState.Up && (HasStatus(Combatants.StatusEffects.Sleep) || HasStatus(Combatants.StatusEffects.Paused));
+        public override bool IsOtherwiseIncapacitated => State == CombatantState.Up && (HasLeft || HasStatus(Combatants.StatusEffects.Sleep) || HasStatus(Combatants.StatusEffects.Paused));
         /// <summary>
         /// True if the combatant can act: up, and not asleep or Paused.
         /// Exactly one of this, IsOtherwiseIncapacitated, IsKOd and IsDead is true at any time.
@@ -858,10 +862,14 @@ namespace Combatants
         /// <param name="retimePriority">The priority of the card for the end of the attack</param>
         /// <param name="retime">The card for the end of the attack</param>
         /// <returns>The turn card</returns>
-        /// <exception cref="InvalidOperationException">If a turn is already scheduled. Nothing is changed in that case</exception>
+        /// <exception cref="InvalidOperationException">If a turn is already scheduled, or the combatant has left the fight. Nothing is changed in that case</exception>
         /// <exception cref="ArgumentOutOfRangeException">If any of the three times is negative</exception>
         public TurnCard<T> CreateTurn(T windup, T unaffectedTime, T afterDelay, PriorityRank? retimePriority, out TurnRetimeCard<T> retime)
         {
+            if (HasLeft)
+            {
+                throw new InvalidOperationException($"{this} has left the fight, so it takes no more turns");
+            }
             if (_turnCard is not null)
             {
                 throw new InvalidOperationException($"{this} already has a turn scheduled");
@@ -888,7 +896,7 @@ namespace Combatants
         private void TakeTurnNowIfNoneIsScheduled()
         {
             //Up, and not IsActive: one that is also Paused still gets its turn, held until the pause is over
-            if (_turnCard is not null || State != CombatantState.Up)
+            if (_turnCard is not null || State != CombatantState.Up || HasLeft)
             {
                 return;
             }
@@ -1063,7 +1071,7 @@ namespace Combatants
         /// <exception cref="ArgumentOutOfRangeException">If newHealth is 0 or less, or above the health meter's maximum. Nothing is changed in that case</exception>
         public override bool Revive(int newHealth)
         {
-            if (State != CombatantState.KnockedOut || newHealth <= 0 || newHealth > HealthMeter.MaxValue)
+            if (State != CombatantState.KnockedOut || HasLeft || newHealth <= 0 || newHealth > HealthMeter.MaxValue)
             {
                 //Nothing to clear. The base says no, or says what is wrong with the health.
                 return base.Revive(newHealth);
@@ -1071,6 +1079,26 @@ namespace Combatants
             ClearStatuses();
             ClearBleeds();
             return base.Revive(newHealth);
+        }
+        /// <summary>
+        /// Takes this combatant out of the fight for good, whatever state it is in. Everything it was dealing ends, so does whatever was handed to EndWhenDown,
+        /// its turn is dropped, and its status effects and bleeds are cleared. Time stops changing its health, so whatever was being done to it comes to nothing.
+        /// Nothing of it is handed to anyone else: whatever takes its place starts with none of its status effects, stat changes or damage.
+        /// </summary>
+        /// <returns>True if it left. False if it had already left, in which case nothing changes</returns>
+        public override bool Leave()
+        {
+            if (!base.Leave())
+            {
+                return false;
+            }
+            EndDealing();
+            EndWhatEndsWhenDown();
+            DropTurn();
+            DropDeathWatch();
+            ClearStatuses();
+            ClearBleeds();
+            return true;
         }
         #endregion
         #region Cloning

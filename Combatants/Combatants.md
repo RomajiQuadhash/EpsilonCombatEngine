@@ -129,11 +129,25 @@ Anything else gets a `CombatantStateCard` at that moment: a direct call to `Knoc
 At any time a combatant is exactly one of these, and the four flags say which:
 
 - **`IsActive`:** up and able to act. An Unaware combatant is still active: it carries on with what it is doing and only can't start anything new.
-- **`IsOtherwiseIncapacitated`:** up, but asleep or Paused.
+- **`IsOtherwiseIncapacitated`:** up, but asleep, Paused, or gone from the fight.
 - **`IsKOd`:** knocked out, whatever statuses it still has.
 - **`IsDead`.**
 
 *Why being knocked out comes first:* statuses stay on a knocked out combatant until it is revived. Without this rule one that was Paused when it went down would count as two things at once.
+
+### Leaving the fight
+
+`Leave` takes a combatant out of the fight for good, whatever state it is in. `HasLeft` says it has.
+
+- **Everything of it ends:** its turn and the card for the end of its attack are dropped, what it was dealing ends, whatever was handed to `EndWhenDown` ends, its statuses and bleeds are cleared, and its knock out event is dropped.
+- **Nothing more happens to it.** Time stops changing its health. It can't be knocked out, killed or revived, it takes no turns, and it takes no notice of events aimed at it.
+- **Its speed stops counting** towards who is fastest.
+- **Its state stays what it was.** One that was up counts as incapacitated from then on. One that was knocked out or dead stays that.
+- **Nothing is handed to anyone else.** Whatever takes its place is a different combatant and starts with none of its statuses, stat changes or damage.
+
+*Why nothing carries over:* what was done to one combatant was done to that one. What is still to come is the business of whatever decides who an attack lands on, which is Combat.
+
+*What is left behind:* events aimed at it that are already on the timeline still occur, and do nothing. An instant change to its health meter still changes the meter, which no longer means anything.
 
 ## Bleeding
 

@@ -77,9 +77,14 @@ namespace Combatants
         /// </summary>
         public override bool IsDead => State == CombatantState.Dead;
         /// <summary>
-        /// True if the combatant is up, so it is able to do things.
+        /// True if the combatant is up and hasn't left the fight, so it is able to do things.
         /// </summary>
-        public override bool IsActive => State == CombatantState.Up;
+        public override bool IsActive => State == CombatantState.Up && !HasLeft;
+        /// <summary>
+        /// True once Leave has been called. A combatant that has left takes no further part: nothing is scheduled for it, nothing happens to it,
+        /// and it can't be knocked out, killed or revived. It never comes back. Whatever takes its place is a different combatant.
+        /// </summary>
+        public bool HasLeft { get; protected set; }
         /// <summary>
         /// The event that will knock this combatant out when its health falls to 0. Null while it is knocked out or dead.
         /// It occurs once. Reviving makes a new one.
@@ -170,9 +175,9 @@ namespace Combatants
         /// </summary>
         public override bool IsBleeding => false;
         /// <summary>
-        /// Not implemented in BaseCombatant: nothing but being knocked out or dead stops it, so this is always false.
+        /// True if the combatant is up but can't act. In BaseCombatant the one way that happens is having left the fight.
         /// </summary>
-        public override bool IsOtherwiseIncapacitated => false;
+        public override bool IsOtherwiseIncapacitated => State == CombatantState.Up && HasLeft;
         /// <summary>
         /// Not implemented in BaseCombatant: it has no status effects. Always empty, made new each time it is read, and setting it is ignored.
         /// </summary>
@@ -198,6 +203,10 @@ namespace Combatants
         /// </summary>
         protected override void OnOccurSelf(object _, Okazo<T> okazo)
         {
+            if (HasLeft)
+            {
+                return; //Nothing happens to one that has left
+            }
             if (ReferenceEquals(okazo, PendingKnockOut))
             {
                 PendingKnockOut = null;
@@ -287,10 +296,10 @@ namespace Combatants
         /// <remarks>
         /// Time stops changing its health, unless it is bleeding. A knocked out combatant that is bleeding carries on bleeding, and can die of it.
         /// </remarks>
-        /// <returns>True if it was knocked out. False if it wasn't up (it is knocked out already, or dead), in which case nothing changes</returns>
+        /// <returns>True if it was knocked out. False if it wasn't up (it is knocked out already, or dead) or has left the fight, in which case nothing changes</returns>
         public virtual bool KnockOut()
         {
-            if (State != CombatantState.Up)
+            if (State != CombatantState.Up || HasLeft)
             {
                 return false;
             }
@@ -339,10 +348,10 @@ namespace Combatants
         /// Kills the combatant, whether it was up or knocked out. Its health counts as 0 from then on, time stops changing its health meter, and it can't be revived.
         /// A card for the death goes on the timeline to occur right now, unless one of this combatant's own events is what killed it.
         /// </summary>
-        /// <returns>True if it is now dead. False if it can't be killed, in which case nothing changes</returns>
+        /// <returns>True if it is now dead. False if it can't be killed or has left the fight, in which case nothing changes</returns>
         public virtual bool Kill()
         {
-            if (!CanBeKilled)
+            if (!CanBeKilled || HasLeft)
             {
                 return false;
             }
@@ -363,7 +372,7 @@ namespace Combatants
         /// A card for the revive goes on the timeline to occur right now, unless a revive card is what called this.
         /// </summary>
         /// <param name="newHealth">The health to come back at. Must be more than 0 and no more than the health meter's maximum</param>
-        /// <returns>True if it was revived. False if it wasn't knocked out (it is up, or it is dead), in which case nothing changes</returns>
+        /// <returns>True if it was revived. False if it wasn't knocked out (it is up, or it is dead) or has left the fight, in which case nothing changes</returns>
         /// <exception cref="ArgumentOutOfRangeException">If newHealth is 0 or less, or above the health meter's maximum. Nothing is changed in that case</exception>
         public virtual bool Revive(int newHealth)
         {
@@ -371,7 +380,7 @@ namespace Combatants
             {
                 throw new ArgumentOutOfRangeException(nameof(newHealth), newHealth, $"The health to come back at must be more than 0 and at most {HealthMeter.MaxValue}");
             }
-            if (State != CombatantState.KnockedOut)
+            if (State != CombatantState.KnockedOut || HasLeft)
             {
                 return false;
             }
@@ -403,6 +412,28 @@ namespace Combatants
             Card<T, int> revive = new(timeToEvent, OwningTimeline, IsPlayerControlled ? PriorityRank.PlayerRes : PriorityRank.EnemyRes) { Face = newHealth };
             revive.Occurring += OnOccurSelf;
             return revive;
+        }
+        /// <summary>
+        /// Takes this combatant out of the fight for good, whatever state it is in. Its knock out event is dropped, its speed stops counting towards who is fastest,
+        /// and time stops changing its health, so whatever was being done to it over time comes to nothing.
+        /// Nothing of it is handed to anyone else. Whatever takes its place starts with nothing from it.
+        /// </summary>
+        /// <remarks>
+        /// Events aimed at it that are already on the timeline still occur, and it takes no notice of them.
+        /// An instant change aimed at its health meter still changes the meter, which no longer means anything.
+        /// </remarks>
+        /// <returns>True if it left. False if it had already left, in which case nothing changes</returns>
+        public virtual bool Leave()
+        {
+            if (HasLeft)
+            {
+                return false;
+            }
+            HasLeft = true;
+            DropPendingKnockOut();
+            UpdateSpeedCounting();
+            HealthMeter.KnockOut();
+            return true;
         }
         #endregion
         #region Cloning
@@ -449,6 +480,7 @@ namespace Combatants
             clone.UUID = UUID;
             clone.CanBeKilled = CanBeKilled;
             clone.State = State;
+            clone.HasLeft = HasLeft;
             clone.PendingKnockOut = PendingKnockOut is null ? null : context.GetOrClone(PendingKnockOut);
             //Here and not as the clone is made: if this combatant is the one being held, cloning the holder comes back for this combatant's clone
             clone._turnHolder = context.GetOrClone(_turnHolder);
@@ -456,7 +488,7 @@ namespace Combatants
         #endregion
         public override string ToString()
         {
-            return $"{GetType().Name} (UUID: {UUID}) that is {State} with {Health} health";
+            return $"{GetType().Name} (UUID: {UUID}) that is {State} with {Health} health" + (HasLeft ? ", and has left the fight" : "");
         }
     }
     /// <summary>
