@@ -20,7 +20,7 @@ namespace Combat
         /// Take the turn of one of your combatants
         /// </summary>
         /// <param name="clonedCombatant">The combatant that is being acted upon. Note this is from the simulationBase clone, any modification on the real combatant must be returned as Actions</param>
-        /// <param name="simulationBase">A clone of the combat, for making futher clones for testing. Done so you can't change anyone else.</param>
+        /// <param name="simulationBase">A clone of the combat, for making further clones for testing. Done so you can't change anyone else.</param>
         /// <returns>A list of actions to take</returns>
         public abstract IEnumerable<Action<T>> TakeTurn(C clonedCombatant, AbstractCombat<T> simulationBase);
     }
