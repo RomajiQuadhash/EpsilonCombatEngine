@@ -53,5 +53,17 @@ namespace CoreMetrics
         /// Provisional: 50 isn't a design choice.
         /// </summary>
         public static readonly Rational<long> SpilloverLeachTime = new(50, 1);
+        /// <summary>
+        /// How long it takes a combatant to get back up after becoming able to act again, at the highest speed: the wait for its next turn after a revive or after waking up,
+        /// and for the first turn of one that joins a fight already under way. It is stretched by the combatant's speed like any other delay. Read by the combat.
+        /// Provisional: 10 isn't a final design choice.
+        /// </summary>
+        public static readonly Rational<long> StandardDelay = new(10, 1);
+        /// <summary>
+        /// How long before the first turn of a combatant that is there when the fight starts, at the highest speed. Used the same way as StandardDelay. Read by the combat.
+        /// It is the larger of the two so that speed matters more at the start of a battle.
+        /// Provisional: 30 isn't a final design choice.
+        /// </summary>
+        public static readonly Rational<long> FirstTurnDelay = new(30, 1);
     }
 }
