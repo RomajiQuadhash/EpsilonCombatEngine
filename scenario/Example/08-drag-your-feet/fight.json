@@ -1,0 +1,29 @@
+// Drag Your Feet: Grak decides at 29 and its Club lands at 37. Mog decides at 36 and its Club would land at 44, while Grak's is still running,
+// which Breaks Rook's Guard. Hobble gives Speed a Ratio of -1 (half speed), which doubles the windup of anything chosen afterwards.
+// Hobbling Mog before its turn at 36 pushes its Club to 52, after Grak's damage has ended, so it only Staggers.
+// Hobbling Grak does nothing: its Club was chosen at 29, and a windup is fixed when the attack is chosen.
+{
+  "choices": [
+    {
+      "name": "Hobble", "targets": "OneOpponent", "windup": 2, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": -1, "duration": 40 } ] } ]
+    },
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      // With the Guard standing (Defense 10 + Guard 20) it takes 40. With the Guard Broken it takes 120.
+      "name": "Club", "targets": "OneOpponent", "windup": 8, "ownTime": 10, "delayAfter": 40,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 120, "duration": 10, "ticks": 5 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemies do the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Rook", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "guard": 20, "choices": [ "Hobble", "Strike" ] },
+    // Grak decides before Rook. Mog decides after Rook's first move has landed.
+    { "name": "Grak", "health": 120, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 29, "choices": [ "Club" ] },
+    { "name": "Mog", "health": 120, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 36, "choices": [ "Club" ] }
+  ]
+}

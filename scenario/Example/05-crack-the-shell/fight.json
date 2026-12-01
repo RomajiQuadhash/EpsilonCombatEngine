@@ -1,0 +1,26 @@
+// Crack the Shell: Strike chips 15 a moment, which can't Stagger a Guard of 30 alone, and two Strikes never overlap long enough for a third to Break it.
+// Expose gives the Juggernaut's GuardStrength a Ratio of -2: one third as strong, so every chip is three times as big.
+// After Expose, one Strike Staggers the Guard and the next Strike, starting while the first runs, Breaks it.
+// Expose after a Strike is too late for that Strike: a chip is worked out when the damage starts.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 2, "ownTime": 2, "delayAfter": 8,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 20, "ticks": 10 } ] } ]
+    },
+    {
+      "name": "Expose", "targets": "OneOpponent", "windup": 1, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": -2, "duration": 60 } ] } ]
+    },
+    {
+      "name": "Doom", "targets": "OneOpponent", "windup": 40, "delayAfter": 30,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Ash", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "choices": [ "Strike", "Expose" ] },
+    { "name": "Juggernaut", "health": 40, "attack": 10, "defense": 10, "guard": 30, "ai": "exact", "firstTurnDelay": 28, "choices": [ "Doom" ] }
+  ]
+}

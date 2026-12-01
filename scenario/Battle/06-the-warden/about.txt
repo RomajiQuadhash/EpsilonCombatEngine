@@ -1,0 +1,12 @@
+name: The Warden
+description: A boss building toward a finisher, with a healer and a hound at its side.
+
+The Warden guards the gate with two helpers. The Medic keeps the Warden patched
+up, and the Hound bites fast, so its bites keep starting while the Warden's
+Cleave is still running on you. That overlap Breaks your Guard.
+
+Every Rally the Warden makes adds to its Progression. At 3 it can unleash
+Doomsday on all of you at once.
+
+Clear the helpers first and the Warden has time to build up. Rush the Warden
+and the Medic undoes your work while the Hound chews through your Guards.

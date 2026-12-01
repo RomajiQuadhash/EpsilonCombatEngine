@@ -1,0 +1,26 @@
+// Phase Out: the Titan's Meteor lands at 45 and knocks Wren out. Phase makes Wren Intangible for 6: damage can't reach Wren's health.
+// Phase lands 1 after it is chosen, so it covers 45 only if it is chosen at 39 to 44. Wren's turns come at 30, 36 and 42 if Wren Strikes,
+// so the answer is Strike, Strike, then Phase at 42 (Intangible from 43 to 49). Phase at 30 or 36 runs out before the Meteor.
+// The Titan has 150 health and a long delay after the Meteor, so Wren can finish it afterwards.
+{
+  "choices": [
+    {
+      "name": "Phase", "targets": "Self", "windup": 1, "delayAfter": 3,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ApplyStatus", "status": "Intangible", "duration": 6 } ] } ]
+    },
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      "name": "Meteor", "targets": "OneOpponent", "windup": 20, "delayAfter": 40,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Wren", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "choices": [ "Phase", "Strike" ] },
+    { "name": "Titan", "health": 150, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 25, "choices": [ "Meteor" ] }
+  ]
+}

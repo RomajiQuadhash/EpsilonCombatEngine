@@ -1,0 +1,20 @@
+name: Quick Draw
+description: Windup, own time and delay: what lands first wins, not what hits hardest.
+seed: 1
+
+Every choice takes time in three parts:
+  windup     before it lands (your speed stretches it)
+  own time   how long it runs once it has landed
+  delay      after that, until your next turn (your speed stretches it)
+
+The list of choices shows this as [lands T, next T]: when it would land, and
+when you would next decide.
+
+The Bandit has already wound up a Haymaker. Look under "Coming up" for when it
+lands. It will knock you out in one blow.
+
+You have two ways to deal 60 damage, and the Bandit has 60 health:
+  Quick Shot   30 damage, lands fast, and you decide again soon after
+  Heavy Blow   60 damage at once, but a long windup
+
+The Heavy Blow hits harder. Will it land in time?

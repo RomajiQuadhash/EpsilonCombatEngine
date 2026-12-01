@@ -1,0 +1,13 @@
+name: Hush
+description: Silence: stop a caster spending MP, before it chooses the spell that would kill you.
+seed: 1
+
+You are Wren. The Witch Zaps you for 10 each turn while she builds MP, 1
+every 10. Doom costs 5 MP, lands 10 after she chooses it, and knocks you out.
+Watch her MP in the list at the top of each turn.
+
+  Hush     Silences her for 50. A Silenced fighter can't choose anything
+           that costs MP. Anything already chosen still happens.
+  Strike   30 damage. She has 180 health.
+
+When will she have 5 MP, and when is her turn?

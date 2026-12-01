@@ -1,0 +1,30 @@
+// Defang: Brak chose its Crush before the fight was under way (its first turn is at 20). It lands at 45 and deals 150 over 10, more than Wren's health.
+// Nullified: the attacker's attacks keep running on their own times but deal nothing. Defanged for 30 from 32, Brak's Crush runs from 45 to 55 for nothing.
+// Hush is there to show what Silence can't do: it only stops choices that cost MP, and the Crush costs none and is already chosen.
+// Brak has 150 health, five Strikes, so racing it doesn't work: the fifth lands at 57, after the Crush has knocked Wren out.
+{
+  "choices": [
+    {
+      "name": "Defang", "targets": "OneOpponent", "windup": 2, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ApplyStatus", "status": "Nullified", "duration": 30 } ] } ]
+    },
+    {
+      "name": "Hush", "targets": "OneOpponent", "windup": 2, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ApplyStatus", "status": "Silence", "duration": 30 } ] } ]
+    },
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      "name": "Crush", "targets": "OneOpponent", "windup": 25, "ownTime": 10, "delayAfter": 40,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 150, "duration": 10, "ticks": 5 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Wren", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "choices": [ "Defang", "Hush", "Strike" ] },
+    { "name": "Brak", "health": 150, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 20, "choices": [ "Crush" ] }
+  ]
+}
