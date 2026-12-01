@@ -28,7 +28,8 @@ dotnet run --project TestMachine -- path/to/scenario.json --auto --seed 1
 - `--auto` puts the `DEFAULT` AI in place of every `PLAYER`.
 - `--seed N` makes the run repeatable. Without it the seed is random and is printed on the first line.
 - `--exact` shows stat multipliers as exact fractions (`2:3`) and not rounded against 1 (`1:1.50`).
-- With no path it plays `TestMachine/fight.json`.
+- `--double` plays on a floating point timeline (`double`) and not a whole-number one (`int`). Ticks and rounding fall differently, so check an Example on both: it should end the same way on each, even if a few points or moments apart.
+- With no path it shows a menu of the scenarios in `scenario/`. A path can be a scenario folder or a config file.
 
 The last lines say how the fight ended (`Victory`, `DefeatedKO`, `Killed`, `Escape`, or `NoEvents` when nothing is left to happen) and when. To judge a scenario, run it with `--auto` on several seeds and compare the endings and their times. One seed is one fight, not the scenario's balance.
 
@@ -43,6 +44,17 @@ dotnet run --project Combat-Test
 `TestMachine/fight.json` is a complete example. Every key is listed in the remarks at the top of `Combat/CombatConfig.cs`, which is the reference: read it before writing a file, since it changes with the engine.
 
 The file has three parts: `choices`, `combatants` and `ai`. It can have `//` comments and trailing commas. An exact number is a whole number, a decimal, or a fraction in a string (`"7/10"`). Prefer the fraction for anything that isn't a whole number.
+
+### Where scenarios live
+
+Each scenario is a folder in `scenario/Example/` or `scenario/Battle/`, holding `fight.json` and `about.txt`. The menu lists them in the order of their folder names, so the number at the front of a name sets its place.
+
+`about.txt` starts with `name:`, `description:` (one line for the menu) and, optionally, `seed:`, then a blank line, then the text shown before the fight.
+
+- **An Example** teaches one mechanic. Using it wins and ignoring it loses, every time: give it a `seed:`, make every beat `rollsToHit: false` (unless the roll is the lesson, and then the seed holds it), and give enemies one choice they can use or an AI with `temperature: 0`, which draws nothing from the RNG. Prove it with a winning and a losing line of picks piped in: `printf '1
+2
+' | dotnet run --project TestMachine -- scenario/Example/03-pincer`.
+- **A Battle** is a full fight with no clean solution. No `seed:`, hit rolls welcome, enemy AI above temperature 0. Judge it with `--auto` on several seeds.
 
 ### Choices
 
@@ -71,6 +83,8 @@ Things that are easy to get wrong:
 - **`DEFAULT`, `PLAYER`, `RANDOM` and `NULL` are capitals only.** They are matched exactly.
 - **Meters**: `mp` and `charge` are `{ initial, max, gain, every }`, `progression` is `{ initial, max }`, `vibe` is a number from -1 (full Rage) to 1 (full Focus).
 - A choice a combatant lists has to exist in `choices`, or the file is refused with a message saying which.
+- **`firstTurnDelay`** replaces the First Turn Delay (30) for that combatant, still stretched by its speed. Use it so that combatants with the same speed don't all start together.
+- **`deathWins: true`** on an enemy that `canBeKilled` wins the fight the moment it dies, whoever else is still up.
 
 ### AI settings
 
@@ -83,7 +97,6 @@ Say so plainly when a scenario needs one of these. Don't work around it silently
 - **`AwaitArrivalAction`** (wait for a meter to reach a target) can't be written in a file. An Option that uses it has to be made in code.
 - **Scripted turns.** `ListCommander` takes its turns in code. A file format for scripts, where each turn names its character, is planned and not designed. Ask Romaji for its shape before building one.
 - **A choice with a parameter the picker sets.** Each value is its own choice.
-- **Where scenario files live.** They are passed by path, so anywhere works. No folder has been agreed. Ask before creating one.
 
 ## Working with Romaji
 

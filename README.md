@@ -33,16 +33,22 @@ Each project only knows about the ones before it:
 
 You need the .NET 8 SDK.
 
-Play the sample fight, choosing for the two players:
+Pick a scenario from the menu: Examples that each teach one mechanic, and Battles that are full fights. They are in `scenario/`:
 
 ```
 dotnet run --project TestMachine
 ```
 
+Play the sample fight, choosing for the two players:
+
+```
+dotnet run --project TestMachine -- TestMachine/fight.json
+```
+
 Let an AI play the players too, and get the same fight again from a seed:
 
 ```
-dotnet run --project TestMachine -- --auto --seed 1
+dotnet run --project TestMachine -- TestMachine/fight.json --auto --seed 1
 ```
 
 Play a fight of your own by giving its file:
@@ -52,6 +58,18 @@ dotnet run --project TestMachine -- path/to/your-fight.json
 ```
 
 `--exact` shows stat multipliers as the exact fractions they are (`2:3`) and not rounded against 1 (`1:1.50`).
+
+`--double` plays on a timeline of floating point times (`double`) instead of whole numbers (`int`). The two can come out a few points apart.
+
+Every one of these can also be changed from the menu (`o` for options), so nobody needs to know about them.
+
+To give it to someone who will just double-click it, publish it with .NET included:
+
+```
+dotnet publish TestMachine -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+```
+
+Zip `TestMachine.exe`, `fight.json` and the `scenario` folder from `publish` (the `.pdb` files aren't needed). They don't need .NET installed.
 
 Run the tests one project at a time. `dotnet test` doesn't work with the test packages on the current SDK:
 
