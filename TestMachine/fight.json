@@ -1,0 +1,106 @@
+// A small fight for trying the engine from a terminal. Nothing here is a game: change any of it.
+// Times are in the timeline's units. A fraction can be written as "7/10".
+{
+  "choices": [
+    {
+      // With Attack equal to Defense and no Guard, an attack takes its power in health.
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 10, "delayAfter": 6, "accuracy": "19/20", "missAnimation": "Whiff", "missAnimationTime": 3,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      // Fast and light. Its damage is quick, so it chips a Guard hard for what it does.
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 10, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Instant only: Defense divides it and the Guard has no say.
+      "name": "Lightning", "targets": "OneOpponent", "windup": 6, "delayAfter": 8, "accuracy": "9/10",
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 25 } ] } ]
+    },
+    {
+      "name": "Rend", "targets": "OneOpponent", "windup": 3, "ownTime": 12, "delayAfter": 6, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "Bleed", "power": 20, "duration": 12, "ticks": 4 } ] } ]
+    },
+    {
+      // Two beats: a small hit on everyone, then damage over time.
+      "name": "Sweep", "targets": "AllOpponents", "windup": 5, "ownTime": 8, "delayAfter": 8, "accuracy": "4/5",
+      "beats": [
+        { "effects": [ { "type": "InstantDamage", "power": 5 } ] },
+        { "offset": 4, "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] }
+      ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 5,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 24, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Lowers Defense to two thirds some of the time, and always halves the Guard's strength, so it is easier to chip.
+      "name": "Expose", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "bias": 15,
+      "beats": [ { "effects": [
+        { "type": "ChangeStat", "stat": "Defense", "ratioChange": "-1/2", "duration": 30, "chance": "3/4" },
+        { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": -1, "duration": 30 }
+      ] } ]
+    },
+    {
+      // Builds Progression, which opens Finisher.
+      "name": "Rally", "targets": "Self", "windup": 1, "delayAfter": 4, "bias": 10,
+      "beats": [ { "onUser": true, "effects": [
+        { "type": "ChangeStat", "stat": "Attack", "ratioChange": "1/2", "duration": 40, "endsWhenUserDown": true },
+        { "type": "ChangeMeter", "meter": "Progression", "amount": 1 }
+      ] } ]
+    },
+    {
+      "name": "Hush", "targets": "OneOpponent", "windup": 3, "delayAfter": 6, "accuracy": "3/4", "bias": 12,
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Silence", "duration": 25, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 6, "delayAfter": 8, "bias": 40,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 40 } ] } ]
+    },
+    {
+      "name": "Finisher", "targets": "OneOpponent", "windup": 8, "ownTime": 6, "delayAfter": 10,
+      "requirements": [ { "meter": "Progression", "min": 2 } ],
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 60, "duration": 6, "ticks": 3 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 },
+    { "name": "Run away", "kind": "Escape", "targets": "Self", "windup": 10, "delayAfter": 5 }
+  ],
+  "ai": {
+    // Every amount is in percent of maximum health.
+    // "DEFAULT" is what the others start from, and what a combatant that names none gets. The others only say what they change.
+    // A combatant's "ai" is one of these names, or "PLAYER" to be asked, or "RANDOM" to pick at random, or "NULL" for no commander. Combatants with the same one share a commander.
+    "DEFAULT": {
+      "victoryValue": 1000, "decayScale": 1, "koReward": 70, "downPenalty": 70, "selfPenalty": 100,
+      "preservation": 1, "temperature": 15, "candidateLimit": 20, "hardLine": null
+    },
+    "reckless": { "preservation": 0.5, "temperature": 25 }
+  },
+  "combatants": [
+    {
+      "name": "Ada", "player": true, "ai": "PLAYER", "canBeKilled": true, "health": 120, "speed": 14, "defense": 10, "guard": 8, "attack": 12, "precision": 11, "evasion": 10,
+      "mp": { "initial": 5, "max": 10, "gain": 1, "every": 8 }, "progression": { "initial": 0, "max": 5 },
+      "choices": [ "Strike", "Jab", "Lightning", "Expose", "Rally", "Finisher", "Wait", "Run away" ]
+    },
+    {
+      "name": "Bram", "player": true, "ai": "PLAYER", "canBeKilled": true, "health": 150, "speed": 10, "defense": 12, "guard": 10, "attack": 10, "precision": 10, "evasion": 9,
+      "mp": { "initial": 6, "max": 10, "gain": 1, "every": 6 },
+      "choices": [ "Strike", "Rend", "Mend", "Raise", "Hush", "Wait" ]
+    },
+    {
+      "name": "Grub", "health": 80, "speed": 12, "defense": 8, "attack": 9, "precision": 9, "evasion": 11, "ai": "reckless",
+      "choices": [ "Jab", "Strike", "Wait" ]
+    },
+    {
+      "name": "Shell", "health": 140, "speed": 8, "defense": 12, "guard": 14, "attack": 11, "precision": 10, "evasion": 8,
+      "choices": [ "Strike", "Sweep", "Expose", "Wait" ]
+    },
+    {
+      "name": "Wisp", "health": 70, "speed": 16, "defense": 7, "attack": 10, "precision": 12, "evasion": 12,
+      "mp": { "initial": 4, "max": 10, "gain": 1, "every": 6 },
+      "choices": [ "Lightning", "Hush", "Mend", "Jab", "Wait" ]
+    }
+  ]
+}
