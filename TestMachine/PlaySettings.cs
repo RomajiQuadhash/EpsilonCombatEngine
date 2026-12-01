@@ -1,0 +1,94 @@
+namespace TestMachine
+{
+    /// <summary>
+    /// How fights are played: who chooses for the players, the kind of timeline, how stat changes are shown, and the seed.
+    /// They start from the command line, and the menu's options screen changes them, so someone who starts the program by double-clicking it never needs an argument.
+    /// </summary>
+    /// <remarks>Claude written, Romaji approved</remarks>
+    internal sealed class PlaySettings
+    {
+        /// <summary>
+        /// True if an AI chooses for the players too. --auto
+        /// </summary>
+        public bool Auto { get; set; }
+        /// <summary>
+        /// True to show stat multipliers as the exact fractions they are (7:5) and not rounded against 1 (1.40:1). --exact
+        /// </summary>
+        public bool Exact { get; set; }
+        /// <summary>
+        /// True for a timeline of floating point times (double), false for whole numbers (int). --double
+        /// </summary>
+        public bool Floating { get; set; }
+        /// <summary>
+        /// The seed for every fight, in place of a scenario's own or a random one. Null to leave it to the scenario. --seed N
+        /// </summary>
+        public int? Seed { get; set; }
+        /// <summary>
+        /// Reads the settings from the command line. Anything not given is left at its default.
+        /// </summary>
+        public static PlaySettings FromArguments(string[] args)
+        {
+            int seedAt = Array.IndexOf(args, "--seed");
+            return new PlaySettings
+            {
+                Auto = args.Contains("--auto"),
+                Exact = args.Contains("--exact"),
+                Floating = args.Contains("--double"),
+                Seed = seedAt >= 0 && seedAt + 1 < args.Length && int.TryParse(args[seedAt + 1], out int given) ? given : null,
+            };
+        }
+        /// <summary>
+        /// The settings in one line, for under the menu.
+        /// </summary>
+        public string Describe()
+        {
+            List<string> parts = [Floating ? "floating point timeline" : "whole-number timeline", Auto ? "AI plays your side" : "you choose"];
+            if (Exact)
+            {
+                parts.Add("exact stat fractions");
+            }
+            parts.Add(Seed is int seed ? $"seed {seed}" : "scenario's own seed");
+            return string.Join(", ", parts);
+        }
+        /// <summary>
+        /// Shows the options and lets them be changed one at a time, until 0 or nothing more to read.
+        /// </summary>
+        public void Edit()
+        {
+            while (true)
+            {
+                Console.WriteLine();
+                Console.WriteLine("OPTIONS");
+                Console.WriteLine($"   1. Timeline: {(Floating ? "floating point (double)" : "whole numbers (int)")}");
+                Console.WriteLine($"   2. Who chooses for your side: {(Auto ? "the AI" : "you")}");
+                Console.WriteLine($"   3. Stat changes shown as: {(Exact ? "exact fractions (7:5)" : "rounded against 1 (1.40:1)")}");
+                Console.WriteLine($"   4. Seed: {(Seed is int seed ? seed.ToString() : "the scenario's own (Examples), or random (Battles)")}");
+                Console.WriteLine("   0. back to the menu");
+                Console.Write("Pick a number to change it: ");
+                string? line = Console.ReadLine();
+                switch (line?.Trim())
+                {
+                    case null or "0" or "":
+                        return;
+                    case "1":
+                        Floating = !Floating;
+                        break;
+                    case "2":
+                        Auto = !Auto;
+                        break;
+                    case "3":
+                        Exact = !Exact;
+                        break;
+                    case "4":
+                        Console.Write("Seed (a whole number, or nothing for the scenario's own): ");
+                        string? seedText = Console.ReadLine()?.Trim();
+                        Seed = int.TryParse(seedText, out int given) ? given : null;
+                        break;
+                    default:
+                        Console.WriteLine("That isn't one of the options.");
+                        break;
+                }
+            }
+        }
+    }
+}

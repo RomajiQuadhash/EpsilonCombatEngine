@@ -15,6 +15,11 @@
     <None Update="fight.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- The scenarios go next to the program, so a copy of the build or publish folder has its menu with it.
+         Run from the repository, the repository's own scenario folder is found first, so edits there show without a build. -->
+    <None Include="..\scenario\**\*" LinkBase="scenario">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>
