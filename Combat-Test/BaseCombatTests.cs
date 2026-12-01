@@ -316,4 +316,57 @@ public class BaseCombatTests
         while (combat.Step() != CombatStepResult.AwaitingTurn) { }
         Assert.Same(stays, combat.AwaitingTurn);
     }
+    [Fact(DisplayName = "A combatant given its own first turn delay waits that, stretched by its speed, in place of the First Turn Delay, and only for its first turn")]
+    public void OwnFirstTurnDelay()
+    {
+        int firstTurnDelay = RationalConversion.FromRational<int>(BattleTuning.FirstTurnDelay);
+        int standardDelay = RationalConversion.FromRational<int>(BattleTuning.StandardDelay);
+        BaseCombat<int> combat = new(new SeededCombatRng(1));
+        //A real combat doesn't count time, so the test does
+        int clock = 0;
+        combat.TimeAdvanced += amount => clock += amount;
+        RandomCommander<int> commander = new();
+        StatModificationMeter<int> usualDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
+        HealthMeter<int> usualHealth = new(combat.Timeline, 100, 0, 100, usualDefense, combat.GroupCounter);
+        Combatant<int> usual = new(usualHealth, combat.SpeedAggregator, 20, new Rational<long>(-3), new Rational<long>(3)) { TurnHolder = combat.TurnHolder, UUID = 1 };
+        StatModificationMeter<int> earlyDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
+        HealthMeter<int> earlyHealth = new(combat.Timeline, 100, 0, 100, earlyDefense, combat.GroupCounter);
+        Combatant<int> early = new(earlyHealth, combat.SpeedAggregator, 20, new Rational<long>(-3), new Rational<long>(3)) { TurnHolder = combat.TurnHolder, UUID = 2 };
+        StatModificationMeter<int> slowDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
+        HealthMeter<int> slowHealth = new(combat.Timeline, 100, 0, 100, slowDefense, combat.GroupCounter);
+        Combatant<int> slow = new(slowHealth, combat.SpeedAggregator, 10, new Rational<long>(-3), new Rational<long>(3)) { TurnHolder = combat.TurnHolder, UUID = 3 };
+        combat.RegisterNewCombatant(usual, commander);
+        combat.RegisterNewCombatant(early, commander);
+        combat.RegisterNewCombatant(slow, commander);
+        //Both shorter than the First Turn Delay, so they come first
+        int earlyWait = firstTurnDelay / 3;
+        int slowWait = firstTurnDelay / 5;
+        combat.SetFirstTurnDelay(2, earlyWait);
+        combat.SetFirstTurnDelay(3, slowWait);
+        Assert.Throws<ArgumentOutOfRangeException>(() => combat.SetFirstTurnDelay(1, -1));
+
+        while (combat.Step() != CombatStepResult.AwaitingTurn) { }
+        Assert.Same(early, combat.AwaitingTurn);
+        Assert.Equal(earlyWait, clock);
+        //Its next turn comes far later than anyone else's first, so the others' first turns come next
+        combat.SubmitTurn([new TakeTimeAction<int>(2, 0, 0, 10 * firstTurnDelay)]);
+        while (combat.Step() != CombatStepResult.AwaitingTurn) { }
+        //Half the speed of the fastest, so its own delay is stretched to twice as long
+        Assert.Same(slow, combat.AwaitingTurn);
+        Assert.Equal(2 * slowWait, clock);
+        combat.SubmitTurn([new TakeTimeAction<int>(3, 0, 0, 10 * firstTurnDelay)]);
+        while (combat.Step() != CombatStepResult.AwaitingTurn) { }
+        //One with no delay of its own still waits the First Turn Delay
+        Assert.Same(usual, combat.AwaitingTurn);
+        Assert.Equal(firstTurnDelay, clock);
+
+        //Its own delay was for its first turn only: knocked out and revived, it waits the Standard Delay like anyone else
+        combat.SubmitTurn([new TakeTimeAction<int>(1, 0, 0, 10 * firstTurnDelay)]);
+        early.KnockOut();
+        early.Revive(50);
+        int revivedAt = clock;
+        while (combat.Step() != CombatStepResult.AwaitingTurn) { }
+        Assert.Same(early, combat.AwaitingTurn);
+        Assert.Equal(revivedAt + standardDelay, clock);
+    }
 }
