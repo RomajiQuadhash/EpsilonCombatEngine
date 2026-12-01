@@ -1,0 +1,68 @@
+// Red Harvest: heroes who can die, against enemies whose blades make them bleed.
+// While a bleed is on a hero, their health can drop below 0, and if it reaches a tenth of their maximum below 0 they die.
+// A hero dying loses the whole fight, and the fight can't be won while a hero is still bleeding.
+// The trade-off: Uma's healing keeps bleeding heroes above the death line but deals nothing, and every turn spent racing
+// is a turn a bleed runs on. Killing the attacker also ends its bleeds, since a combatant's damage stops when it goes down.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Heavier than Strike and all at once, but slow to wind up.
+      "name": "Execute", "targets": "OneOpponent", "windup": 9, "delayAfter": 8, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 40 } ] } ]
+    },
+    {
+      // Healing over time: steady, and it keeps a bleeding hero above the line while it lasts.
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 6,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // All at once, for a hero about to cross the line. A small bias only, so it isn't spent on someone unhurt.
+      "name": "Staunch", "targets": "OneAlly", "windup": 1, "delayAfter": 5, "bias": 2,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantHeal", "amount": 35 } ] } ]
+    },
+    {
+      // The reavers' blade: a bleed, so a hero hit by it can fall below 0 and die.
+      "name": "Rend", "targets": "OneOpponent", "windup": 4, "ownTime": 12, "delayAfter": 6, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "Bleed", "power": 36, "duration": 12, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Slash", "targets": "OneOpponent", "windup": 3, "ownTime": 6, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 20, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // The butcher's cleaver: a long windup and a deep bleed.
+      "name": "Cleave", "targets": "OneOpponent", "windup": 9, "ownTime": 10, "delayAfter": 8, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "Bleed", "power": 60, "duration": 10, "ticks": 5 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "reaver": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Sela", "player": true, "ai": "PLAYER", "canBeKilled": true, "health": 110, "speed": 12, "defense": 10, "guard": 10, "attack": 11, "precision": 11, "evasion": 11,
+      "choices": [ "Strike", "Jab", "Execute", "Wait" ] },
+    { "name": "Tor", "player": true, "ai": "PLAYER", "canBeKilled": true, "health": 130, "speed": 10, "defense": 11, "guard": 12, "attack": 11, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Execute", "Jab", "Wait" ] },
+    { "name": "Uma", "player": true, "ai": "PLAYER", "canBeKilled": true, "health": 95, "speed": 11, "defense": 9, "guard": 8, "attack": 9, "precision": 10, "evasion": 10,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Mend", "Staunch", "Jab", "Wait" ] },
+    { "name": "Reaver", "health": 100, "speed": 11, "defense": 10, "guard": 8, "attack": 10, "precision": 11, "evasion": 10, "ai": "reaver", "firstTurnDelay": 31,
+      "choices": [ "Rend", "Slash" ] },
+    { "name": "Ripper", "health": 90, "speed": 12, "defense": 10, "guard": 8, "attack": 10, "precision": 11, "evasion": 11, "ai": "reaver", "firstTurnDelay": 35,
+      "choices": [ "Rend", "Slash" ] },
+    { "name": "Butcher", "health": 160, "speed": 8, "defense": 12, "guard": 14, "attack": 11, "precision": 10, "evasion": 8, "ai": "reaver",
+      "choices": [ "Cleave", "Slash" ] }
+  ]
+}

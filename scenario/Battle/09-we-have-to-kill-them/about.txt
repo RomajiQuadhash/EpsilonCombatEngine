@@ -1,0 +1,12 @@
+name: We Have to Kill Them
+description: A cult that raises its own as fast as you drop them. Killing any one of them wins.
+
+Knocking a cultist out barely slows them down: the others raise it again
+within moments. But kill one, and the rest break and run. Killing any one of
+them wins the fight.
+
+Only a bleed can kill. Ada's Rend makes its target bleed, and while it bleeds
+its health can fall below 0, and it dies if it reaches a tenth of its maximum
+below 0. If your other attacks knock it out first, it is only knocked out, and
+being raised clears any bleed. So wear one down, then let Rend take it the rest
+of the way. Raise Kin costs MP: Cleo's Hush can stop a cultist raising anyone.

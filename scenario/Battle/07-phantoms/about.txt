@@ -1,0 +1,12 @@
+name: Phantoms
+description: Enemies that fade out of reach and smother your attacks. Fight their timing.
+
+Three phantoms drift around you. Each can Fade, which makes it Intangible for a
+short while: nothing you land on it then does any damage, and a Strike that is
+still running when it fades loses the rest. The Specter can Veil another
+phantom the same way. The Wraith and the Shade can Wither one of you, which
+Nullifies you: your attacks still run, but deal nothing until it wears off.
+
+Their health is low. The fight is about when your hits land, not how hard they
+are. Look at "Coming up" for when each Fade ends, and use Wait to land right
+after. Hush stops Wither, which costs MP, but not Fade or Veil.

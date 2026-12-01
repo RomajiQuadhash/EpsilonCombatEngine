@@ -1,0 +1,66 @@
+// Swarm: five small, fast, hard-to-hit imps.
+// Each imp alone is weak, but they are faster than the heroes, so they get more turns, and their bites add up.
+// The trade-offs: Sweep hits every imp but each roll can miss and each hit is light; Strike kills one at a time but often misses an evasive imp;
+// Haste spends a turn to make a hero the fastest one there, which shortens every windup and delay it takes afterwards.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 6, "delayAfter": 6, "accuracy": "17/20", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Every imp rolls separately, and a hit takes about half an imp's health.
+      "name": "Sweep", "targets": "AllOpponents", "windup": 6, "ownTime": 6, "delayAfter": 9, "accuracy": "3/4",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 16, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // A sure, quick hit: Precision doesn't matter much when the accuracy is this high.
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 3, "delayAfter": 3, "accuracy": "6/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 14, "duration": 3, "ticks": 1 } ] } ]
+    },
+    {
+      // Doubles the target's Speed for a while. Speed stretches windups and delays by how much slower than the fastest one there a combatant is,
+      // so a Hasted hero who becomes the fastest also makes everyone else's next waits longer by comparison.
+      "name": "Haste", "targets": "OneAlly", "windup": 2, "delayAfter": 4, "bias": 20,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": 1, "duration": 40 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 36, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Bite", "targets": "OneOpponent", "windup": 2, "ownTime": 4, "delayAfter": 4, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 8, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Imps pile on: a slower, heavier bite.
+      "name": "Gnaw", "targets": "OneOpponent", "windup": 5, "ownTime": 6, "delayAfter": 5, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 14, "duration": 6, "ticks": 3 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    // A small candidate limit keeps five imps thinking quickly
+    "imp": { "temperature": 18, "candidateLimit": 8 }
+  },
+  "combatants": [
+    { "name": "Ivo", "player": true, "ai": "PLAYER", "health": 140, "speed": 10, "defense": 11, "guard": 10, "attack": 10, "precision": 11, "evasion": 9,
+      "choices": [ "Strike", "Sweep", "Jab", "Wait" ] },
+    { "name": "Jun", "player": true, "ai": "PLAYER", "health": 110, "speed": 11, "defense": 9, "guard": 8, "attack": 10, "precision": 12, "evasion": 11,
+      "mp": { "initial": 6, "max": 10, "gain": 1, "every": 8 },
+      "choices": [ "Haste", "Mend", "Strike", "Jab" ] },
+    { "name": "Imp A", "health": 38, "speed": 16, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 28,
+      "choices": [ "Bite", "Gnaw" ] },
+    { "name": "Imp B", "health": 38, "speed": 16, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 31,
+      "choices": [ "Bite", "Gnaw" ] },
+    { "name": "Imp C", "health": 38, "speed": 15, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 34,
+      "choices": [ "Bite", "Gnaw" ] },
+    { "name": "Imp D", "health": 38, "speed": 15, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 37,
+      "choices": [ "Bite", "Gnaw" ] },
+    { "name": "Imp E", "health": 38, "speed": 14, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 40,
+      "choices": [ "Bite", "Gnaw" ] }
+  ]
+}

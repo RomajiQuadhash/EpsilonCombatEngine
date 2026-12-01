@@ -1,0 +1,10 @@
+name: Red Harvest
+description: Heroes who can die, against blades that make them bleed. One death loses.
+
+The reavers' blades open wounds. A bleeding hero's health can fall below 0, and
+a tenth of their maximum below 0 they die. If any of you dies, the fight is
+lost, and it can't be won while one of you is still bleeding.
+
+Uma's Mend and Staunch keep a bleeding hero above the line, but every turn she
+spends healing is a turn nobody kills anything. Killing a reaver also stops
+every bleed it started. The reavers know Uma is the one keeping you alive.

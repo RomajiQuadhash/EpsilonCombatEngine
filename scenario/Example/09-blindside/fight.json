@@ -1,0 +1,26 @@
+// Blindside: the Shade's first turn comes at 40, and it will Backstab, which lands 10 later and knocks Wren out.
+// Wren needs four Strikes for its 120 health, and the fourth lands at 51, too late.
+// Daze makes the Shade Unaware for 20: if its turn comes while it is Unaware the turn is gone, and it gets a new one the moment Unaware ends.
+// Dazed at 32, its turn at 40 passes, its next comes at 52, and the Backstab would land at 62. Wren's fourth Strike lands at 57.
+{
+  "choices": [
+    {
+      "name": "Daze", "targets": "OneOpponent", "windup": 2, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ApplyStatus", "status": "Unaware", "duration": 20 } ] } ]
+    },
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      "name": "Backstab", "targets": "OneOpponent", "windup": 10, "delayAfter": 40,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Wren", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "choices": [ "Daze", "Strike" ] },
+    { "name": "Shade", "health": 120, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 40, "choices": [ "Backstab" ] }
+  ]
+}

@@ -1,0 +1,11 @@
+name: Coven
+description: A Doom caster, a healer and a bruiser, and not enough MP to answer all three.
+
+The Witch starts with nearly enough MP for Doom, which takes most of a hero's
+health in one instant blow, and she builds up for another. The Healer keeps
+the coven standing, and the Bruiser hits hard behind its Guard.
+
+Lio can Silence the Witch (no more Doom while it lasts, though a Doom already
+wound up still lands) or Curse whoever the Healer is keeping alive. Mira can
+heal you or bring someone back. All of it costs MP, and MP comes back slowly.
+Spend it on the threat that matters most right now, and kill something.

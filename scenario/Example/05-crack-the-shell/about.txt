@@ -1,0 +1,19 @@
+name: Crack the Shell
+description: Stat Ratios: Expose makes every chip three times as big, so two Strikes can Break the Guard.
+seed: 1
+
+You are Ash. The Juggernaut's Guard is 30, so damage over time counts for a
+quarter while it stands. Its Doom is on the way.
+
+How much a source of damage chips off a Guard depends on how fast the damage
+comes, divided by the Guard's strength. Your Strike chips 15, half the Guard,
+so it can't Stagger it alone.
+
+Buffs and debuffs are Ratios, not multipliers:
+  a Ratio of  r > 0  multiplies a stat by 1 + r   (1/2 is one and a half times)
+  a Ratio of -r < 0  divides it by 1 + r          (-2 is one third)
+
+Expose gives the Juggernaut's GuardStrength a Ratio of -2. A third of the
+strength means three times the chip.
+
+A chip is worked out when the damage starts. In what order do you use them?

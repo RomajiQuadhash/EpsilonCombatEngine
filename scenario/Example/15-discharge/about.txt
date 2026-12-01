@@ -1,0 +1,13 @@
+name: Discharge
+description: Meters: drain an enemy's Charge before it fills, or it fires.
+seed: 1
+
+You are Wren. The Dynamo builds Charge, 1 every 7, and Thumps you while it
+waits. With 5 Charge it can Overload: it spends the Charge, and 10 later you
+are knocked out. Watch its Charge in the list at the top of each turn. It
+has 180 health.
+
+  Drain    takes 5 Charge from an enemy
+  Strike   30 damage
+
+Silence wouldn't help here: Charge isn't MP. What does?

@@ -1,0 +1,26 @@
+// Shell Game: Bolt's instant damage only meets Defense, so it takes its full power through the Guard.
+// Slash is damage over time, which the Guard answers to: it is divided by Defense + Guard (10 + 30), a quarter of what it would be.
+{
+  "choices": [
+    {
+      "name": "Bolt", "targets": "OneOpponent", "windup": 3, "delayAfter": 5,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      // Twice Bolt's power, but over time. Alone it can only Stagger the Guard, never Break it, so the Guard keeps counting.
+      "name": "Slash", "targets": "OneOpponent", "windup": 3, "ownTime": 10, "delayAfter": 5,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 60, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Crush", "targets": "OneOpponent", "windup": 16, "delayAfter": 30,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Ash", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "choices": [ "Bolt", "Slash" ] },
+    // Decides just before Ash, so its Crush is already on the way at Ash's first turn
+    { "name": "Tortoise", "health": 60, "attack": 10, "defense": 10, "guard": 30, "ai": "exact", "firstTurnDelay": 28, "choices": [ "Crush" ] }
+  ]
+}

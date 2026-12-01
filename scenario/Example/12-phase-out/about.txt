@@ -1,0 +1,12 @@
+name: Phase Out
+description: Intangible: time a short window so the big hit lands inside it.
+seed: 1
+
+You are Wren. The Titan's Meteor lands at 45 and will knock you out. The
+Titan has 150 health, so you can't finish it first.
+
+  Phase    makes you Intangible for 6, starting 1 after you choose it.
+           Damage can't reach an Intangible fighter's health.
+  Strike   30 damage, and you decide again 6 later.
+
+Six isn't long. Which of your turns does it have to be?

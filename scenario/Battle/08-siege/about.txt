@@ -1,0 +1,10 @@
+name: Siege
+description: A Guarded fortress of a boss charging a wipe. Drain it or break it first.
+
+The Bastion's Guard is thick, and two archers on the wall pick at you while
+you work on it. Its Charge climbs on its own, and when it is full the Bastion
+can fire Cataclysm on all of you at once, which few survive twice.
+
+Sap drains its Charge and buys time, but every Sap is a turn not spent on
+damage. Lining up overlapping attacks Breaks its Guard, and then it goes down
+fast. The archers are easy to kill, but they are not what ends the fight.

@@ -1,0 +1,19 @@
+name: Bleeding Out
+description: Bleed and death: a bleeding ally can die, and a death loses the fight.
+seed: 1
+
+Kai and Ana can be killed, not only knocked out. The Reaver's Gash opens a
+bleed on Kai before either of you moves.
+
+  A bleed is damage over time that lets health go below 0, down to a tenth
+  of the maximum. Reaching that kills. If health is at 0 or below when the
+  bleed ends, it is a knock out instead.
+  A player dying loses the fight at once, whoever else is standing.
+  An attacker that goes down stops dealing its damage, bleeds included.
+
+Kai's bleed is 130 over 20, and Kai has 100 health. The Reaver has 160.
+
+  Mend     (Ana) heals an ally 50 over 10
+  Strike   20 damage
+
+Can you finish the Reaver before Kai bleeds out?

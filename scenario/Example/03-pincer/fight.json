@@ -1,0 +1,32 @@
+// Pincer: Ana's Pin Staggers the Brute's Guard by itself (it chips 40 a moment, more than the Guard of 10).
+// While the Pin's damage is still running, a second source of damage starting Breaks the Guard, and then all damage over time ignores it.
+// Bo's Jab starts inside the Pin's window and Breaks it. Bo's Haymaker is stronger but starts after the Pin has ended,
+// when the Guard is healing back, so it only Staggers it again and the Guard halves everything.
+{
+  "choices": [
+    {
+      "name": "Pin", "targets": "OneOpponent", "windup": 2, "ownTime": 10, "delayAfter": 8,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 4, "ownTime": 4, "delayAfter": 6,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 20, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      "name": "Haymaker", "targets": "OneOpponent", "windup": 14, "ownTime": 10, "delayAfter": 6,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 45, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Quake", "targets": "AllOpponents", "windup": 20, "delayAfter": 30,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    // Ana has only the Pin, so the puzzle is Bo's
+    { "name": "Ana", "player": true, "ai": "PLAYER", "health": 60, "attack": 10, "defense": 10, "choices": [ "Pin" ] },
+    { "name": "Bo", "player": true, "ai": "PLAYER", "health": 60, "attack": 10, "defense": 10, "choices": [ "Jab", "Haymaker" ] },
+    { "name": "Brute", "health": 50, "attack": 10, "defense": 10, "guard": 10, "ai": "exact", "firstTurnDelay": 28, "choices": [ "Quake" ] }
+  ]
+}

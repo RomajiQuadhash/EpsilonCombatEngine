@@ -1,0 +1,16 @@
+name: Blindside
+description: Unaware: an enemy's turn passes without it, and comes back only when Unaware ends.
+seed: 1
+
+You are Wren. The Shade has 120 health and hasn't moved yet: its first turn
+comes at 40, and it will Backstab you. A Backstab lands 10 after it is
+chosen and knocks you out.
+
+  Strike   30 damage, and you decide again 6 later
+  Daze     makes an enemy Unaware for 20
+
+An Unaware fighter carries on with whatever it is already doing, but it
+can't start anything new. If its turn comes while it is Unaware, the turn is
+gone, and it gets a new one the moment Unaware ends.
+
+Count your Strikes. When does the fourth land?
