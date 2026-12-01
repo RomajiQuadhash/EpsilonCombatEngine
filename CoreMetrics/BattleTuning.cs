@@ -53,5 +53,51 @@ namespace CoreMetrics
         /// Provisional: 50 isn't a design choice.
         /// </summary>
         public static readonly Rational<long> SpilloverLeachTime = new(50, 1);
+        /// <summary>
+        /// How long it takes a combatant to get back up after becoming able to act again, at the highest speed: the wait for its next turn after a revive or after waking up,
+        /// and for the first turn of one that joins a fight already under way. It is stretched by the combatant's speed like any other delay. Read by the combat.
+        /// Provisional: 10 isn't a final design choice.
+        /// </summary>
+        public static readonly Rational<long> StandardDelay = new(10, 1);
+        /// <summary>
+        /// How long before the first turn of a combatant that is there when the fight starts, at the highest speed. Used the same way as StandardDelay. Read by the combat.
+        /// It is the larger of the two so that speed matters more at the start of a battle.
+        /// Provisional: 30 isn't a final design choice.
+        /// </summary>
+        public static readonly Rational<long> FirstTurnDelay = new(30, 1);
+        /// <summary>
+        /// The most an attack's accuracy can be multiplied by for having more Precision than the target has Evasion. Having less divides by at most the same.
+        /// The multiplier is close to Precision ÷ Evasion while that is close to 1, and levels off smoothly towards this. Read by the combat.
+        /// Provisional: 3 isn't a final design choice.
+        /// </summary>
+        public static readonly Rational<long> AccuracyBonusMax = new(3, 1);
+        /// <summary>
+        /// How late the accuracy multiplier starts to level off towards AccuracyBonusMax. Low values bend early and gently.
+        /// High values follow Precision ÷ Evasion almost to the maximum and then turn sharply. Read by the combat.
+        /// </summary>
+        public static readonly Rational<long> AccuracyBonusSharpness = new(7, 2);
+        /// <summary>
+        /// The lowest a hit rate can be, however outmatched the attacker is: 1%. Read by the combat.
+        /// </summary>
+        public static readonly Rational<long> MinHitRate = new(1, 100);
+        /// <summary>
+        /// The highest a hit rate can be: 200%, at which every hit is a Direct Hit. Read by the combat.
+        /// </summary>
+        public static readonly Rational<long> MaxHitRate = new(2, 1);
+        /// <summary>
+        /// How much of an attack's power a Barely hit has. Read by the combat.
+        /// </summary>
+        public static readonly Rational<long> BarelyMultiplier = new(7, 10);
+        /// <summary>
+        /// How much of an attack's power a Direct Hit adds as instant damage, on top of what the attack does anyway.
+        /// It is before Defense like every other amount of damage, and the Guard has no say in it, so it usually comes to more than this share of the damage dealt.
+        /// Read by the combat. To make it settable per attack, AttackParameters has a DirectBonus of its own that is used when it is given, in place of this.
+        /// </summary>
+        public static readonly Rational<long> DirectBonus = new(2, 5);
+        /// <summary>
+        /// How far the Direct Hit bonus can vary either way, as a share of itself: a tenth means it lands between 90% and 110% of DirectBonus. Read by the combat.
+        /// This is the only random variance in damage. Damage over time is exact.
+        /// </summary>
+        public static readonly Rational<long> DirectBonusVariance = new(1, 10);
     }
 }
