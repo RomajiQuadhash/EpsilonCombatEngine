@@ -1,5 +1,6 @@
 ﻿using Combat;
 using Combatants;
+using CoreMetrics;
 using System.Numerics;
 using Timeline;
 
@@ -11,13 +12,14 @@ namespace TestMachine
     /// It is not a game, and nothing should depend on it: a game talks to Combat.
     /// </summary>
     /// <remarks>
-    /// Usage: TestMachine [scenario folder or config.json] [--auto] [--seed N] [--exact] [--double]
+    /// Usage: TestMachine [scenario folder or config.json] [--auto] [--seed N] [--exact] [--double] [--tuning name]
     /// With no path it shows the menu of scenarios found in the "scenario" folder, or plays fight.json next to the program if there is no such folder.
     /// A scenario folder holds fight.json and about.txt (see Scenario). A config file inside a scenario folder is played as that scenario.
     /// --auto lets an AI play the players too. --seed N plays with that seed in place of the scenario's own or a random one.
     /// --exact shows stat multipliers as the exact fractions they are (7:5) and not rounded against 1 (1.40:1).
     /// --double plays on a timeline of floating point times (double) and not whole numbers (int). Ticks and rounding fall differently on the two,
     /// so the same fight can come out a few points apart, and now and then differently.
+    /// --tuning name plays under a ruleset from the "tuning" folder in place of each scenario's own. Rulesets are for testing variants.
     /// Every option can also be changed from the menu, so the program can be started by double-clicking it, with no arguments at all.
     /// Claude written, Romaji approved
     /// </remarks>
@@ -26,25 +28,26 @@ namespace TestMachine
         static int Main(string[] args)
         {
             string? path = args.FirstOrDefault(arg => !arg.StartsWith("--") && !int.TryParse(arg, out _));
-            PlaySettings settings = PlaySettings.FromArguments(args);
+            Rulesets rulesets = Rulesets.Find();
+            PlaySettings settings = PlaySettings.FromArguments(args, rulesets.Names);
             try
             {
                 if (path is not null)
                 {
-                    return Play(ScenarioAt(path), settings, false) is null ? 1 : 0;
+                    return Play(ScenarioAt(path), settings, rulesets, false) is null ? 1 : 0;
                 }
                 string? root = ScenarioMenu.FindRoot();
                 if (root is null)
                 {
                     Console.WriteLine($"There is no \"{ScenarioMenu.RootFolderName}\" folder here, so this is the sample fight.");
-                    TerminationType? ending = Play(new Scenario("Sample fight", "", null, "", Path.Combine(AppContext.BaseDirectory, "fight.json")), settings, true);
+                    TerminationType? ending = Play(new Scenario("Sample fight", "", null, "", Path.Combine(AppContext.BaseDirectory, "fight.json")), settings, rulesets, true);
                     WaitBeforeClosing();
                     return ending is null ? 1 : 0;
                 }
                 ScenarioMenu menu = ScenarioMenu.Load(root);
                 while (menu.Ask(settings) is Scenario picked)
                 {
-                    Play(picked, settings, true);
+                    Play(picked, settings, rulesets, true);
                     Console.WriteLine();
                     Console.Write("Press Enter for the menu.");
                     if (Console.ReadLine() is null)
@@ -97,9 +100,34 @@ namespace TestMachine
         /// </summary>
         /// <param name="waitAfterTutorial">True to wait for Enter after the tutorial, so it can be read before the fight scrolls it away</param>
         /// <returns>How the fight ended, or null if its config couldn't be read</returns>
-        static TerminationType? Play(Scenario scenario, PlaySettings settings, bool waitAfterTutorial)
+        static TerminationType? Play(Scenario scenario, PlaySettings settings, Rulesets rulesets, bool waitAfterTutorial)
         {
-            return settings.Floating ? Play<double>(scenario, settings, waitAfterTutorial) : Play<int>(scenario, settings, waitAfterTutorial);
+            string tuning = settings.Tuning ?? scenario.Tuning ?? Rulesets.InitialName;
+            if (rulesets.Load(tuning, out string? problem) is not TuningConfig ruleset)
+            {
+                Console.WriteLine(problem);
+                return null;
+            }
+            foreach (string warning in ruleset.Warnings)
+            {
+                Console.WriteLine($"Ruleset {tuning}: {warning}");
+            }
+            if (scenario.Tuning is string madeFor && madeFor != tuning)
+            {
+                Console.WriteLine($"Warning: {scenario.Name} was made for the {madeFor} rules. Under {tuning} it might not work as intended.");
+            }
+            try
+            {
+                BattleTuning.Use(ruleset.Values);
+            }
+            catch (InvalidOperationException)
+            {
+                //The last fight was left without ending (it threw, say) and hasn't been collected yet. Nothing refers to it any more, so collecting lets it go
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                BattleTuning.Use(ruleset.Values);
+            }
+            return settings.Floating ? Play<double>(scenario, settings, tuning, waitAfterTutorial) : Play<int>(scenario, settings, tuning, waitAfterTutorial);
         }
         /// <summary>
         /// Plays one scenario to its end.
@@ -107,7 +135,8 @@ namespace TestMachine
         /// <typeparam name="T">The numeric type used for the combat's timeline</typeparam>
         /// <param name="waitAfterTutorial">True to wait for Enter after the tutorial, so it can be read before the fight scrolls it away</param>
         /// <returns>How the fight ended, or null if its config couldn't be read</returns>
-        static TerminationType? Play<T>(Scenario scenario, PlaySettings settings, bool waitAfterTutorial) where T : INumber<T>
+        /// <param name="tuning">The name of the ruleset in use, for showing</param>
+        static TerminationType? Play<T>(Scenario scenario, PlaySettings settings, string tuning, bool waitAfterTutorial) where T : INumber<T>
         {
             bool auto = settings.Auto;
             CombatConfig config;
@@ -122,7 +151,7 @@ namespace TestMachine
             }
             int seed = settings.Seed ?? scenario.Seed ?? Random.Shared.Next();
             Console.WriteLine();
-            Console.WriteLine($"=== {scenario.Name} === (seed {seed}, {typeof(T).Name.ToLowerInvariant()} timeline{(auto ? ", AI playing" : "")})");
+            Console.WriteLine($"=== {scenario.Name} === (seed {seed}, {(typeof(T) == typeof(int) ? "int" : typeof(T).Name.ToLowerInvariant())} timeline, {tuning} rules{(auto ? ", AI playing" : "")})");
             if (scenario.Tutorial.Length > 0)
             {
                 Console.WriteLine();

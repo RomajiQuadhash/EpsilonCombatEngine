@@ -1,6 +1,7 @@
 name: Drag Your Feet
 description: Speed only stretches what hasn't started: slow an enemy before it chooses, not after.
 seed: 1
+tuning: initial
 
 You are Rook again, Guard 20, and the same two Ogres. Grak has already
 chosen its Club. Mog chooses at 36, and its Club takes 8 to land, so it

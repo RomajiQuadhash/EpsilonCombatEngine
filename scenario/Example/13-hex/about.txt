@@ -1,6 +1,7 @@
 name: Hex
 description: Cursed: healing can't reach a Cursed fighter, so a regenerating enemy stops regenerating.
 seed: 1
+tuning: initial
 
 You are Wren, against a Troll with 100 health. It Pounds you for 25 every 20,
 and every Pound also starts it healing itself, 60 over 20. That is more

@@ -1,6 +1,7 @@
 name: Quick Draw
 description: Windup, own time and delay: what lands first wins, not what hits hardest.
 seed: 1
+tuning: initial
 
 Every choice takes time in three parts:
   windup     before it lands (your speed stretches it)

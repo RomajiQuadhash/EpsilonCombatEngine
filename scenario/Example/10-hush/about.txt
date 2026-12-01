@@ -1,6 +1,7 @@
 name: Hush
 description: Silence: stop a caster spending MP, before it chooses the spell that would kill you.
 seed: 1
+tuning: initial
 
 You are Wren. The Witch Zaps you for 10 each turn while she builds MP, 1
 every 10. Doom costs 5 MP, lands 10 after she chooses it, and knocks you out.

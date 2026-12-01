@@ -1,6 +1,7 @@
 name: Sharp Eye
 description: Accuracy and hit quality: Precision past 100% turns a Normal hit into a Direct one.
 seed: 2
+tuning: initial
 
 Lia and Kai against a Wraith with 40 health. Its Wail will knock you both out.
 

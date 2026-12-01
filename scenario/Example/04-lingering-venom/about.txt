@@ -1,6 +1,7 @@
 name: Lingering Venom
 description: Damage that outlasts its attack holds a Guard Break window open for your next turn.
 seed: 1
+tuning: initial
 
 You are Ivy, alone against a Sentinel with a Guard of 10 and a Ruin on the way.
 

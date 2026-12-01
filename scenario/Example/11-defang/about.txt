@@ -1,6 +1,7 @@
 name: Defang
 description: Nullified: an attack already on its way still lands, and deals nothing.
 seed: 1
+tuning: initial
 
 You are Wren. Brak chose its Crush before you could act: it lands at 45 and
 deals 150 over 10, more than your 100 health. Brak has 150 health.

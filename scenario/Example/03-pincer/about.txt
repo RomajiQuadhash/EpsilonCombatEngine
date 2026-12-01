@@ -1,6 +1,7 @@
 name: Pincer
 description: Overlap to Break a Guard: the second hit has to start while the first is still running.
 seed: 1
+tuning: initial
 
 Ana and Bo against a Brute whose Quake will knock both of them out.
 

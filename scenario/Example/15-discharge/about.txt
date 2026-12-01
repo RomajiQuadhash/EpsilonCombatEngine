@@ -1,6 +1,7 @@
 name: Discharge
 description: Meters: drain an enemy's Charge before it fills, or it fires.
 seed: 1
+tuning: initial
 
 You are Wren. The Dynamo builds Charge, 1 every 7, and Thumps you while it
 waits. With 5 Charge it can Overload: it spends the Charge, and 10 later you
