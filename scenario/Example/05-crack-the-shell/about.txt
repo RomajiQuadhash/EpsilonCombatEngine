@@ -1,6 +1,7 @@
 name: Crack the Shell
 description: Stat Ratios: Expose makes every chip three times as big, so two Strikes can Break the Guard.
 seed: 1
+tuning: initial
 
 You are Ash. The Juggernaut's Guard is 30, so damage over time counts for a
 quarter while it stands. Its Doom is on the way.

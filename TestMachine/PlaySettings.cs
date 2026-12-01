@@ -1,7 +1,7 @@
 namespace TestMachine
 {
     /// <summary>
-    /// How fights are played: who chooses for the players, the kind of timeline, how stat changes are shown, and the seed.
+    /// How fights are played: who chooses for the players, the kind of timeline, how stat changes are shown, the seed, and the ruleset.
     /// They start from the command line, and the menu's options screen changes them, so someone who starts the program by double-clicking it never needs an argument.
     /// </summary>
     /// <remarks>Claude written, Romaji approved</remarks>
@@ -24,17 +24,30 @@ namespace TestMachine
         /// </summary>
         public int? Seed { get; set; }
         /// <summary>
+        /// The ruleset for every fight, in place of each scenario's own. Null to leave it to the scenario, which is "initial" unless it names another. --tuning name
+        /// </summary>
+        public string? Tuning { get; set; }
+        /// <summary>
+        /// The rulesets that can be picked, for the options screen.
+        /// </summary>
+        public IReadOnlyList<string> RulesetNames { get; init; } = [Rulesets.InitialName];
+        /// <summary>
         /// Reads the settings from the command line. Anything not given is left at its default.
         /// </summary>
-        public static PlaySettings FromArguments(string[] args)
+        /// <param name="args">The command line</param>
+        /// <param name="rulesetNames">The rulesets that can be picked</param>
+        public static PlaySettings FromArguments(string[] args, IReadOnlyList<string> rulesetNames)
         {
             int seedAt = Array.IndexOf(args, "--seed");
+            int tuningAt = Array.IndexOf(args, "--tuning");
             return new PlaySettings
             {
                 Auto = args.Contains("--auto"),
                 Exact = args.Contains("--exact"),
                 Floating = args.Contains("--double"),
                 Seed = seedAt >= 0 && seedAt + 1 < args.Length && int.TryParse(args[seedAt + 1], out int given) ? given : null,
+                Tuning = tuningAt >= 0 && tuningAt + 1 < args.Length ? args[tuningAt + 1] : null,
+                RulesetNames = rulesetNames,
             };
         }
         /// <summary>
@@ -48,6 +61,7 @@ namespace TestMachine
                 parts.Add("exact stat fractions");
             }
             parts.Add(Seed is int seed ? $"seed {seed}" : "scenario's own seed");
+            parts.Add(Tuning is string tuning ? $"{tuning} rules" : "scenario's own rules");
             return string.Join(", ", parts);
         }
         /// <summary>
@@ -63,6 +77,7 @@ namespace TestMachine
                 Console.WriteLine($"   2. Who chooses for your side: {(Auto ? "the AI" : "you")}");
                 Console.WriteLine($"   3. Stat changes shown as: {(Exact ? "exact fractions (7:5)" : "rounded against 1 (1.40:1)")}");
                 Console.WriteLine($"   4. Seed: {(Seed is int seed ? seed.ToString() : "the scenario's own (Examples), or random (Battles)")}");
+                Console.WriteLine($"   5. Rules: {Tuning ?? $"the scenario's own ({Rulesets.InitialName} unless it names another)"}");
                 Console.WriteLine("   0. back to the menu");
                 Console.Write("Pick a number to change it: ");
                 string? line = Console.ReadLine();
@@ -83,6 +98,19 @@ namespace TestMachine
                         Console.Write("Seed (a whole number, or nothing for the scenario's own): ");
                         string? seedText = Console.ReadLine()?.Trim();
                         Seed = int.TryParse(seedText, out int given) ? given : null;
+                        break;
+                    case "5":
+                        Console.WriteLine("   0. each scenario's own");
+                        for (int i = 0; i < RulesetNames.Count; i++)
+                        {
+                            Console.WriteLine($"   {i + 1}. {RulesetNames[i]}");
+                        }
+                        Console.Write("Rules: ");
+                        string? rulesText = Console.ReadLine()?.Trim();
+                        if (int.TryParse(rulesText, out int pick) && pick >= 0 && pick <= RulesetNames.Count)
+                        {
+                            Tuning = pick == 0 ? null : RulesetNames[pick - 1];
+                        }
                         break;
                     default:
                         Console.WriteLine("That isn't one of the options.");

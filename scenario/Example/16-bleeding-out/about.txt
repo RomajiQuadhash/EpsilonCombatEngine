@@ -1,6 +1,7 @@
 name: Bleeding Out
 description: Bleed and death: a bleeding ally can die, and a death loses the fight.
 seed: 1
+tuning: initial
 
 Kai and Ana can be killed, not only knocked out. The Reaver's Gash opens a
 bleed on Kai before either of you moves.

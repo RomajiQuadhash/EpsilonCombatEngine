@@ -1,6 +1,7 @@
 name: Shell Game
 description: Defense and Guard: instant damage goes past a Guard that damage over time can't.
 seed: 1
+tuning: initial
 
 You are Ash. The Tortoise is winding up a Crush that will knock you out.
 

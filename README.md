@@ -27,7 +27,7 @@ Each project only knows about the ones before it:
 | `Combat` | The fight: turns, actions, attacks, hit rolls, how it ends, predictions, commanders (AI or player), and reading a fight from JSON. |
 | `TestMachine` | A terminal sandbox that plays a fight from a JSON file. It is not a game, and nothing depends on it. |
 
-`Timeline-Test`, `Meters-Test`, `Combatants-Test` and `Combat-Test` are the tests for the project each is named after.
+`Timeline-Test`, `Meters-Test`, `Combatants-Test`, `Combat-Test` and `TestMachine-Test` are the tests for the project each is named after.
 
 ## Trying it
 

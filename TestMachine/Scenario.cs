@@ -2,7 +2,7 @@ namespace TestMachine
 {
     /// <summary>
     /// A fight to play, with what the menu says about it: a folder holding the fight's config (fight.json) and about.txt.
-    /// about.txt starts with "key: value" lines (name, description, seed), then a blank line, then the tutorial text shown before the fight.
+    /// about.txt starts with "key: value" lines (name, description, seed, tuning), then a blank line, then the tutorial text shown before the fight.
     /// Everything about a scenario is in its folder, so adding one is adding a folder, and the program knows nothing about any of them.
     /// </summary>
     /// <remarks>Claude written, Romaji approved</remarks>
@@ -11,7 +11,11 @@ namespace TestMachine
     /// <param name="Seed">The seed it is played with unless --seed says otherwise. Null for a random one</param>
     /// <param name="Tutorial">The text shown before the fight. Empty for none</param>
     /// <param name="FightPath">The fight's config</param>
-    internal sealed record Scenario(string Name, string Description, int? Seed, string Tutorial, string FightPath)
+    /// <param name="Tuning">
+    /// The ruleset it was made for, which it is played under unless another is picked. Null for none in particular, which is played under "initial".
+    /// An Example names one, since it relies on exact numbers to have its one clean solution
+    /// </param>
+    internal sealed record Scenario(string Name, string Description, int? Seed, string Tutorial, string FightPath, string? Tuning = null)
     {
         /// <summary>
         /// The config file a scenario folder holds.
@@ -35,6 +39,7 @@ namespace TestMachine
             string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
             string description = "";
             int? seed = null;
+            string? tuning = null;
             string tutorial = "";
             string aboutPath = Path.Combine(folder, AboutFileName);
             if (File.Exists(aboutPath))
@@ -59,6 +64,9 @@ namespace TestMachine
                         case "description":
                             description = value;
                             break;
+                        case "tuning":
+                            tuning = value;
+                            break;
                         case "seed":
                             seed = int.TryParse(value, out int given) ? given : throw new FormatException($"The seed in {aboutPath} has to be a whole number, and is {value}");
                             break;
@@ -66,7 +74,7 @@ namespace TestMachine
                 }
                 tutorial = string.Join(Environment.NewLine, lines.Skip(at)).Trim();
             }
-            return new Scenario(name, description, seed, tutorial, fightPath);
+            return new Scenario(name, description, seed, tutorial, fightPath, tuning);
         }
     }
 }

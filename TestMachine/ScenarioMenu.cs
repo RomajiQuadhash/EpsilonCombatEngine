@@ -35,11 +35,19 @@ namespace TestMachine
         /// <returns>The folder, or null if there is none</returns>
         public static string? FindRoot()
         {
+            return FindFolder(RootFolderName);
+        }
+        /// <summary>
+        /// Looks for a folder by name the way FindRoot looks for the scenario folder: in the working directory and the program's own, and in each folder above them.
+        /// </summary>
+        /// <returns>The folder, or null if there is none</returns>
+        public static string? FindFolder(string name)
+        {
             foreach (string start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
             {
                 for (DirectoryInfo? at = new(start); at is not null; at = at.Parent)
                 {
-                    string candidate = Path.Combine(at.FullName, RootFolderName);
+                    string candidate = Path.Combine(at.FullName, name);
                     if (Directory.Exists(candidate))
                     {
                         return candidate;

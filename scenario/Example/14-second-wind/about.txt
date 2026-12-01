@@ -1,6 +1,7 @@
 name: Second Wind
 description: Revive: bring your partner back, because a Guard Break takes two.
 seed: 1
+tuning: initial
 
 Ana and Bo against a Golem with a Guard of 20, which makes damage over time
 count for a third while it stands. The Golem's Smash will knock Ana out

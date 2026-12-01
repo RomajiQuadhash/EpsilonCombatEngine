@@ -1,6 +1,7 @@
 name: Blindside
 description: Unaware: an enemy's turn passes without it, and comes back only when Unaware ends.
 seed: 1
+tuning: initial
 
 You are Wren. The Shade has 120 health and hasn't moved yet: its first turn
 comes at 40, and it will Backstab you. A Backstab lands 10 after it is
