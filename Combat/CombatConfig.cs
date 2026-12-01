@@ -24,6 +24,7 @@ namespace Combat
     /// mp and charge { initial, max, gain, every }, progression { initial, max }, vibe, choices [ names ], ai, firstTurnDelay, deathWins.
     /// firstTurnDelay is how long it waits for its first turn in place of BattleTuning.FirstTurnDelay, stretched by its speed the same way,
     /// so that combatants with the same speed don't all start at the same moment. 
+    /// deathWins: true means the players win the moment it dies.
     /// Everything but a name has a default.
     /// A combatant's ai says what decides for it: a name from "ai" for a commander that scores with those settings, "PLAYER" for one that asks a player,
     /// or "RANDOM" for one that picks at random, or "NULL" for no commander from this file: it takes no turns,
@@ -213,6 +214,7 @@ namespace Combat
         }
         /// <summary>
         /// Makes a combatant from its definition, puts it in a combat in a slot, gives it its name, and gives its commander its Choices.
+        /// Its own first turn delay and whether its death wins the fight are set on the combat for that slot, if the definition has them.
         /// Only a ChoiceCommander holds Choices. With any other commander, or none, ChoicesOf says what they are for whatever does hold them.
         /// </summary>
         /// <typeparam name="T">The numeric type used for the combat's timeline</typeparam>
@@ -243,6 +245,10 @@ namespace Combat
             if (definition.FirstTurnDelay is Rational<long> firstTurnDelay)
             {
                 combat.SetFirstTurnDelay(slot, AttackWorking.ToTime<T>(firstTurnDelay));
+            }
+            if (definition.DeathWins)
+            {
+                combat.SetDeathWins(slot);
             }
             if (commander is ChoiceCommander<T> holdsChoices)
             {
@@ -474,7 +480,8 @@ namespace Combat
                 WholeOrNull(element, "evasion"), Exact(element, "minRatio", new Rational<long>(-3, 1)), Exact(element, "maxRatio", new Rational<long>(3, 1)),
                 ReadRisingMeter(element, "mp"), ReadRisingMeter(element, "charge"), progression, FloatingOrNull(element, "vibe"),
                 List(element, "choices").Select(choice => choice.GetString() ?? throw new FormatException("A combatant's choices are names")).ToList(),
-                element.TryGetProperty("ai", out JsonElement ai) && ai.ValueKind == JsonValueKind.String ? ai.GetString() : null);
+                element.TryGetProperty("ai", out JsonElement ai) && ai.ValueKind == JsonValueKind.String ? ai.GetString() : null,
+                firstTurnDelay, Flag(element, "deathWins", false));
 #pragma warning restore IDE0305 // Simplify collection initialization
         }
         #endregion

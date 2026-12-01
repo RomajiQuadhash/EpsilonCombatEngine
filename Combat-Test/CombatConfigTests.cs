@@ -241,4 +241,37 @@ public class CombatConfigTests
             throw new InvalidOperationException("Nothing in this test takes a turn");
         }
     }
+    [Fact(DisplayName = "A combatant's firstTurnDelay and deathWins are read and set on the combat for its slot, and a negative firstTurnDelay is refused")]
+    public void FirstTurnDelayAndDeathWins()
+    {
+        CombatConfig config = CombatConfig.Parse("""
+            {
+              "choices": [ { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 } ],
+              "combatants": [
+                { "name": "Hero", "player": true, "firstTurnDelay": 7, "choices": [ "Wait" ] },
+                { "name": "Grub", "canBeKilled": true, "deathWins": true, "choices": [ "Wait" ] },
+                { "name": "Slug", "choices": [ "Wait" ] }
+              ]
+            }
+            """);
+        Combat<int> combat = new(new SeededCombatRng(1));
+        //A real combat doesn't count time, so the test does
+        int clock = 0;
+        combat.TimeAdvanced += amount => clock += amount;
+        RandomCommander<int> commander = new();
+
+        config.AddTo(combat, "Hero", 1, commander);
+        config.AddTo(combat, "Grub", 2, null);
+        config.AddTo(combat, "Slug", 3, null);
+
+        Assert.Equal(new Rational<long>(7), config.Combatants["Hero"].FirstTurnDelay);
+        Assert.Null(config.Combatants["Grub"].FirstTurnDelay);
+        Assert.True(combat.DeathWins(2));
+        Assert.False(combat.DeathWins(3));
+        while (combat.Step() != CombatStepResult.AwaitingTurn) { }
+        Assert.Equal(7, clock);
+        Assert.Contains("firstTurnDelay", Assert.Throws<FormatException>(() => CombatConfig.Parse("""
+            { "combatants": [ { "name": "Hero", "firstTurnDelay": -1 } ] }
+            """)).Message);
+    }
 }

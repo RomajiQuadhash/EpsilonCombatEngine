@@ -276,11 +276,15 @@ In this order:
 1. **A player is dead:** the fight is lost (`Killed`).
 2. **Otherwise, a player is bleeding:** the fight stays open, whatever else is true.
 3. **Otherwise, every player is knocked out:** the fight is lost (`DefeatedKO`).
-4. **Otherwise, every enemy is knocked out or dead:** the fight is won (`Victory`).
+4. **Otherwise, every enemy is knocked out or dead, or an enemy whose death wins the fight is dead:** the fight is won (`Victory`).
 
 A player is a combatant with `IsPlayerControlled` true. A revive that is still to come for an enemy doesn't hold the fight open. A combat with no enemies in it is never won, and one with no players is never lost.
 
 *Why bleeding holds it open:* the bleed can still kill, and a death has to win over the other endings.
+
+**An enemy's death can win the fight.** `SetDeathWins` marks a slot (`deathWins` in config), and the moment the enemy there is dead the fight is won, whoever else is still up. It is checked with the usual win, so a loss at the same moment still comes first and a bleeding player still holds the fight open. A player's slot is never counted. Clones keep the marks, so a forecast knows that a kill wins.
+
+*Why:* some fights are won by killing one of them, such as enemies that revive each other faster than they can all be knocked out. Knocking them all out still wins as well.
 
 ### Two watching events
 
