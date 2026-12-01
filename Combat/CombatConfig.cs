@@ -21,7 +21,9 @@ namespace Combat
     /// An effect's type is the name of its record (DamageOverTime, Bleed, InstantDamage, InstantHeal, HealOverTime, ChangeStat, ApplyStatus, Revive, ChangeMeter)
     /// and its other properties are that record's, starting with a small letter.
     /// A combatant: name, player, canBeKilled, health, speed, defense, guard, attack, precision, evasion, minRatio, maxRatio,
-    /// mp and charge { initial, max, gain, every }, progression { initial, max }, vibe, choices [ names ], ai.
+    /// mp and charge { initial, max, gain, every }, progression { initial, max }, vibe, choices [ names ], ai, firstTurnDelay, deathWins.
+    /// firstTurnDelay is how long it waits for its first turn in place of BattleTuning.FirstTurnDelay, stretched by its speed the same way,
+    /// so that combatants with the same speed don't all start at the same moment. 
     /// Everything but a name has a default.
     /// A combatant's ai says what decides for it: a name from "ai" for a commander that scores with those settings, "PLAYER" for one that asks a player,
     /// or "RANDOM" for one that picks at random, or "NULL" for no commander from this file: it takes no turns,
@@ -238,6 +240,10 @@ namespace Combat
                 return null;
             }
             combat.SetName(slot, definition.Name);
+            if (definition.FirstTurnDelay is Rational<long> firstTurnDelay)
+            {
+                combat.SetFirstTurnDelay(slot, AttackWorking.ToTime<T>(firstTurnDelay));
+            }
             if (commander is ChoiceCommander<T> holdsChoices)
             {
                 holdsChoices.SetChoices(slot, ChoicesOf(combatantName));
@@ -457,6 +463,11 @@ namespace Combat
         private static CombatantDefinition ReadCombatant(JsonElement element)
         {
             RisingMeterDefinition? progression = ReadRisingMeter(element, "progression");
+            Rational<long>? firstTurnDelay = ExactOrNull(element, "firstTurnDelay");
+            if (firstTurnDelay is Rational<long> delay && delay < Rational<long>.Zero)
+            {
+                throw new FormatException($"\"firstTurnDelay\" can't be negative, and is {delay}: {Shortened(element)}");
+            }
 #pragma warning disable IDE0305 // Simplify collection initialization, given that changing it here could chance semantics
             return new CombatantDefinition(Text(element, "name"), Flag(element, "player", false), Flag(element, "canBeKilled", false), Whole(element, "health", 100),
                 Whole(element, "speed", 10), Whole(element, "defense", 10), WholeOrNull(element, "guard"), WholeOrNull(element, "attack"), WholeOrNull(element, "precision"),

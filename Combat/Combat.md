@@ -90,6 +90,10 @@ Both are stretched by the combatant's speed, like any other delay.
 
 *Why the first one is longer:* so that speed matters more at the start of a battle.
 
+**A slot can have a first turn delay of its own** (`SetFirstTurnDelay`, `firstTurnDelay` in config), which replaces the First Turn Delay for the combatant there and is stretched by its speed the same way. It only counts for the first turn of one that was there at the start, and is forgotten when that combatant is removed.
+
+*Why:* combatants with the same speed otherwise all start at the same moment. A fight can stagger them without making speed part of it, which matters where speed is a mechanic to be introduced later.
+
 *Why Unaware is left out:* Combatants gives an Unaware combatant a turn the moment it stops being Unaware. A second one from here would stop that from happening.
 
 *Why a sleeping combatant's turn isn't rescheduled when it passes:* it isn't able to act. It is found in the pass after it wakes.
