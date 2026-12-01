@@ -12,10 +12,11 @@ namespace Combat
     /// running the timeline and handing out turns, and making a copy of all of it to simulate on.
     /// It knows nothing about what an action does or how a fight is won. Combat is built on this, the way Combatant is built on BaseCombatant.
     /// A slot is a place a combatant can be. For now a slot is a combatant's UUID: whatever is registered with that UUID is in that slot.
+    /// A real combat holds the tuning (BattleTuning) from when it is made until its fight ends, so the fight is played under one ruleset from start to end.
     /// </summary>
     /// <remarks>Claude written, Romaji approved</remarks>
     /// <typeparam name="T">The numeric type used for the timeline</typeparam>
-    public class BaseCombat<T> : AbstractCombat<T> where T : INumber<T>
+    public class BaseCombat<T> : AbstractCombat<T>, IHoldsTuning where T : INumber<T>
     {
         //In the order they were registered, so that anything done to all of them is done in the same order every time
         private readonly List<Combatant<T>> _combatants = [];
@@ -95,7 +96,14 @@ namespace Combat
             _turnHolder = new CurrentTurnHolder<AbstractCombatant<T>>();
             _speeds = new MaxStatAggregator<T, SpeedMeter<T>>();
             _groupCounter = new ModifierGroupCounter();
+            //From now until the fight ends the tuning can't change. A clone never holds it: it is made from a real combat, which already does
+            BattleTuning.Hold(this);
         }
+        /// <summary>
+        /// True while this is a real combat whose fight hasn't ended: the tuning mustn't change, or the fight would be played under two rulesets.
+        /// A simulation never holds it. A combat that is dropped without its fight ending stops holding it once it is collected.
+        /// </summary>
+        public bool IsHoldingTuning => !_isSimulation && _timeline.Phase != TimelinePhase.Terminated;
         /// <summary>
         /// Constructor that sets nothing, for clones. Clone fills everything in.
         /// </summary>
