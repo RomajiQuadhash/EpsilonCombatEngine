@@ -24,7 +24,7 @@ Things that whatever owns meters needs to know:
 - **A threshold outside a meter's minimum and maximum never occurs.** One exactly on a limit does. Moving a limit so that the meter is pushed counts as an instant change.
 - **Anything that listens to an event has to be a method of an object that gets cloned too.** Rewiring can't carry any other kind of listener over to a clone.
 
-To run the tests, use `dotnet run --project Meters-Test` and `dotnet run --project Timeline-Test`. `dotnet test` doesn't work with the test packages on the current SDK.
+To run the tests, use `dotnet run --project` with `Timeline-Test`, `Meters-Test`, `Combatants-Test` or `Combat-Test`. `dotnet test` doesn't work with the test packages on the current SDK.
 #### Combatants
 Combatants hold meters and set up flags of itself and hold intrinsic specialties.
 
@@ -35,6 +35,8 @@ The rules they follow, and the reason for each one, are in `Combatants/Combatant
 This one is mostly "everything else", but there is still an exclusion: UI handling.
 
 You should surface what is going to be needed to draw a UI, but the whole point is that this works whether you're in a terminal, Godot, a web server, anything. Try to keep things flexible so a config file could be used to set names of actions, attack values, modifications of stats, durations, all that.
+
+The rules it follows, and the reason for each one, are in `Combat/Combat.md`.
 #### TestMachine
 This project is the UI (but not a GUI), a way to test the engine as a system, a sandbox. It is at the top of the list and nothing else should depend on TestMachine.
 
@@ -54,6 +56,9 @@ A list of these include (and things you may need to modify)
 - `CombatStats` in `Enums` in Combatants: Likely, these don't need to be changed unless you're fundamentally changing elements of the system
 - `ReasonForRNG` in `ICombatRng` in Combat: I suspect these will not need adding to, except maybe more specificity
 - `HitQuality` in `ICombatRng` in Combat: Currently planned as a core part of the mechanics. Do not modify, since it is linked to core game mechanics.
+- `PickReplacementTarget` in `BaseCombat` in Combat: who an attack lands on when the one slot it was aimed at is empty. It comes as "the next slot up on that side, looping round", which a game will likely want to replace with a clearer rule of its own.
+- Choices, combatants and AI settings: these are what a config file sets (`CombatConfig` in Combat reads them from JSON). A game supplies its own.
+- `Effect` in Combat: the kinds of thing a beat of an attack can do, as config describes them. To add one, add an `EffectAction` that does it, and an `Effect` record that makes that action. Only add an action for something no mix of the existing actions can do.
 ## OLD/Historical:
 
 Why are we looking at copying all of these classes?
