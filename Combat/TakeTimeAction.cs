@@ -5,7 +5,7 @@ namespace Combat
 {
     /// <summary>
     /// Uses up the combatant's turn: it schedules the combatant's next turn for after a windup, the time what it is doing takes, and a delay.
-    /// This is the one action that schedules a turn, so every Option has exactly one. Waiting is this and nothing else.
+    /// Every Option has exactly one action that schedules a turn: this, or AwaitArrivalAction, which waits on a meter. Waiting for a set time is this and nothing else.
     /// An Unaware combatant can't take it. It is still active, since it carries on with what it was doing, so this is the check that stops it starting anything new.
     /// It only works in a BaseCombat or something built on it, since that is what has a timeline to schedule on.
     /// </summary>
