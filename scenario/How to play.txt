@@ -47,10 +47,11 @@ DAMAGE, DEFENSE AND GUARD
   your own Guard: keep enemy attacks from overlapping on you.
 
 LANES
-  Switch them on in the options (o at the menu). Each fighter gets a line,
-  drawn like a subway map: the stops are the moments where something
-  happens, and above them is how far away each is (0 is now, then 4, 10).
-  At a stop: > a turn, * a hit, S Staggered, B Broken, X knocked out, ^ back
+  Switch them on in the options (o at the menu) to see them every turn, or
+  type l on your turn to see them once. Each fighter gets a line, drawn
+  like a subway map: the stops are the moments where something happens,
+  and above them is how far away each is (0 is now, then 4, 10). At a
+  stop: > a turn, * a hit, S Staggered, B Broken, X knocked out, ^ back
   up. Several at once go together in [ ]. Damage running on a fighter is
   drawn above its line as /===\, and one that overlaps it below as \===/:
   two brackets one over the other is how a Guard Break looks coming. It is

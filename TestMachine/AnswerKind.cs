@@ -12,6 +12,8 @@ namespace TestMachine
         About,
         /// <summary>? by itself: the player wants to know more about one of them, and hasn't said which yet</summary>
         Which,
+        /// <summary>l: the player wants every combatant's lanes drawn as things stand, where that can be asked for</summary>
+        Lanes,
         /// <summary>There is nothing more to read (piped input ran out)</summary>
         NothingMore,
     }

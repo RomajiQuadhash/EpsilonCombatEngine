@@ -9,6 +9,7 @@ namespace TestMachine
     /// Asks whoever is at the terminal what a player's combatant does, in two steps: first what to do, then at whom, so a long list of every pairing never has to be read.
     /// Each line says what it is predicted to lead to, and when the attack would land.
     /// ?N at either step shows more about choice N: what it does in full, and every combatant's lanes as they would be if it were taken.
+    /// l when choosing what to do draws the lanes as things stand, whether or not they are switched on for every turn.
     /// </summary>
     /// <remarks>
     /// When there is nothing more to read (input was piped in and has run out), it takes the first of whatever it is asking.
@@ -48,20 +49,25 @@ namespace TestMachine
                     string detail = actions[i].Count == 1 ? $"{TargetsOf(simulationBase, actions[i][0])}{predictions[actions[i][0]]}" : $"pick one of {actions[i].Count} targets";
                     Console.WriteLine($"   {i + 1,2}. {choice.Name,-14} {Timing(clonedCombatant, choice),-26} {detail}");
                 }
-                Console.WriteLine("   (?N to see what choice N does, and the timeline if you took it)");
+                Console.WriteLine("   (?N: what choice N does, and its timeline   l: the timeline as it stands)");
                 //One button for knowing more, which opens a list of its own, so there aren't two buttons for every choice
-                DiscordButtons.Offer([.. actions.Select((group, i) => (group[0].Choice.Name, (i + 1).ToString())), ("About a choice", "?")]);
-                AnswerKind answer = Ask(actions.Count, false, out int action);
+                DiscordButtons.Offer([.. actions.Select((group, i) => (group[0].Choice.Name, (i + 1).ToString())), ("About a choice", "?"), ("Timeline", "l")]);
+                AnswerKind answer = Ask(actions.Count, false, true, out int action);
                 if (answer == AnswerKind.NothingMore)
                 {
                     return actions[0][0];
+                }
+                if (answer == AnswerKind.Lanes)
+                {
+                    log.PrintLanes(simulationBase);
+                    continue;
                 }
                 if (answer == AnswerKind.Which)
                 {
                     Console.WriteLine("   About which choice?");
                     DiscordButtons.Offer([.. actions.Select((group, i) => (group[0].Choice.Name, (i + 1).ToString())), ("Back", "0")]);
                     //Here a plain number means "about that one", as ?N does
-                    AnswerKind which = Ask(actions.Count, true, out int about);
+                    AnswerKind which = Ask(actions.Count, true, false, out int about);
                     if (which == AnswerKind.NothingMore)
                     {
                         return actions[0][0];
@@ -92,7 +98,7 @@ namespace TestMachine
                     Console.WriteLine("    0. back");
                     List<string> targetNames = [.. targets.Select(target => string.Join(", ", target.TargetSlots.Select(simulationBase.NameOf)))];
                     DiscordButtons.Offer([.. targetNames.Select((name, i) => (name, (i + 1).ToString())), ("Preview", "?"), ("Back", "0")]);
-                    AnswerKind answerTarget = Ask(targets.Count, true, out int target);
+                    AnswerKind answerTarget = Ask(targets.Count, true, false, out int target);
                     if (answerTarget == AnswerKind.NothingMore)
                     {
                         return targets[0];
@@ -102,7 +108,7 @@ namespace TestMachine
                         Console.WriteLine("   Preview at whom?");
                         DiscordButtons.Offer([.. targetNames.Select((name, i) => (name, (i + 1).ToString())), ("Back", "0")]);
                         //Here a plain number means "preview that one", as ?N does
-                        AnswerKind which = Ask(targets.Count, true, out int previewed);
+                        AnswerKind which = Ask(targets.Count, true, false, out int previewed);
                         if (which == AnswerKind.NothingMore)
                         {
                             return targets[0];
@@ -154,13 +160,15 @@ namespace TestMachine
             log.PrintLanes(simulationBase, candidate.Actions);
         }
         /// <summary>
-        /// Asks for a number from 1 to the most there is, or 0 for going back if that is allowed, or ?N to know more about N, or ? to pick which to know more about.
+        /// Asks for a number from 1 to the most there is, or 0 for going back if that is allowed, or ?N to know more about N, or ? to pick which to know more about,
+        /// or l for the lanes if they can be asked for.
         /// </summary>
         /// <param name="most">The highest number that can be given</param>
         /// <param name="canGoBack">True if 0 goes back</param>
+        /// <param name="lanesCanBeAsked">True if l asks for the lanes</param>
         /// <param name="number">The number given: picked (0 to go back), or asked about. 0 if there was none</param>
         /// <returns>What kind of answer it was</returns>
-        private static AnswerKind Ask(int most, bool canGoBack, out int number)
+        private static AnswerKind Ask(int most, bool canGoBack, bool lanesCanBeAsked, out int number)
         {
             while (true)
             {
@@ -179,12 +187,17 @@ namespace TestMachine
                     number = 0;
                     return AnswerKind.Which;
                 }
+                if (lanesCanBeAsked && text.Equals("l", StringComparison.OrdinalIgnoreCase))
+                {
+                    number = 0;
+                    return AnswerKind.Lanes;
+                }
                 bool about = text.StartsWith('?');
                 if (int.TryParse(about ? text[1..].Trim() : text, out number) && number >= (canGoBack && !about ? 0 : 1) && number <= most)
                 {
                     return about ? AnswerKind.About : AnswerKind.Pick;
                 }
-                Console.WriteLine($"   That isn't a number from {(canGoBack ? 0 : 1)} to {most}, or ? and one from 1 to {most}, or ? alone.");
+                Console.WriteLine($"   That isn't a number from {(canGoBack ? 0 : 1)} to {most}, or ? and one from 1 to {most}, or ? alone{(lanesCanBeAsked ? ", or l" : "")}.");
             }
         }
         /// <summary>

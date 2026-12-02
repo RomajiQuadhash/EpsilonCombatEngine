@@ -49,7 +49,7 @@ Right after the button line, TestMachine writes the prompt itself (like `   > ` 
 | Choosing a seed | Scenario's own (`-`). Any whole number can be typed instead |
 | Choosing the rules | Each scenario's own (`0`), then one per ruleset by its number |
 | "Press Enter" moments (to start a fight, back to the menu, to close) | one button: Start, Back to the menu, or Close, whose key is `.` |
-| A player's turn: what to do | one per choice, then About a choice (`?`), which opens a list of its own: one button per choice, sending its number, and Back (`0`). Picking one describes it and shows its timeline. Typing `?2` does the same at once |
+| A player's turn: what to do | one per choice, then About a choice (`?`), which opens a list of its own: one button per choice, sending its number, and Back (`0`). Picking one describes it and shows its timeline. Typing `?2` does the same at once. Then Timeline (`l`), which draws everyone's timeline as it stands |
 | A player's turn: at whom | one per target, then Preview (`?`), which opens a list of its own: one button per target and Back (`0`). Picking one shows the timeline if the choice were aimed there. Then Back (`0`) |
 
 ## Discord's limits to plan for
