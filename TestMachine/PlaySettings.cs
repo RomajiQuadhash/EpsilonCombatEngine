@@ -24,6 +24,10 @@ namespace TestMachine
         /// </summary>
         public int? Seed { get; set; }
         /// <summary>
+        /// True to draw every combatant's timeline as a lane at the start of each turn. --lanes
+        /// </summary>
+        public bool Lanes { get; set; }
+        /// <summary>
         /// The ruleset for every fight, in place of each scenario's own. Null to leave it to the scenario, which is "initial" unless it names another. --tuning name
         /// </summary>
         public string? Tuning { get; set; }
@@ -45,6 +49,7 @@ namespace TestMachine
                 Auto = args.Contains("--auto"),
                 Exact = args.Contains("--exact"),
                 Floating = args.Contains("--double"),
+                Lanes = args.Contains("--lanes"),
                 Seed = seedAt >= 0 && seedAt + 1 < args.Length && int.TryParse(args[seedAt + 1], out int given) ? given : null,
                 Tuning = tuningAt >= 0 && tuningAt + 1 < args.Length ? args[tuningAt + 1] : null,
                 RulesetNames = rulesetNames,
@@ -59,6 +64,10 @@ namespace TestMachine
             if (Exact)
             {
                 parts.Add("exact stat fractions");
+            }
+            if (Lanes)
+            {
+                parts.Add("lanes");
             }
             parts.Add(Seed is int seed ? $"seed {seed}" : "scenario's own seed");
             parts.Add(Tuning is string tuning ? $"{tuning} rules" : "scenario's own rules");
@@ -78,6 +87,7 @@ namespace TestMachine
                 Console.WriteLine($"   3. Stat changes shown as: {(Exact ? "exact fractions (7:5)" : "rounded against 1 (1.40:1)")}");
                 Console.WriteLine($"   4. Seed: {(Seed is int seed ? seed.ToString() : "the scenario's own (Examples), or random (Battles)")}");
                 Console.WriteLine($"   5. Rules: {Tuning ?? $"the scenario's own ({Rulesets.InitialName} unless it names another)"}");
+                Console.WriteLine($"   6. Timeline lanes for each fighter at each turn: {(Lanes ? "on" : "off")}");
                 Console.WriteLine("   0. back to the menu");
                 Console.Write("Pick a number to change it: ");
                 string? line = Console.ReadLine();
@@ -98,6 +108,9 @@ namespace TestMachine
                         Console.Write("Seed (a whole number, or nothing for the scenario's own): ");
                         string? seedText = Console.ReadLine()?.Trim();
                         Seed = int.TryParse(seedText, out int given) ? given : null;
+                        break;
+                    case "6":
+                        Lanes = !Lanes;
                         break;
                     case "5":
                         Console.WriteLine("   0. each scenario's own");

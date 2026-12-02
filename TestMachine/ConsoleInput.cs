@@ -14,7 +14,9 @@ namespace TestMachine
     /// Claude written, Romaji approved
     /// </remarks>
     /// <typeparam name="T">The numeric type used for the combat's timeline</typeparam>
-    internal sealed class ConsoleInput<T>(FightLog<T> log) : IPlayerInput<T> where T : INumber<T>
+    /// <param name="log">What writes the fight, which also keeps its lanes</param>
+    /// <param name="lanes">True to draw every combatant's lane at the start of each turn</param>
+    internal sealed class ConsoleInput<T>(FightLog<T> log, bool lanes) : IPlayerInput<T> where T : INumber<T>
     {
         public Candidate<T>? Choose(Combatant<T> clonedCombatant, Combat<T> simulationBase, IReadOnlyList<Candidate<T>> candidates)
         {
@@ -22,7 +24,11 @@ namespace TestMachine
             Console.WriteLine();
             Console.WriteLine($"{FightLog<T>.Show(log.Now),5} ==== {name}'s turn ".PadRight(60, '='));
             log.PrintEveryone(simulationBase);
-            log.PrintUpcoming(simulationBase);
+            FightLog<T>.PrintUpcoming(simulationBase);
+            if (lanes)
+            {
+                log.PrintLanes(simulationBase);
+            }
             if (candidates.Count == 0)
             {
                 Console.WriteLine("   Nothing it can do. It waits.");

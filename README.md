@@ -61,6 +61,8 @@ dotnet run --project TestMachine -- path/to/your-fight.json
 
 `--double` plays on a timeline of floating point times (`double`) instead of whole numbers (`int`). The two can come out a few points apart.
 
+`--lanes` draws each combatant's timeline at each of your turns, like a subway map, to fit 80 columns: the stops are the moments where something happens, labelled with how far away they are, with a character for each key moment (a turn, a hit, a Guard Staggered or Broken, a knock out) and several at once written in `[ ]`. Damage running on a fighter is drawn above its lane as `/===\`, and one that overlaps it below as `\===/`, so an overlap that Breaks a Guard is plain to see.
+
 `--tuning hard` plays under the ruleset in `tuning/hard.json` instead of the numbers the engine was made with (`initial`). Rulesets are for testing variants only: the final version is meant to hardwire one in. Examples are made for `initial` and warn when played under anything else.
 
 Every one of these can also be changed from the menu (`o` for options), so nobody needs to know about them.

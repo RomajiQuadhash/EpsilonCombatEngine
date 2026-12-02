@@ -39,6 +39,10 @@ namespace TestMachine
         /// </summary>
         private readonly List<string> _heldRolls = [];
         /// <summary>
+        /// What has happened to each combatant so far, for drawing their lanes.
+        /// </summary>
+        public LaneRecorder<T> Lanes { get; } = new();
+        /// <summary>
         /// A time for showing: as it is for a whole number, and to two places at most for one that isn't.
         /// </summary>
         public static string Show(T time)
@@ -65,6 +69,7 @@ namespace TestMachine
         /// </summary>
         public void Listen()
         {
+            Lanes.Sample(_combat, Now);
             _combat.TimeAdvanced += amount =>
             {
                 FlushRolls();
@@ -97,6 +102,7 @@ namespace TestMachine
             };
             _combat.CombatantStateChanged += change =>
             {
+                Lanes.NoteState(change, Now);
                 FlushRolls();
                 string now = change.Now switch { CombatantState.KnockedOut => "KNOCKED OUT", CombatantState.Dead => "DEAD", _ => "is back up" };
                 Line("!!", _combat.NameOf(change.Combatant.UUID), now);
@@ -106,7 +112,12 @@ namespace TestMachine
                 FlushRolls();
                 Line("", _combat.NameOf(combatant.UUID), "turn passes");
             };
-            _combat.EventOccurred += occurred => Write(occurred.Event);
+            _combat.EventOccurred += occurred =>
+            {
+                Lanes.NoteEvent(_combat, occurred.Event, Now);
+                Lanes.Sample(_combat, Now);
+                Write(occurred.Event);
+            };
         }
         /// <summary>
         /// Writes the line for one event that occurred, if it is one worth a line.
@@ -138,7 +149,7 @@ namespace TestMachine
                     FlushRolls();
                     string kind = change is DamagePhaseEvent<T> ? (change is BleedEvent<T> ? "bleeding" : "damage") : "healing";
                     string source = SourceOf(change);
-                    Line("~", Name(owner), change.IsFinished ? $"{kind}{source} ends   ({FightLog<T>.Health(owner)})" : $"{kind}{source} starts, until {Show(Now + change.ApplyTime)}   ({FightLog<T>.Health(owner)})");
+                    Line("~", Name(owner), change.IsFinished ? $"{kind}{source} ends   ({FightLog<T>.Health(owner)})" : $"{kind}{source} starts, for {Show(change.ApplyTime)}   ({FightLog<T>.Health(owner)})");
                     break;
                 case InstantDamageEvent<T> instant when OwnerOfHealth(instant.MeterAppliedTo) is Combatant<T> owner:
                     FlushRolls();
@@ -146,7 +157,7 @@ namespace TestMachine
                     break;
                 case TempInstantChange<T, Rational<long>> stat when StatOf(stat.MeterAppliedTo) is (Combatant<T> owner, string statName):
                     FlushRolls();
-                    Line(stat.IsFinished ? "-" : "+", Name(owner), stat.IsFinished ? $"{statName} change ends" : $"{statName} {(stat.Change > Rational<long>.Zero ? "up" : "down")}, until {Show(Now + stat.ApplyTime)}");
+                    Line(stat.IsFinished ? "-" : "+", Name(owner), stat.IsFinished ? $"{statName} change ends" : $"{statName} {(stat.Change > Rational<long>.Zero ? "up" : "down")}, for {Show(stat.ApplyTime)}");
                     break;
             }
         }
@@ -171,12 +182,12 @@ namespace TestMachine
         }
         private static string Health(Combatant<T> combatant) => $"{combatant.Health}/{combatant.HealthMeter.MaxValue}";
         /// <summary>
-        /// ", until" when a status that has just started ends, for one that ends at a set time. Nothing for one that ends when a meter reaches a value,
+        /// ", for" how long a status that has just started lasts, for one that ends at a set time. Nothing for one that ends when a meter reaches a value,
         /// since that has no time to give.
         /// </summary>
         private string Until(IStatusEvent<T> status)
         {
-            return status is StatusCard<T> card && !card.TimeRemaining.IsNever ? $", until {Show(Now + card.TimeRemaining.Time)}" : "";
+            return status is StatusCard<T> card && !card.TimeRemaining.IsNever ? $", for {Show(card.TimeRemaining.Time)}" : "";
         }
         private static string Describe(GuardTransition transition)
         {
@@ -230,6 +241,16 @@ namespace TestMachine
             return null;
         }
         /// <summary>
+        /// Draws every combatant's lane: what has happened so far, and what a forecast of doing nothing says is already on its way.
+        /// </summary>
+        /// <param name="simulationBase">The combat as it is now, which is cloned for the forecast and not changed</param>
+        public void PrintLanes(Combat<T> simulationBase)
+        {
+            LaneRecorder<T> future = new();
+            future.Forecast((Combat<T>)simulationBase.CloneForSimulation(), Now);
+            LaneChart<T>.Print(simulationBase, Lanes, future, Now);
+        }
+        /// <summary>
         /// Writes everyone in a combat as they stand: health, state, Guard, how soon each one's turn comes, stat changes, meters and statuses.
         /// </summary>
         public void PrintEveryone(Combat<T> combat)
@@ -247,7 +268,7 @@ namespace TestMachine
                     : combat.BleedOutlookFor(combatant);
                 string bleeding = outlook switch { BleedOutlook.Fatal => " BLEEDING OUT", BleedOutlook.Bleeding => " bleeding", _ => "" };
                 string guard = view.Guard is null ? "" : $" Guard {view.Guard}";
-                string turn = view.HasTurnComing ? $" turn at {Show(Now + view.TimeToTurn)}" : "";
+                string turn = view.HasTurnComing ? $" turn in {Show(view.TimeToTurn)}" : "";
                 string state = view.State switch { CombatantState.KnockedOut => "KO", CombatantState.Dead => "DEAD", _ => "" };
                 string side = view.IsPlayerControlled ? "*" : " ";
                 Console.WriteLine($"   {side} {view.Name.PadRight(width)} {view.Health,4}/{view.MaxHealth,-4} {Bar(view.Health, view.MaxHealth)} {state,-4}{guard}{bleeding}{turn} {stats} {meters} {statuses}".TrimEnd());
@@ -265,7 +286,7 @@ namespace TestMachine
         /// Writes what is already on its way in a combat, soonest first: attacks that will land, damage and statuses that will end, and turns.
         /// This is what is fixed already. Anyone who decides before then can add to it.
         /// </summary>
-        public void PrintUpcoming(Combat<T> combat)
+        public static void PrintUpcoming(Combat<T> combat)
         {
             //Held events have no time yet, and are listed last
             List<(bool Held, T Time, string What)> coming = [];
@@ -273,29 +294,55 @@ namespace TestMachine
             {
                 TimeOrNever<T> remaining = pending.TimeRemaining;
                 bool held = remaining.IsNever;
-                T at = held ? T.Zero : Now + remaining.Time;
-                string? what = pending switch
+                T temporalDistance = held ? T.Zero : remaining.Time;
+                //What the event is, in words, or null for one that isn't worth a line
+                string? what = null;
+                switch (pending)
                 {
-                    BeatEvent<T> { Face: ActionFace face } beat when !beat.IsAbandoned =>
-                        $"{combat.NameOf(face.UserSlot)}'s {face.Name}{(beat.Order == 0 ? "" : $" (beat {beat.Order + 1})")} lands{At(combat, face)}{(held ? " (held: Paused)" : "")}",
-                    TurnCard<T> turn => $"{combat.NameOf(turn.Combatant.UUID)}'s turn{(held ? " (held)" : "")}",
-                    DamagePhaseEvent<T> phase when !phase.IsFinished && OwnerOfHealth(combat, phase.MeterAppliedTo) is Combatant<T> owner =>
-                        phase.LifeCyclePhase == ApplyOrRemove.Remove
-                            ? $"{(phase is BleedEvent<T> ? "bleeding" : "damage")} on {combat.NameOf(owner.UUID)}{Source(combat, phase)} ends"
-                            : $"damage on {combat.NameOf(owner.UUID)}{Source(combat, phase)} starts",
-                    TimedTempChange<T, int> { IsFinished: false, LifeCyclePhase: ApplyOrRemove.Remove } heal when OwnerOfHealth(combat, heal.MeterAppliedTo) is Combatant<T> owner =>
-                        $"healing on {combat.NameOf(owner.UUID)}{Source(combat, heal)} ends",
-                    StatusCard<T> { LifeCyclePhase: ApplyOrRemove.Remove, IsFinished: false, IsCancelled: false } status =>
-                        $"{status.Status} on {combat.NameOf(status.Target.UUID)} ends",
-                    StatusCard<T> { LifeCyclePhase: ApplyOrRemove.Apply, IsFinished: false, IsCancelled: false } status =>
-                        $"{status.Status} on {combat.NameOf(status.Target.UUID)} starts",
-                    TempInstantChange<T, Rational<long>> { IsFinished: false, LifeCyclePhase: ApplyOrRemove.Remove } stat when StatOf(combat, stat.MeterAppliedTo) is (Combatant<T> owner, string statName) =>
-                        $"{combat.NameOf(owner.UUID)}'s {statName} change ends",
-                    _ => null,
-                };
+                    case BeatEvent<T> { Face: ActionFace face } beat when !beat.IsAbandoned:
+                    {
+                        string user = combat.NameOf(face.UserSlot);
+                        string whichBeat = beat.Order == 0 ? "" : $" (beat {beat.Order + 1})";
+                        string heldNote = held ? " (held: Paused)" : "";
+                        what = $"{user}'s {face.Name}{whichBeat} lands{At(combat, face)}{heldNote}";
+                        break;
+                    }
+                    case TurnCard<T> turn:
+                    {
+                        string heldNote = held ? " (held)" : "";
+                        what = $"{combat.NameOf(turn.Combatant.UUID)}'s turn{heldNote}";
+                        break;
+                    }
+                    case DamagePhaseEvent<T> phase when !phase.IsFinished && OwnerOfHealth(combat, phase.MeterAppliedTo) is Combatant<T> owner:
+                    {
+                        string target = combat.NameOf(owner.UUID);
+                        if (phase.LifeCyclePhase == ApplyOrRemove.Remove)
+                        {
+                            string kind = phase is BleedEvent<T> ? "bleeding" : "damage";
+                            what = $"{kind} on {target}{Source(combat, phase)} ends";
+                        }
+                        else
+                        {
+                            what = $"damage on {target}{Source(combat, phase)} starts";
+                        }
+                        break;
+                    }
+                    case TimedTempChange<T, int> { IsFinished: false, LifeCyclePhase: ApplyOrRemove.Remove } heal when OwnerOfHealth(combat, heal.MeterAppliedTo) is Combatant<T> owner:
+                        what = $"healing on {combat.NameOf(owner.UUID)}{Source(combat, heal)} ends";
+                        break;
+                    case StatusCard<T> { LifeCyclePhase: ApplyOrRemove.Remove, IsFinished: false, IsCancelled: false } status:
+                        what = $"{status.Status} on {combat.NameOf(status.Target.UUID)} ends";
+                        break;
+                    case StatusCard<T> { LifeCyclePhase: ApplyOrRemove.Apply, IsFinished: false, IsCancelled: false } status:
+                        what = $"{status.Status} on {combat.NameOf(status.Target.UUID)} starts";
+                        break;
+                    case TempInstantChange<T, Rational<long>> { IsFinished: false, LifeCyclePhase: ApplyOrRemove.Remove } stat when StatOf(combat, stat.MeterAppliedTo) is (Combatant<T> owner, string statName):
+                        what = $"{combat.NameOf(owner.UUID)}'s {statName} change ends";
+                        break;
+                }
                 if (what is not null && (!held || pending is BeatEvent<T> or TurnCard<T>))
                 {
-                    coming.Add((held, at, what));
+                    coming.Add((held, temporalDistance, what));
                 }
             }
             if (coming.Count == 0)
@@ -305,7 +352,7 @@ namespace TestMachine
             Console.WriteLine("   Coming up:");
             foreach ((bool held, T time, string what) in coming.OrderBy(entry => entry.Held).ThenBy(entry => entry.Time).Take(14))
             {
-                Console.WriteLine($"   {(held ? "?" : Show(time)),5}  {what}");
+                Console.WriteLine($"   {(held ? "?" : T.IsZero(time) ? "now" : "in " + Show(time)),7}  {what}");
             }
         }
         private static string At(Combat<T> combat, ActionFace face)
