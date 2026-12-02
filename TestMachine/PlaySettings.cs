@@ -1,8 +1,11 @@
+using System.Text.Json;
+
 namespace TestMachine
 {
     /// <summary>
     /// How fights are played: who chooses for the players, the kind of timeline, how stat changes are shown, the seed, and the ruleset.
-    /// They start from the command line, and the menu's options screen changes them, so someone who starts the program by double-clicking it never needs an argument.
+    /// They start from TestMachine.defaults.json, the command line changes them for one run, and the menu's options screen changes them for the rest of it,
+    /// so someone who starts the program by double-clicking it never needs an argument.
     /// </summary>
     /// <remarks>Claude written, Romaji approved</remarks>
     internal sealed class PlaySettings
@@ -32,28 +35,84 @@ namespace TestMachine
         /// </summary>
         public string? Tuning { get; set; }
         /// <summary>
+        /// The ruleset for a scenario that doesn't name its own, when Tuning doesn't pick one for everything. "rules" in TestMachine.defaults.json, and initial without it.
+        /// </summary>
+        public string DefaultRules { get; set; } = Rulesets.InitialName;
+        /// <summary>
+        /// The name of the file of start-up settings, found the way the scenario folder is.
+        /// </summary>
+        public const string DefaultsFileName = "TestMachine.defaults.json";
+        /// <summary>
         /// The rulesets that can be picked, for the options screen.
         /// </summary>
         public IReadOnlyList<string> RulesetNames { get; init; } = [Rulesets.InitialName];
         /// <summary>
-        /// Reads the settings from the command line. Anything not given is left at its default.
+        /// Reads the settings: TestMachine.defaults.json if there is one, then the command line on top.
+        /// A flag on the command line only switches something on, and --int or --double picks the timeline, so the file says how a run starts and a flag changes one run.
         /// </summary>
         /// <param name="args">The command line</param>
         /// <param name="rulesetNames">The rulesets that can be picked</param>
-        public static PlaySettings FromArguments(string[] args, IReadOnlyList<string> rulesetNames)
+        /// <param name="problem">What was wrong with the defaults file, if anything. Its settings are then left out</param>
+        public static PlaySettings FromDefaultsAndArguments(string[] args, IReadOnlyList<string> rulesetNames, out string? problem)
         {
+            PlaySettings settings = new() { RulesetNames = rulesetNames };
+            problem = null;
+            if (ScenarioMenu.FindFile(DefaultsFileName) is string path)
+            {
+                try
+                {
+                    //Read into a copy and only kept if the whole file can be read, so a file with a mistake is left out entirely and not halfway
+                    PlaySettings read = new() { RulesetNames = rulesetNames };
+                    read.ReadDefaults(File.ReadAllText(path));
+                    settings = read;
+                }
+                catch (Exception e) when (e is JsonException or IOException or FormatException or InvalidOperationException)
+                {
+                    problem = $"Couldn't read {path}, so it was left out: {e.Message}";
+                }
+            }
             int seedAt = Array.IndexOf(args, "--seed");
             int tuningAt = Array.IndexOf(args, "--tuning");
-            return new PlaySettings
+            settings.Auto |= args.Contains("--auto");
+            settings.Exact |= args.Contains("--exact");
+            settings.Lanes |= args.Contains("--lanes");
+            settings.Floating = args.Contains("--double") || (!args.Contains("--int") && settings.Floating);
+            if (seedAt >= 0 && seedAt + 1 < args.Length && int.TryParse(args[seedAt + 1], out int given))
             {
-                Auto = args.Contains("--auto"),
-                Exact = args.Contains("--exact"),
-                Floating = args.Contains("--double"),
-                Lanes = args.Contains("--lanes"),
-                Seed = seedAt >= 0 && seedAt + 1 < args.Length && int.TryParse(args[seedAt + 1], out int given) ? given : null,
-                Tuning = tuningAt >= 0 && tuningAt + 1 < args.Length ? args[tuningAt + 1] : null,
-                RulesetNames = rulesetNames,
-            };
+                settings.Seed = given;
+            }
+            if (tuningAt >= 0 && tuningAt + 1 < args.Length)
+            {
+                settings.Tuning = args[tuningAt + 1];
+            }
+            return settings;
+        }
+        /// <summary>
+        /// Takes the settings a defaults file gives. One it leaves out keeps the value it had.
+        /// </summary>
+        /// <exception cref="FormatException">If a setting is there but isn't something it can be</exception>
+        private void ReadDefaults(string json)
+        {
+            using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            JsonElement root = document.RootElement;
+            bool Flag(string name, bool fallback) => root.TryGetProperty(name, out JsonElement value)
+                ? value.ValueKind switch { JsonValueKind.True => true, JsonValueKind.False => false, _ => throw new FormatException($"\"{name}\" has to be true or false") }
+                : fallback;
+            Auto = Flag("auto", Auto);
+            Exact = Flag("exact", Exact);
+            Lanes = Flag("lanes", Lanes);
+            if (root.TryGetProperty("timeline", out JsonElement timeline))
+            {
+                Floating = timeline.GetString() switch { "double" => true, "int" => false, _ => throw new FormatException("\"timeline\" has to be \"int\" or \"double\"") };
+            }
+            if (root.TryGetProperty("seed", out JsonElement seed))
+            {
+                Seed = seed.ValueKind == JsonValueKind.Null ? null : seed.TryGetInt32(out int whole) ? whole : throw new FormatException("\"seed\" has to be a whole number or null");
+            }
+            if (root.TryGetProperty("rules", out JsonElement rules))
+            {
+                DefaultRules = rules.GetString() ?? Rulesets.InitialName;
+            }
         }
         /// <summary>
         /// The settings in one line, for under the menu.
@@ -70,7 +129,7 @@ namespace TestMachine
                 parts.Add("lanes");
             }
             parts.Add(Seed is int seed ? $"seed {seed}" : "scenario's own seed");
-            parts.Add(Tuning is string tuning ? $"{tuning} rules" : "scenario's own rules");
+            parts.Add(Tuning is string tuning ? $"{tuning} rules" : $"scenario's own rules ({DefaultRules} if it names none)");
             return string.Join(", ", parts);
         }
         /// <summary>
@@ -86,7 +145,7 @@ namespace TestMachine
                 Console.WriteLine($"   2. Who chooses for your side: {(Auto ? "the AI" : "you")}");
                 Console.WriteLine($"   3. Stat changes shown as: {(Exact ? "exact fractions (7:5)" : "rounded against 1 (1.40:1)")}");
                 Console.WriteLine($"   4. Seed: {(Seed is int seed ? seed.ToString() : "the scenario's own (Examples), or random (Battles)")}");
-                Console.WriteLine($"   5. Rules: {Tuning ?? $"the scenario's own ({Rulesets.InitialName} unless it names another)"}");
+                Console.WriteLine($"   5. Rules: {Tuning ?? $"the scenario's own ({DefaultRules} unless it names another)"}");
                 Console.WriteLine($"   6. Timeline lanes for each fighter at each turn: {(Lanes ? "on" : "off")}");
                 Console.WriteLine("   0. back to the menu");
                 DiscordButtons.Offer([("Timeline", "1"), ("Who chooses", "2"), ("Stat display", "3"), ("Seed", "4"), ("Rules", "5"), ("Lanes", "6"),

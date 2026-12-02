@@ -28,6 +28,9 @@
     <None Include="..\tuning\**\*" LinkBase="tuning">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="..\TestMachine.defaults.json" Link="TestMachine.defaults.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

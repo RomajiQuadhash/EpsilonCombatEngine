@@ -1,0 +1,8 @@
+// Current: the ruleset to edit for trying numbers out. TestMachine.defaults.json makes it the one every scenario plays under
+// unless the scenario names its own (every Example names initial), so a change here shows in every Battle at once.
+// It starts out the same as initial. Copy a line from another ruleset in this folder, or add any of these keys:
+//   maxDelayMagnitude, minDefense, guardScale, guardHealDuration, bleedLimit, spilloverLeachTime, standardDelay, firstTurnDelay,
+//   accuracyBonusMax, accuracyBonusSharpness, minHitRate, maxHitRate, barelyMultiplier, directBonus, directBonusVariance
+// Rulesets are for testing variants. The final version is meant to hardwire one in.
+{
+}

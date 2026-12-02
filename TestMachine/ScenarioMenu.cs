@@ -52,12 +52,24 @@ namespace TestMachine
         /// <returns>The folder, or null if there is none</returns>
         public static string? FindFolder(string name)
         {
+            return Find(name, Directory.Exists);
+        }
+        /// <summary>
+        /// Looks for a file by name the way FindFolder looks for a folder.
+        /// </summary>
+        /// <returns>The file, or null if there is none</returns>
+        public static string? FindFile(string name)
+        {
+            return Find(name, File.Exists);
+        }
+        private static string? Find(string name, Func<string, bool> exists)
+        {
             foreach (string start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
             {
                 for (DirectoryInfo? at = new(start); at is not null; at = at.Parent)
                 {
                     string candidate = Path.Combine(at.FullName, name);
-                    if (Directory.Exists(candidate))
+                    if (exists(candidate))
                     {
                         return candidate;
                     }

@@ -29,6 +29,7 @@ dotnet run --project TestMachine -- path/to/scenario.json --auto --seed 1
 - `--seed N` makes the run repeatable. Without it the seed is random and is printed on the first line.
 - `--exact` shows stat multipliers as exact fractions (`2:3`) and not rounded against 1 (`1:1.50`).
 - `--lanes` draws each combatant's timeline as a lane at each turn, from what happened and a forecast of what is on its way. It is the quickest way to see whether two attacks overlap.
+- `TestMachine.defaults.json` is what every run starts with, and its `rules` (`current`) is the ruleset for every scenario that names none. Judge a Battle under the ruleset you mean, by naming it with `--tuning`, since `current` is Romaji's to change for testing.
 - `--tuning name` plays under a ruleset from `tuning/` (a file there, without `.json`) in place of each scenario's own. `initial` is the numbers the engine was made with.
 - `--double` plays on a floating point timeline (`double`) and not a whole-number one (`int`). Ticks and rounding fall differently, so check an Example on both: it should end the same way on each, even if a few points or moments apart.
 - With no path it shows a menu of the scenarios in `scenario/`. A path can be a scenario folder or a config file.
