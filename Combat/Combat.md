@@ -337,6 +337,7 @@ A prediction is the real thing run forward on a clone. There is no separate esti
 - **An outcome says,** for each combatant: its health and state at the end, whether it went down and when, when it would next be able to decide, and each change of its Guard's state. The Guard meter's number is never given.
 - **Every "when" is how long from when the forecast was made.**
 - **"Next able to decide" is how far a prediction can be trusted.** Past that, someone else gets a say.
+- **An outcome says how much damage and healing each combatant took** (`DamageTaken`, `HealingTaken`), read off its health meter every time something occurs. *Why:* health shows 0 for anyone down, so a hit on someone who goes down either way would otherwise leave no trace. Damage and healing running at the same time only count for what they come to together.
 - `BleedOutlookFor` says whether a bleeding combatant dies if nothing is done: not bleeding, bleeding, or fatal.
 - **The forecast of doing nothing is kept.** Every other forecast is compared with it and `BleedOutlookFor` reads it, so it is asked for far more often than it changes. The combat hands the same one back until something changes: a step, actions applied, an event put on the timeline, a combatant coming or going. A clone made in the meantime starts with it.
 

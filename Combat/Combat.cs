@@ -436,13 +436,30 @@ namespace Combat
                     wentDownAt.TryAdd(change.Combatant.UUID, change.Time);
                 }
             }
+            //Health lost and gained, read off each health meter every time something occurs. The meter and not Health, which shows 0 for anyone down
+            Dictionary<int, (int Last, int Damage, int Healing)> healthFlow = Combatants.ToDictionary(c => c.UUID, c => (c.HealthMeter.CurrentValue, 0, 0));
+            void NoteHealth()
+            {
+                foreach (Combatant<T> combatant in Combatants)
+                {
+                    int now = combatant.HealthMeter.CurrentValue;
+                    (int last, int damage, int healing) = healthFlow.GetValueOrDefault(combatant.UUID, (now, 0, 0));
+                    healthFlow[combatant.UUID] = (now, damage + Math.Max(0, last - now), healing + Math.Max(0, now - last));
+                }
+            }
+            void NoteHealthAfter(OccurredEvent<T> occurred)
+            {
+                NoteHealth();
+            }
             EventOccurred += NoteEvent;
+            EventOccurred += NoteHealthAfter;
             CombatantStateChanged += NoteState;
             try
             {
                 int steps = 0;
                 while (Step() != CombatStepResult.Ended)
                 {
+                    NoteHealth();
                     if (++steps > SimulationStepLimit)
                     {
                         throw new InvalidOperationException($"The simulation didn't end within {SimulationStepLimit} steps");
@@ -452,6 +469,7 @@ namespace Combat
             finally
             {
                 EventOccurred -= NoteEvent;
+                EventOccurred -= NoteHealthAfter;
                 CombatantStateChanged -= NoteState;
             }
             Dictionary<int, CombatantOutcome<T>> combatants = [];
@@ -470,7 +488,8 @@ namespace Combat
                 int slot = combatant.UUID;
                 combatants[slot] = new CombatantOutcome<T>(slot, combatant.IsPlayerControlled, combatant.Health, combatant.HealthMeter.MaxValue, combatant.State,
                     wentDownAt.ContainsKey(slot), wentDownAt.GetValueOrDefault(slot, T.Zero), nextTurnAt.ContainsKey(slot), nextTurnAt.GetValueOrDefault(slot, T.Zero),
-                    guardChanges.TryGetValue(slot, out List<GuardChange<T>>? changes) ? changes : []);
+                    guardChanges.TryGetValue(slot, out List<GuardChange<T>>? changes) ? changes : [],
+                    healthFlow.TryGetValue(slot, out (int Last, int Damage, int Healing) flow) ? flow.Damage : 0, flow.Healing);
             }
             return new Outcome<T>(Timeline.TerminationReason, Clock, combatants, TurnsNoted.ToList(), playerTurns);
         }

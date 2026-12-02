@@ -31,7 +31,7 @@ namespace TestMachine
             Outcome<T> ifNothing = simulationBase.ForecastNothing();
             //Grouped by Choice, in the order the combatant lists them
             List<List<Candidate<T>>> actions = [.. candidates.GroupBy(candidate => candidate.Choice).Select(group => group.ToList())];
-            Dictionary<Candidate<T>, string> predictions = candidates.ToDictionary(candidate => candidate, candidate => Predict(simulationBase, candidate, ifNothing));
+            Dictionary<Candidate<T>, string> predictions = candidates.ToDictionary(candidate => candidate, candidate => Predict(simulationBase, clonedCombatant.UUID, candidate, ifNothing));
             while (true)
             {
                 Console.WriteLine("   What does it do?");
@@ -96,44 +96,70 @@ namespace TestMachine
             }
         }
         /// <summary>
-        /// When a Choice would land and when the combatant would next decide, as times in the fight, worked out from its speed right now.
+        /// How long from now a Choice would land and the combatant would next decide, worked out from its speed right now.
         /// </summary>
         private string Timing(Combatant<T> combatant, Choice choice)
         {
             AttackParameters parameters = choice.Parameters;
             T windup = combatant.SpeedAdjusted(AttackWorking.ToTime<T>(parameters.Windup));
             T next = windup + AttackWorking.ToTime<T>(parameters.OwnTime) + combatant.SpeedAdjusted(AttackWorking.ToTime<T>(parameters.DelayAfter));
-            string lands = parameters.Beats.Count == 0 ? "" : $"lands {FightLog<T>.Show(log.Now + windup + AttackWorking.ToTime<T>(parameters.Beats[0].Offset))}, ";
+            string lands = parameters.Beats.Count == 0 ? "" : $"lands in {FightLog<T>.Show(windup + AttackWorking.ToTime<T>(parameters.Beats[0].Offset))}, ";
             string cost = parameters.Costs is null ? "" : " " + string.Join(" ", parameters.Costs.Select(cost => $"{cost.Meter}-{cost.Amount}"));
-            return $"[{lands}next {FightLog<T>.Show(log.Now + next)}{cost}]";
+            return $"[{lands}next in {FightLog<T>.Show(next)}{cost}]";
         }
         private static string TargetsOf(Combat<T> simulationBase, Candidate<T> candidate)
         {
             return candidate.Choice.Kind != ChoiceKind.Attack || candidate.Choice.Targets == TargetKind.Self ? "" : $"at {string.Join(", ", candidate.TargetSlots.Select(simulationBase.NameOf))}: ";
         }
         /// <summary>
-        /// What a candidate is predicted to lead to, against doing nothing: health changes, who goes down and when, Guard changes, and the ending if it changes it.
-        /// The prediction assumes every hit lands and is Normal, and that nobody decides anything more.
+        /// What a candidate is predicted to lead to, against doing nothing, run to the end: the damage and healing each combatant takes (and what it would take without this choice),
+        /// who goes down and how long from now, Guard changes, and the ending if it changes it. Times are how long from now.
         /// </summary>
-        private string Predict(Combat<T> simulationBase, Candidate<T> candidate, Outcome<T> ifNothing)
+        /// <remarks>
+        /// Damage is counted on the health meter, since health shows 0 for anyone down: a hit on someone who goes down either way still shows, and so does them going down sooner.
+        /// Someone on your side going down is shown even if it happens either way, since it is what most needs seeing.
+        /// The prediction assumes every hit lands and is Normal, and that nobody decides anything more, so it is only good until someone's next turn.
+        /// </remarks>
+        /// <param name="slot">The slot of the combatant deciding</param>
+        private string Predict(Combat<T> simulationBase, int slot, Candidate<T> candidate, Outcome<T> ifNothing)
         {
             Outcome<T> outcome = simulationBase.OutcomeOf(candidate.Actions);
+            bool mySide = outcome.Combatants[slot].IsPlayerControlled;
             List<string> effects = [];
             foreach (CombatantOutcome<T> after in outcome.Combatants.Values)
             {
-                CombatantOutcome<T> otherwise = ifNothing.Combatants[after.Slot];
-                int change = after.Health - otherwise.Health;
-                string name = simulationBase.NameOf(after.Slot);
-                if (after.State != otherwise.State)
+                CombatantOutcome<T> before = ifNothing.Combatants[after.Slot];
+                List<string> parts = [];
+                bool changed = after.DamageTaken != before.DamageTaken || after.HealingTaken != before.HealingTaken;
+                if (after.DamageTaken > 0 || before.DamageTaken > 0)
                 {
-                    string state = after.State switch { CombatantState.KnockedOut => "KO", CombatantState.Dead => "DEAD", _ => "up" };
-                    effects.Add($"{name} {state}" + (after.WentDown ? $" at {FightLog<T>.Show(log.Now + after.WentDownAt)}" : ""));
+                    parts.Add((after.DamageTaken == 0 ? "no damage" : $"-{after.DamageTaken}") + (after.DamageTaken != before.DamageTaken ? $" ({before.DamageTaken} without it)" : ""));
                 }
-                else if (change != 0)
+                if (after.HealingTaken > 0 || before.HealingTaken > 0)
                 {
-                    effects.Add($"{name} {change:+#;-#}");
+                    parts.Add((after.HealingTaken == 0 ? "no healing" : $"+{after.HealingTaken}") + (after.HealingTaken != before.HealingTaken ? $" ({before.HealingTaken} without it)" : ""));
                 }
-                foreach (GuardChange<T> guard in after.GuardChanges.Where(g => !otherwise.GuardChanges.Contains(g)))
+                string down = after.State == CombatantState.Dead ? "DEAD" : "KO";
+                string downIn = $"in {FightLog<T>.Show(after.WentDownAt)}";
+                if (after.State != before.State)
+                {
+                    parts.Add(after.WentDown ? $"{down} {downIn}" : "stays up");
+                    changed = true;
+                }
+                else if (after.WentDown && before.WentDown && after.WentDownAt != before.WentDownAt)
+                {
+                    //Going down sooner (or later) is a change even when the end is the same
+                    parts.Add($"{down} {downIn}, not in {FightLog<T>.Show(before.WentDownAt)}");
+                    changed = true;
+                }
+                else if (after.WentDown && after.IsPlayerControlled == mySide)
+                {
+                    parts.Add($"{down} {downIn} anyway");
+                    changed = true;
+                }
+                //A Guard that Breaks leaves Staggered at the same moment, which says nothing worth showing
+                foreach (GuardChange<T> guard in after.GuardChanges.Where(g => !before.GuardChanges.Contains(g)
+                    && !(g.Transition == GuardTransition.LeftStaggered && after.GuardChanges.Contains(new GuardChange<T>(g.Time, GuardTransition.BecameBroken)))))
                 {
                     string transition = guard.Transition switch
                     {
@@ -142,14 +168,20 @@ namespace TestMachine
                         GuardTransition.LeftStaggered => "unstaggered",
                         _ => "restored",
                     };
-                    effects.Add($"{name}'s Guard {transition} at {FightLog<T>.Show(log.Now + guard.Time)}");
+                    parts.Add($"Guard {transition} in {FightLog<T>.Show(guard.Time)}");
+                    changed = true;
+                }
+                //Only those this choice makes a difference to, or who go down on your side
+                if (changed)
+                {
+                    effects.Add($"{simulationBase.NameOf(after.Slot)} {string.Join(", ", parts)}");
                 }
             }
             if (outcome.Ending != ifNothing.Ending && outcome.Ending != TerminationType.NoEvents)
             {
                 effects.Add($"ends the fight: {outcome.Ending}");
             }
-            return effects.Count == 0 ? "no change predicted" : string.Join("; ", effects);
+            return effects.Count == 0 ? "no change" : string.Join("; ", effects);
         }
     }
 }
