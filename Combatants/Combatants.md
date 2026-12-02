@@ -57,12 +57,15 @@ A health meter can be given a Guard: a meter of its own, plus a GuardStrength st
 - **A chip stops at 0, which is Staggered.** A Staggered Guard still counts towards the Defense.
 - **A source that starts while the Guard is Staggered Breaks it.** From then all damage over time is divided by the Defense alone, the first source included.
 - **When a source ends, the Guard heals back what that source chipped,** over `GuardHealDuration`, not all at once.
+- **The source that Staggers the Guard holds it at 0 until that source ends.** Heals that are running or about to start stop, and what they had left is added to what that source heals back. A source that ends while the Guard is held adds its heal there too, instead of starting it.
 - **A Broken Guard is restored when it heals above 0.**
-- **Replacing a source** chips or gives back the difference at once. It can Stagger the Guard but never Breaks it.
+- **Replacing a source** chips or gives back the difference at once. It can Stagger the Guard but never Breaks it. A replacement that Staggers holds the Guard the same way.
 
 *Why the events do nothing special:* everything above happens inside `AddDamage`, `RemoveDamage` and `ReplaceDamage`. An attack only adds and removes its damage, and the Guard follows.
 
 *Why Break needs a second source:* it rewards lining attacks up. One hit however large only Staggers. This is so that it requires strategy to make overlaps, not just strength.
+
+*Why a Stagger holds the Guard:* a heal still running from an earlier hit would lift the Guard off 0 at once, so a hit that came too soon after another got a Stagger that ended almost as it started. Holding it makes a Stagger last as long as the hit that caused it, however the hits before it were timed. Nothing is lost: all of it is healed back, later. The hold ends with that hit, so a Break still needs a second source that overlaps it.
 
 *Why largest first:* when several damage phases start at the same moment, the one with the most damage in total starts first. The biggest hit is then the one that Staggers, so whatever starts with it Breaks the Guard whenever that is possible at all. Without this the order fell to chance.
 

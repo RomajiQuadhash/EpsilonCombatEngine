@@ -8,7 +8,7 @@ namespace Combatants
 {
     /// <summary>
     /// The Guard healing back what one source of damage chipped off it. It is a temporary change to the Guard meter's rate that can also be cancelled,
-    /// for when the Guard is put back to full and nothing from before should carry on.
+    /// for when the Guard is put back to full and nothing from before should carry on, or withdrawn, for when a new hit Staggers the Guard and takes over what it had left to heal.
     /// A HealthMeter makes these when a source of damage ends.
     /// </summary>
     /// <remarks>Claude written, Romaji approved</remarks>
@@ -34,6 +34,22 @@ namespace Combatants
         public void Cancel()
         {
             IsCancelled = true;
+        }
+        /// <summary>
+        /// Cancels this and says how much it still had to heal: all of it if it hadn't started, the rest if it was running, nothing if it had finished or was already cancelled.
+        /// Like Cancel, it doesn't change the meter: whoever withdraws it sets the meter's rate to what it should now be.
+        /// </summary>
+        /// <returns>How much more the Guard would have healed by this</returns>
+        public double Withdraw()
+        {
+            if (IsCancelled || IsFinished)
+            {
+                return 0;
+            }
+            //Waiting to start, the whole length is still to come. Running, only what is left of it
+            T left = LifeCyclePhase == ApplyOrRemove.Apply ? ApplyTime : TimeToEvent;
+            Cancel();
+            return DerivativeChange * RationalConversion.ConvertChecked<T, double>(left);
         }
         protected override void ApplyChange()
         {

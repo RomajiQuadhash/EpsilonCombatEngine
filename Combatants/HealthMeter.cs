@@ -58,6 +58,11 @@ namespace Combatants
         /// </summary>
         private readonly List<GuardHealEvent<T>> _guardHeals = [];
         /// <summary>
+        /// The source of damage whose chip took the Guard to 0, while it is Staggered. Null when it isn't.
+        /// A heal that would start while this source holds the Guard at 0 is added to what this source heals back instead, so the Stagger lasts until this source ends.
+        /// </summary>
+        private ModifierKey? _staggeredBy;
+        /// <summary>
         /// The state the Guard was in the last time a GuardStateCard was put on the timeline for it, which is what the next change is told apart from.
         /// </summary>
         private GuardState _shownGuardState = GuardState.Up;
@@ -406,9 +411,11 @@ namespace Combatants
         /// A Guard above 0 is chipped and stops at 0 (Staggered). A Staggered Guard is Broken. A Broken Guard is chipped further down.
         /// </summary>
         /// <param name="damage">The source of damage that is starting, as it is before Defense</param>
+        /// <param name="staggered">True if this chip took the Guard from above 0 to 0</param>
         /// <returns>How much the Guard heals back when this source ends. 0 if there is no Guard or the damage chips nothing</returns>
-        private double ChipGuard(ModInstance<T, int> damage)
+        private double ChipGuard(ModInstance<T, int> damage, out bool staggered)
         {
+            staggered = false;
             double chip = ChipOf(damage);
             if (Guard is null || chip <= 0)
             {
@@ -424,7 +431,12 @@ namespace Combatants
             {
                 //Stops at 0, and only what was actually taken off is healed back
                 healOwed = Math.Min(Guard.CurrentValue, chip);
+                staggered = chip >= Guard.CurrentValue;
                 Guard.AddInstantChange(-chip);
+                if (staggered)
+                {
+                    healOwed += TakeOverHeals();
+                }
             }
             else
             {
@@ -441,10 +453,14 @@ namespace Combatants
         /// </summary>
         private void ChipGuardFor(ModifierKey key, ModInstance<T, int> damage)
         {
-            double healOwed = ChipGuard(damage);
+            double healOwed = ChipGuard(damage, out bool staggered);
             if (healOwed > 0)
             {
                 _guardHealOwed[key] = healOwed;
+            }
+            if (staggered)
+            {
+                _staggeredBy = key;
             }
         }
         /// <summary>
@@ -468,6 +484,12 @@ namespace Combatants
                 double before = Guard.CurrentValue;
                 Guard.AddInstantChange(-difference);
                 healOwed += before - Guard.CurrentValue;
+                if (before > 0 && IsGuardStaggered)
+                {
+                    //A bigger chip that Staggers holds the Guard at 0 the same way a new one does
+                    healOwed += TakeOverHeals();
+                    _staggeredBy = key;
+                }
             }
             else if (difference < 0)
             {
@@ -496,6 +518,11 @@ namespace Combatants
                 return;
             }
             GuardState state = CurrentGuardState;
+            if (state != GuardState.Staggered)
+            {
+                //Broken or above 0: no source holds it at 0 any more
+                _staggeredBy = null;
+            }
             if (state != _shownGuardState)
             {
                 if (_shownGuardState == GuardState.Staggered)
@@ -555,6 +582,16 @@ namespace Combatants
             {
                 return;
             }
+            if (IsGuardStaggered && _staggeredBy is ModifierKey holder && holder != key && _guardHealOwed.ContainsKey(holder))
+            {
+                //Started now, this heal would lift the Guard off 0 while the source that Staggered it is still running. It waits for that source and comes back with its heal
+                _guardHealOwed[holder] += healOwed;
+                return;
+            }
+            if (_staggeredBy == key)
+            {
+                _staggeredBy = null;
+            }
             T healTime = RationalConversion.FromRational<T>(BattleTuning.GuardHealDuration);
             if (healTime <= T.Zero)
             {
@@ -574,12 +611,38 @@ namespace Combatants
             return heal.IsFinished;
         }
         /// <summary>
+        /// For a source of damage that has just Staggered the Guard: stops every heal that is running or about to start, and gives back what they still had to heal,
+        /// for that source to heal back when it ends. The Guard then stays at 0 until that source ends or something Breaks it.
+        /// </summary>
+        /// <remarks>
+        /// Without this, a heal still running from an earlier hit would lift the Guard off 0 at once, and a Stagger from a hit that came too soon after another would end
+        /// almost as it started. Nothing is lost: all of it comes back, later.
+        /// </remarks>
+        /// <returns>How much the stopped heals still had to give</returns>
+        private double TakeOverHeals()
+        {
+            if (Guard is null)
+            {
+                return 0;
+            }
+            double left = 0;
+            foreach (GuardHealEvent<T> heal in _guardHeals)
+            {
+                left += heal.Withdraw();
+            }
+            _guardHeals.Clear();
+            //Every heal is stopped, and heals are all that move the Guard, so it stays exactly where it is. Set, not added to, so no rounding is left over to creep it up
+            Guard.SetDerivative(0);
+            return left;
+        }
+        /// <summary>
         /// Puts the Guard back as if it were new: full, not Broken, not healing, and with nothing owed to it. Nothing from before carries on.
         /// Does nothing if there is no Guard.
         /// </summary>
         private void ResetGuard()
         {
             _guardHealOwed.Clear();
+            _staggeredBy = null;
             if (Guard is null)
             {
                 return;
@@ -935,6 +998,7 @@ namespace Combatants
                 }
             }
             healthClone._shownGuardState = _shownGuardState;
+            healthClone._staggeredBy = _staggeredBy;
             healthClone._guardCardsMade = _guardCardsMade;
             //The clone doesn't listen to this here. Rewiring the original's events does that, as for the leap year events.
             healthClone._guardRestored = _guardRestored is null ? null : context.GetOrClone(_guardRestored);
