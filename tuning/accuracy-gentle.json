@@ -1,0 +1,6 @@
+// A gentle curve: the accuracy multiplier levels off early (sharpness 1, from 7/2).
+// What to expect: Even moderate Precision and Evasion leads are softened. Hit rates bunch near the attack's own accuracy.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "accuracyBonusSharpness": 1,
+}

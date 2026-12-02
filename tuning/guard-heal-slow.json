@@ -1,0 +1,6 @@
+// Slow Guard regen: a Guard takes 40 to heal back what a hit chipped (from 20).
+// What to expect: A Stagger lasts much longer, so the second hit has a wide window. Breaks are easier to set up, for both sides.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "guardHealDuration": 40,
+}

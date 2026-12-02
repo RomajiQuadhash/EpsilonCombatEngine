@@ -1,0 +1,6 @@
+// A lower Defense floor: debuffed Defense can count as low as 1/4 (from 1).
+// What to expect: Only matters with Defense debuffs: stacking them can make a target take far more damage.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "minDefense": "1/4",
+}

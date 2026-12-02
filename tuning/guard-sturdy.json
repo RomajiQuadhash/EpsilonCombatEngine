@@ -1,0 +1,6 @@
+// Sturdy Guards: every chip is half as big (guardScale 1/2).
+// What to expect: Staggering takes a harder hit, so Breaking takes three overlapping sources more often than two. Guards matter a lot.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "guardScale": "1/2",
+}

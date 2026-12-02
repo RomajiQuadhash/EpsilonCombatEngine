@@ -1,0 +1,6 @@
+// Fast settling: health pays off what rounding kept back 1 every 10 (from every 50).
+// What to expect: Knock outs from settling come sooner after the last hit.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "spilloverLeachTime": 10,
+}

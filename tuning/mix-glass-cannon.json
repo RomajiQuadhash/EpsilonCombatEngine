@@ -1,0 +1,8 @@
+// Glass cannon: brittle Guards (2), big crits (1), a low Defense floor (1/4).
+// What to expect: Everything hits hard and nothing holds. Whoever lands first usually wins.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "guardScale": 2,
+  "directBonus": 1,
+  "minDefense": "1/4",
+}

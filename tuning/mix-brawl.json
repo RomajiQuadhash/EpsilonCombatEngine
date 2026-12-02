@@ -1,0 +1,8 @@
+// Brawl: Guards chip twice as hard and heal slowly (40), and Direct hits add half the power.
+// What to expect: Aggression pays: Guards fall easily and stay down, and hits land harder. Expect short, bloody fights.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "guardScale": 2,
+  "guardHealDuration": 40,
+  "directBonus": "1/2",
+}

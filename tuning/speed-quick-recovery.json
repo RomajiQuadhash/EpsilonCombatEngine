@@ -1,0 +1,6 @@
+// Quick recovery: a revived fighter acts again after 2 (from 10).
+// What to expect: Revives are much stronger, for both sides. Fights with revivers drag on.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "standardDelay": 2,
+}

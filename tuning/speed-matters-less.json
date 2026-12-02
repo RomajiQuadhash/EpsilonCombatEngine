@@ -1,0 +1,6 @@
+// Speed matters less: delays stretch to at most 3/2 the fastest's (from 3).
+// What to expect: Slow fighters keep up, and Slow and Haste do little.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "maxDelayMagnitude": "3/2",
+}

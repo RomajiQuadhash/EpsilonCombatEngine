@@ -1,0 +1,6 @@
+// Quick Guard regen: 10 to heal back (from 20).
+// What to expect: A Stagger closes fast, so the second hit has to come almost at once. Overlaps have to be tight.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "guardHealDuration": 10,
+}
