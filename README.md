@@ -20,7 +20,7 @@ Each project only knows about the ones before it:
 
 | Project | What it holds |
 |---|---|
-| `CoreMetrics` | What everything shares: cloning, and `BattleTuning`, the numbers that tune how battles feel. |
+| `CoreMetrics` | What everything shares: cloning, and `BattleTuning`, the numbers that tune how battles feel. Variants of those numbers can be tried from files in `tuning/`, for testing only. |
 | `Timeline` | The timeline and its events: what occurs when, and in what order at the same moment. |
 | `Meters` | Values that change over time and fire events at thresholds: health, stats, speed. |
 | `Combatants` | One fighter: its meters, its Guard, being knocked out, bleeding, dying, reviving, status effects, its turn. |
@@ -60,6 +60,8 @@ dotnet run --project TestMachine -- path/to/your-fight.json
 `--exact` shows stat multipliers as the exact fractions they are (`2:3`) and not rounded against 1 (`1:1.50`).
 
 `--double` plays on a timeline of floating point times (`double`) instead of whole numbers (`int`). The two can come out a few points apart.
+
+`--tuning hard` plays under the ruleset in `tuning/hard.json` instead of the numbers the engine was made with (`initial`). Rulesets are for testing variants only: the final version is meant to hardwire one in. Examples are made for `initial` and warn when played under anything else.
 
 Every one of these can also be changed from the menu (`o` for options), so nobody needs to know about them.
 

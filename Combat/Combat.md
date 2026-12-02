@@ -409,7 +409,17 @@ Plain events on the combat:
 *Why shared:* a fight needs one commander for its players and one for each way its enemies decide, not one per combatant, and a combatant a player decides for shouldn't have to carry AI settings. A `ChoiceCommander` keeps Choices by slot, so one can serve any number of combatants.
  The file can have `//` comments and trailing commas. An exact number can be a whole number, a decimal, or a fraction in a string (`"7/10"`). `AddTo` makes a combatant from its definition, registers it in a slot, gives it its name, and gives its commander its Choices if that is a `ChoiceCommander`. `ChoicesOf` says what they are for anything else that holds them.
 
-The numbers that tune the engine itself are not config. Those are in `BattleTuning`.
+The numbers that tune the engine itself are not a fight's config. Those are in `BattleTuning`.
+
+### Rulesets
+
+For testing variants, `BattleTuning` reads whichever `TuningValues` are in use. Combat never sets them or reads them from anywhere: whatever runs the fights chooses them with `BattleTuning.Use` before building a fight, since they shouldn't change from one fight to the next. TestMachine reads them from files in `tuning/`. The final version is meant to hardwire one set in.
+
+- **A fight is played under one ruleset.** A real combat holds the tuning (`IHoldsTuning`) from when it is made until its fight ends, and `BattleTuning.Use` is refused in between. A clone never holds it.
+- **Made, not started, counts.** The combatants are made under the tuning in use, so changing it before the first step would already be a second ruleset.
+- **A combat dropped without ending stops holding it once it is collected,** since the tuning only keeps a weak reference to it.
+
+*Why refused and not merely noticed:* a fight half under one ruleset and half under another gives a wrong answer that looks like a right one.
 
 Times in config are exact fractions and are turned into the timeline's kind of number when used. On a whole-number timeline a time that isn't whole is cut down to one, so whole numbers are the safe thing to write.
 

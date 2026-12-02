@@ -7,7 +7,7 @@ This is for a session whose job is building and tuning fight scenarios: the JSON
 - **Yours to write and change:** scenario files (JSON), and `TestMachine` when a scenario needs the sandbox to show or do something more.
 - **Ask before changing:** anything in `Combat`, and `BattleTuning` in CoreMetrics. If a scenario can't be written without an engine change, say what is missing and what you would add. Don't build it unasked.
 - **Don't change:** `Timeline`, `Meters`, `Combatants`. They are lower projects and a change there goes on `official`, by agreement.
-- **Not a scenario's job:** the numbers in `BattleTuning`. They tune the engine itself. A scenario sets attack values and combatant properties.
+- **Not a scenario's job:** the numbers in `BattleTuning`. They tune the engine itself. A scenario sets attack values and combatant properties. A scenario can name the ruleset it was made for (below), but rulesets themselves, in `tuning/`, are for testing variants and are Romaji's to add.
 
 If something in the engine looks wrong while you build a scenario, reproduce it with a seed, report it with the command that shows it, and carry on with what doesn't depend on it.
 
@@ -28,6 +28,7 @@ dotnet run --project TestMachine -- path/to/scenario.json --auto --seed 1
 - `--auto` puts the `DEFAULT` AI in place of every `PLAYER`.
 - `--seed N` makes the run repeatable. Without it the seed is random and is printed on the first line.
 - `--exact` shows stat multipliers as exact fractions (`2:3`) and not rounded against 1 (`1:1.50`).
+- `--tuning name` plays under a ruleset from `tuning/` (a file there, without `.json`) in place of each scenario's own. `initial` is the numbers the engine was made with.
 - `--double` plays on a floating point timeline (`double`) and not a whole-number one (`int`). Ticks and rounding fall differently, so check an Example on both: it should end the same way on each, even if a few points or moments apart.
 - With no path it shows a menu of the scenarios in `scenario/`. A path can be a scenario folder or a config file.
 
@@ -49,9 +50,9 @@ The file has three parts: `choices`, `combatants` and `ai`. It can have `//` com
 
 Each scenario is a folder in `scenario/Example/` or `scenario/Battle/`, holding `fight.json` and `about.txt`. The menu lists them in the order of their folder names, so the number at the front of a name sets its place.
 
-`about.txt` starts with `name:`, `description:` (one line for the menu) and, optionally, `seed:`, then a blank line, then the text shown before the fight.
+`about.txt` starts with `name:`, `description:` (one line for the menu) and, optionally, `seed:` and `tuning:` (the ruleset it was made for), then a blank line, then the text shown before the fight. A scenario is played under its own ruleset, `initial` if it names none, unless another is picked, and then it warns that it might not work as intended.
 
-- **An Example** teaches one mechanic. Using it wins and ignoring it loses, every time: give it a `seed:`, make every beat `rollsToHit: false` (unless the roll is the lesson, and then the seed holds it), and give enemies one choice they can use or an AI with `temperature: 0`, which draws nothing from the RNG. Prove it with a winning and a losing line of picks piped in: `printf '1
+- **An Example** teaches one mechanic. Using it wins and ignoring it loses, every time: give it a `seed:` and `tuning: initial` (its solution relies on exact numbers), make every beat `rollsToHit: false` (unless the roll is the lesson, and then the seed holds it), and give enemies one choice they can use or an AI with `temperature: 0`, which draws nothing from the RNG. Prove it with a winning and a losing line of picks piped in: `printf '1
 2
 ' | dotnet run --project TestMachine -- scenario/Example/03-pincer`.
 - **A Battle** is a full fight with no clean solution. No `seed:`, hit rolls welcome, enemy AI above temperature 0. Judge it with `--auto` on several seeds.
