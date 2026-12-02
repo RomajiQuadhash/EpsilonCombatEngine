@@ -2,5 +2,6 @@
 // What to expect: Damage is fully predictable once a hit's quality is known.
 // A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
 {
+  "goal": "If damage varience shouldn't exist at all",
   "directBonusVariance": 0,
 }

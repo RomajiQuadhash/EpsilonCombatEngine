@@ -1,6 +1,8 @@
 // Near-instant Guard regen: 2 to heal back (from 20).
-// What to expect: A Guard is only Staggered while the hit that chipped it is still running. Breaking needs true overlap and nothing else.
+// What to expect: A Guard is back to full almost as soon as the hit that chipped it ends, so every Stagger needs a full chip from a full Guard,
+// and a Break closes almost as soon as its damage ends. Nothing carries over from one exchange to the next.
 // A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
 {
+  "goal": "If setting up stagger after the first stagger is way too easy",
   "guardHealDuration": 2,
 }

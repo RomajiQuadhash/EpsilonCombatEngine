@@ -63,6 +63,18 @@ public class RulesetFusionTests
 
         Assert.Contains("firstTurnDelay", Assert.Single(fused.Warnings));
     }
+    [Fact(DisplayName = "A fusion's goal is the goal of each of its rulesets that has one, by name")]
+    public void KeepsEachGoal()
+    {
+        TuningConfig guard = TuningConfig.Parse("""{ "goal": "Do Guards matter if they're back at once?", "guardHealDuration": 1 }""");
+        TuningConfig hits = TuningConfig.Parse("""{ "goal": "", "directBonus": "1/2" }""");
+        TuningConfig start = TuningConfig.Parse("""{ "goal": "Who acts first?", "firstTurnDelay": 10 }""");
+
+        TuningConfig fused = TuningConfig.Fuse([("guard", guard), ("hits", hits), ("start", start)]);
+
+        Assert.Equal("guard: Do Guards matter if they're back at once?; start: Who acts first?", fused.Goal);
+        Assert.Null(TuningConfig.Fuse([("hits", hits)]).Goal);
+    }
     [Fact(DisplayName = "Every two rulesets in tuning/ that change different numbers fuse by their names joined with +, and two that share one are refused naming both")]
     public void EveryPairInTheFolderFusesOrIsRefused()
     {

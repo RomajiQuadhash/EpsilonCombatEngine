@@ -2,6 +2,7 @@
 // What to expect: Defense pays: Breaking a Guard takes a careful plan. Expect long fights decided by overlaps.
 // A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
 {
+  "goal": "Can't guarantee directs, guard is hard to chip, and heals fast",
   "guardScale": "1/2",
   "guardHealDuration": 10,
   "maxHitRate": "3/2",

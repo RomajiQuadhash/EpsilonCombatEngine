@@ -43,6 +43,18 @@ public class TuningConfigTests
         //The leach time is rounded up where it is used, so its warning says so
         Assert.Contains("uses 13 (rounded up)", Assert.Single(TuningConfig.Parse("""{ "spilloverLeachTime": "25/2" }""").Warnings));
     }
+    [Fact(DisplayName = "A ruleset's goal is kept as text and sets no number, an empty one is no goal, and one that isn't text is refused")]
+    public void ReadsTheGoal()
+    {
+        TuningConfig config = TuningConfig.Parse("""{ "goal": " Do Guards matter if they're back at once? ", "guardHealDuration": 1 }""");
+
+        Assert.Equal("Do Guards matter if they're back at once?", config.Goal);
+        Assert.Equal(["guardHealDuration"], config.Sets.Keys);
+        Assert.Null(TuningConfig.Parse("""{ "goal": "" }""").Goal);
+        Assert.Null(TuningConfig.Parse("{}").Goal);
+        Assert.Equal(TuningValues.Initial, TuningConfig.Parse("""{ "goal": "Nothing changes" }""").Values);
+        Assert.Contains("goal", Assert.Throws<FormatException>(() => TuningConfig.Parse("""{ "goal": 3 }""")).Message);
+    }
     [Fact(DisplayName = "A key that isn't a number a ruleset has, the two constants included, and a number that can't work are refused, saying which")]
     public void RefusesWhatItCantUse()
     {

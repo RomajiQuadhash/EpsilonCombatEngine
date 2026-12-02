@@ -81,7 +81,7 @@ The notes on making each harder or easier are worked out from the scenario's num
 
 **Red Harvest.** Harder: more health on the Butcher, or give the Reaver and Ripper higher Precision so the bleeds land more. The AI's losses come from early bleeds on Uma, the healer, so `bleed-shallow` makes it much harder and `bleed-deep` much easier.
 
-**Shellbacks.** Harder: thicker Guards on the beetles (from 18) or `guard-sturdy`, `guard-iron` or `guard-heal-quick`, which make the overlaps it asks for harder to land. Easier: `guard-brittle` or `guard-heal-slow`, or fewer beetles.
+**Shellbacks.** Harder: thicker Guards on the beetles (from 18) or `guard-sturdy`, `guard-iron` or `guard-heal-quick`, which make a Stagger harder to set up. Easier: `guard-brittle` or `guard-heal-slow`, or fewer beetles.
 
 **The Warden.** Harder: a lower Progression threshold for Doomsday, or a faster Hound. Easier: less health on the Warden (from 340), or a Medic that heals less. It is long rather than close: shortening it doesn't need to make it easier.
 
@@ -103,5 +103,5 @@ Every ruleset in `tuning/` was run against every Battle with `--auto --seed 1`. 
 
 - **`speed-quick-start` flips nearly everything to a win (8 of 9).** Battles stagger their enemies with `firstTurnDelay`, which a ruleset doesn't change, while the heroes use the default first turn. Cutting it from 30 to 10 lets the heroes act long before any enemy. `speed-slow-start` does the reverse and reshuffles every ending. A Battle meant to be played under either should give the heroes a `firstTurnDelay` too.
 - **The accuracy rulesets change nothing on this seed.** Precision and Evasion are close to even in every Battle, so the floor, the edge and the shape of the curve never come into play. They need a scenario with a real Precision or Evasion gap.
-- **Slower Guard healing (`guard-heal-slow`, `guard-heal-very-slow`) turns Shellbacks and We Have to Kill Them into wins**, as the overlaps they ask for get easier.
+- **Slower Guard healing (`guard-heal-slow`, `guard-heal-very-slow`) turns Shellbacks and We Have to Kill Them into wins**, as a chipped Guard stays low between hits, so it Staggers again more easily, and a Break stays open longer.
 - **The hit-quality rulesets (`hits-*`) and the mixes change the most endings**, since every roll's size changes.

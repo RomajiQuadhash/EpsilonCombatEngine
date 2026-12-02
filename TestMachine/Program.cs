@@ -139,7 +139,9 @@ namespace TestMachine
                 GC.WaitForPendingFinalizers();
                 BattleTuning.Use(ruleset.Values);
             }
-            return settings.Floating ? Play<double>(scenario, settings, tuning, waitAfterTutorial) : Play<int>(scenario, settings, tuning, waitAfterTutorial);
+            return settings.Floating
+                ? Play<double>(scenario, settings, tuning, ruleset.Goal, waitAfterTutorial)
+                : Play<int>(scenario, settings, tuning, ruleset.Goal, waitAfterTutorial);
         }
         /// <summary>
         /// Plays one scenario to its end.
@@ -148,7 +150,8 @@ namespace TestMachine
         /// <param name="waitAfterTutorial">True to wait for Enter after the tutorial, so it can be read before the fight scrolls it away</param>
         /// <returns>How the fight ended, or null if its config couldn't be read</returns>
         /// <param name="tuning">The name of the ruleset in use, for showing</param>
-        static TerminationType? Play<T>(Scenario scenario, PlaySettings settings, string tuning, bool waitAfterTutorial) where T : INumber<T>
+        /// <param name="goal">What the ruleset in use is for, for showing, or null if it doesn't say</param>
+        static TerminationType? Play<T>(Scenario scenario, PlaySettings settings, string tuning, string? goal, bool waitAfterTutorial) where T : INumber<T>
         {
             bool auto = settings.Auto;
             CombatConfig config;
@@ -164,6 +167,10 @@ namespace TestMachine
             int seed = settings.Seed ?? scenario.Seed ?? Random.Shared.Next();
             Console.WriteLine();
             Console.WriteLine($"=== {scenario.Name} === (seed {seed}, {(typeof(T) == typeof(int) ? "int" : typeof(T).Name.ToLowerInvariant())} timeline, {tuning} rules{(auto ? ", AI playing" : "")})");
+            if (goal is not null)
+            {
+                Console.WriteLine($"Goal of the {tuning} rules: {goal}");
+            }
             if (scenario.Tutorial.Length > 0)
             {
                 Console.WriteLine();

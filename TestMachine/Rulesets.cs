@@ -83,6 +83,15 @@ namespace TestMachine
             }
         }
         /// <summary>
+        /// What one ruleset is for, for showing next to its name.
+        /// </summary>
+        /// <param name="name">Its name</param>
+        /// <returns>Its goal, or null if it doesn't say or can't be read</returns>
+        public string? GoalOf(string name)
+        {
+            return LoadOne(name, out _)?.Goal;
+        }
+        /// <summary>
         /// Reads one ruleset by its name.
         /// </summary>
         /// <param name="name">Its name</param>

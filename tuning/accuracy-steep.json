@@ -2,5 +2,6 @@
 // What to expect: Small leads count fully and big ones stop dead at the cap. Stacking Precision buffs pays until it suddenly doesn't.
 // A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
 {
+  "goal": "Apply if a soft cap is confusing, because it makes the cap less soft.",
   "accuracyBonusSharpness": 8,
 }

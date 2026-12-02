@@ -1,0 +1,8 @@
+// A higher Defense floor: Defense never counts as less than 4 (from 1).
+// What to expect: Defense debuffs stop paying off past a point. A Defense of 10 cut to a quarter counts as 4, not 5/2, and one of 8 stops at half.
+// Only matters once something lowers Defense: no scenario does yet.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "goal": "If being taken to 1 defense is too extreme. Likely only matters at low Def.",
+  "minDefense": 4,
+}

@@ -16,6 +16,8 @@ namespace TestMachine
     /// The file is one object. Its keys are the names of TuningValues' numbers with a small first letter (guardHealDuration, firstTurnDelay),
     /// and each value is an exact number: a whole number, a decimal, or a fraction in a string ("1/2"). It can have // comments and trailing commas, like a fight's config.
     /// A key that isn't one of those is refused, so a misspelled one doesn't silently do nothing.
+    /// The one key that isn't a number is "goal": a line of text saying what the ruleset is for, the question it is there to answer.
+    /// The comments at the top of a file say what it changes and what to expect, for someone reading the file. The goal is shown in the program.
     /// It isn't part of a fight's config: a ruleset is the same for every fight played under it, and a fight's config says what is in that one fight.
     /// It is here and not in Combat since choosing the tuning is up to whatever runs the fights, before it builds them: the engine never sets it.
     /// Claude written, Romaji approved
@@ -31,6 +33,14 @@ namespace TestMachine
         /// </summary>
         public IReadOnlyDictionary<string, Rational<long>> Sets { get; }
         /// <summary>
+        /// What the ruleset is for, or null if it doesn't say. A fusion has each of its rulesets' goals, by name.
+        /// </summary>
+        public string? Goal { get; }
+        /// <summary>
+        /// The key of the goal, the one key in a ruleset that isn't a number.
+        /// </summary>
+        public const string GoalKey = "goal";
+        /// <summary>
         /// Things in the ruleset that work but may not do what was meant: a length of time that isn't a whole number, which a whole-number timeline rounds to one.
         /// </summary>
         public IReadOnlyList<string> Warnings { get; }
@@ -40,11 +50,12 @@ namespace TestMachine
         private static readonly IReadOnlyDictionary<string, PropertyInfo> Numbers = typeof(TuningValues).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.PropertyType == typeof(Rational<long>) && property.CanWrite)
             .ToDictionary(property => char.ToLowerInvariant(property.Name[0]) + property.Name[1..]);
-        private TuningConfig(TuningValues values, IReadOnlyDictionary<string, Rational<long>> sets, IReadOnlyList<string> warnings)
+        private TuningConfig(TuningValues values, IReadOnlyDictionary<string, Rational<long>> sets, IReadOnlyList<string> warnings, string? goal)
         {
             Values = values;
             Sets = sets;
             Warnings = warnings;
+            Goal = goal;
         }
         /// <summary>
         /// Reads a ruleset from a file.
@@ -76,8 +87,16 @@ namespace TestMachine
                     throw new FormatException("A ruleset is one JSON object of numbers");
                 }
                 Dictionary<string, Rational<long>> sets = [];
+                string? goal = null;
                 foreach (JsonProperty entry in document.RootElement.EnumerateObject())
                 {
+                    if (entry.Name == GoalKey)
+                    {
+                        goal = entry.Value.ValueKind == JsonValueKind.String
+                            ? entry.Value.GetString()!.Trim()
+                            : throw new FormatException($"\"{GoalKey}\" has to be text in a string, and is {entry.Value.GetRawText()}");
+                        continue;
+                    }
                     if (!Numbers.ContainsKey(entry.Name))
                     {
                         throw new FormatException($"A ruleset has no number called \"{entry.Name}\". The ones it has are {string.Join(", ", Numbers.Keys)}");
@@ -91,7 +110,8 @@ namespace TestMachine
                     sets[entry.Name] = CombatConfig.ParseExact(text)
                         ?? throw new FormatException($"\"{entry.Name}\" has to be a number or a fraction such as \"7/10\", and is {entry.Value.GetRawText()}");
                 }
-                return Build(sets, "The ruleset has");
+                //An empty goal is the place for one, not yet filled in
+                return Build(sets, "The ruleset has", string.IsNullOrEmpty(goal) ? null : goal);
             }
         }
         /// <summary>
@@ -128,15 +148,17 @@ namespace TestMachine
             {
                 throw new FormatException($"Rulesets can only be fused when they change different numbers: {string.Join("; ", clashes)}");
             }
-            return Build(sets, "Fused, they have");
+            List<string> goals = [.. parts.Where(part => part.Ruleset.Goal is not null).Select(part => $"{part.Name}: {part.Ruleset.Goal}")];
+            return Build(sets, "Fused, they have", goals.Count == 0 ? null : string.Join("; ", goals));
         }
         /// <summary>
         /// Makes the ruleset that sets these numbers and leaves the rest initial, with a warning for each length of time that isn't whole.
         /// </summary>
         /// <param name="sets">The numbers it sets, by key</param>
         /// <param name="whose">The start of the message if the numbers can't work, saying what has them</param>
+        /// <param name="goal">What the ruleset is for, or null</param>
         /// <exception cref="FormatException">If the numbers can't work. The message says why</exception>
-        private static TuningConfig Build(Dictionary<string, Rational<long>> sets, string whose)
+        private static TuningConfig Build(Dictionary<string, Rational<long>> sets, string whose, string? goal)
         {
             //A copy of the initial set is changed one number at a time
             TuningValues values = TuningValues.Initial with { };
@@ -159,7 +181,7 @@ namespace TestMachine
             {
                 throw new FormatException($"{whose} numbers that can't work: {string.Join("; ", problems)}");
             }
-            return new TuningConfig(values, sets, warnings);
+            return new TuningConfig(values, sets, warnings, goal);
         }
     }
 }

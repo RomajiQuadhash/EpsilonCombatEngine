@@ -133,7 +133,7 @@ namespace TestMachine
             return string.Join(", ", parts);
         }
         /// <summary>
-        /// Lists the rulesets and takes one by its number, 0 for each scenario's own, or numbers joined with + to fuse those rulesets.
+        /// Lists the rulesets, each with its goal if it has one, and takes one by its number, 0 for each scenario's own, or numbers joined with + to fuse those rulesets.
         /// A fusion that can't be made is refused here, saying why, so it isn't found out only when a fight starts. Anything else leaves the rules as they were.
         /// </summary>
         private void PickRules()
@@ -142,7 +142,8 @@ namespace TestMachine
             Console.WriteLine("   0. each scenario's own");
             for (int i = 0; i < names.Count; i++)
             {
-                Console.WriteLine($"   {i + 1}. {names[i]}");
+                string? goal = Rulesets.GoalOf(names[i]);
+                Console.WriteLine($"   {i + 1}. {names[i]}{(goal is null ? "" : $": {goal}")}");
             }
             DiscordButtons.Offer([("Each scenario's own", "0"), .. names.Select((name, i) => (name, (i + 1).ToString()))]);
             Console.Write("Rules (a number, or numbers joined with + to fuse them, as in 3+12): ");
