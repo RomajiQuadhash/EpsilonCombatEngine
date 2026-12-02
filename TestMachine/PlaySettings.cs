@@ -1,9 +1,11 @@
+using Combat;
+using Rationalz;
 using System.Text.Json;
 
 namespace TestMachine
 {
     /// <summary>
-    /// How fights are played: who chooses for the players, the kind of timeline, how stat changes are shown, the seed, and the ruleset.
+    /// How fights are played: who chooses for the players, the kind of timeline, how stat changes and times are shown, the seed, and the ruleset.
     /// They start from TestMachine.defaults.json, the command line changes them for one run, and the menu's options screen changes them for the rest of it,
     /// so someone who starts the program by double-clicking it never needs an argument.
     /// </summary>
@@ -34,6 +36,10 @@ namespace TestMachine
         /// The ruleset for every fight, in place of each scenario's own, or several joined with + to fuse them. Null to leave it to the scenario, which is "initial" unless it names another. --tuning name
         /// </summary>
         public string? Tuning { get; set; }
+        /// <summary>
+        /// What every time is multiplied by when it is shown, on a floating point timeline (see TimeDisplay). 1 shows them as they are. --time-scale k
+        /// </summary>
+        public Rational<long> TimeScale { get; set; } = Rational<long>.One;
         /// <summary>
         /// The ruleset for a scenario that doesn't name its own, when Tuning doesn't pick one for everything. "rules" in TestMachine.defaults.json, and initial without it.
         /// </summary>
@@ -73,6 +79,7 @@ namespace TestMachine
             }
             int seedAt = Array.IndexOf(args, "--seed");
             int tuningAt = Array.IndexOf(args, "--tuning");
+            int scaleAt = Array.IndexOf(args, "--time-scale");
             settings.Auto |= args.Contains("--auto");
             settings.Exact |= args.Contains("--exact");
             settings.Lanes |= args.Contains("--lanes");
@@ -84,6 +91,10 @@ namespace TestMachine
             if (tuningAt >= 0 && tuningAt + 1 < args.Length)
             {
                 settings.Tuning = args[tuningAt + 1];
+            }
+            if (scaleAt >= 0 && scaleAt + 1 < args.Length)
+            {
+                settings.TimeScale = ParseTimeScale(args[scaleAt + 1]) ?? settings.TimeScale;
             }
             return settings;
         }
@@ -109,10 +120,23 @@ namespace TestMachine
             {
                 Seed = seed.ValueKind == JsonValueKind.Null ? null : seed.TryGetInt32(out int whole) ? whole : throw new FormatException("\"seed\" has to be a whole number or null");
             }
+            if (root.TryGetProperty("timeScale", out JsonElement scale))
+            {
+                string text = scale.ValueKind == JsonValueKind.String ? scale.GetString()! : scale.GetRawText();
+                TimeScale = ParseTimeScale(text) ?? throw new FormatException("\"timeScale\" has to be a number more than 0, or a fraction such as \"3/2\"");
+            }
             if (root.TryGetProperty("rules", out JsonElement rules))
             {
                 DefaultRules = rules.GetString() ?? Rulesets.InitialName;
             }
+        }
+        /// <summary>
+        /// Reads a time scale: an exact number more than 0, as in a config (10, 2.5, "3/2").
+        /// </summary>
+        /// <returns>The scale, or null if the text isn't one</returns>
+        private static Rational<long>? ParseTimeScale(string text)
+        {
+            return CombatConfig.ParseExact(text.Trim()) is Rational<long> scale && scale > Rational<long>.Zero ? scale : null;
         }
         /// <summary>
         /// The settings in one line, for under the menu.
@@ -127,6 +151,10 @@ namespace TestMachine
             if (Lanes)
             {
                 parts.Add("lanes");
+            }
+            if (TimeScale != Rational<long>.One)
+            {
+                parts.Add($"times shown x{TimeScale}{(Floating ? "" : " (on a floating point timeline only)")}");
             }
             parts.Add(Seed is int seed ? $"seed {seed}" : "scenario's own seed");
             parts.Add(Tuning is string tuning ? $"{tuning} rules" : $"scenario's own rules ({DefaultRules} if it names none)");
@@ -187,9 +215,10 @@ namespace TestMachine
                 Console.WriteLine($"   4. Seed: {(Seed is int seed ? seed.ToString() : "the scenario's own (Examples), or random (Battles)")}");
                 Console.WriteLine($"   5. Rules: {Tuning ?? $"the scenario's own ({DefaultRules} unless it names another)"}");
                 Console.WriteLine($"   6. Timeline lanes for each fighter at each turn: {(Lanes ? "on" : "off")}");
+                Console.WriteLine($"   7. Times shown at: x{TimeScale}{(TimeScale == Rational<long>.One ? " (as they are)" : "")}{(Floating ? "" : ", on a floating point timeline only")}");
                 Console.WriteLine("   0. back to the menu");
                 DiscordButtons.Offer([("Timeline", "1"), ("Who chooses", "2"), ("Stat display", "3"), ("Seed", "4"), ("Rules", "5"), ("Lanes", "6"),
-                    ("What each does", "?"), ("Back", "0")]);
+                    ("Time scale", "7"), ("What each does", "?"), ("Back", "0")]);
                 Console.Write("Pick a number to change it, ? for what each does, or 0 to go back: ");
                 string? line = ConsoleLine.Read();
                 switch (line?.Trim())
@@ -215,6 +244,19 @@ namespace TestMachine
                     case "6":
                         Lanes = !Lanes;
                         break;
+                    case "7":
+                        DiscordButtons.Offer([("As they are", "1")]);
+                        Console.Write("Show times multiplied by (a number more than 0, or a fraction such as 3/2; 1 for as they are): ");
+                        string? scaleText = ConsoleLine.Read();
+                        if (scaleText is not null && ParseTimeScale(scaleText) is Rational<long> scale)
+                        {
+                            TimeScale = scale;
+                        }
+                        else
+                        {
+                            Console.WriteLine("That isn't a number more than 0, so the time scale stays as it was.");
+                        }
+                        break;
                     case "?":
                         Console.WriteLine();
                         Console.WriteLine("   1. Timeline: whole numbers (int) or floating point times (double). The two can come out a few points apart.");
@@ -226,6 +268,8 @@ namespace TestMachine
                         Console.WriteLine("      For testing variants. Examples are made for initial and warn under anything else.");
                         Console.WriteLine("      Numbers joined with + (3+12) fuse rulesets that change different things into one that makes all their changes.");
                         Console.WriteLine("   6. Lanes: each fighter's timeline as a line of characters at each turn, to see overlaps coming.");
+                        Console.WriteLine("   7. Time scale: multiplies every time shown, to try out a bigger or smaller time unit. Nothing in the fight changes.");
+                        Console.WriteLine("      Only on a floating point timeline, where it is exact. tools/rescale-time.py bakes a scale you like into the numbers.");
                         break;
                     case "5":
                         PickRules();

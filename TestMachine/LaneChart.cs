@@ -11,7 +11,8 @@ namespace TestMachine
     /// Above the lanes, how far away each stop is: "0" for now, then "4", "10". Just the number, to save space.
     /// </summary>
     /// <remarks>
-    /// A stop is a whole number of time units from now, cut down, so on a floating point timeline everything from 10 up to 11 away shares the stop "10".
+    /// A stop is a whole number of time units from now as times are shown (TimeDisplay), cut down, so on a floating point timeline everything from 10 up to 11 away shares the stop "10".
+    /// How far away is taken on the timeline first and scaled after, so the scale's rounding can't move a moment into the stop before.
     /// Inside a stop, what happens is written in the order it really happens, which is what the exact times are for.
     /// At a stop, a lane shows what happened to that combatant: ">" its turn, "*" an attack lands on it, "S" its Guard Staggered, "B" its Guard Broken,
     /// "X" knocked out, "D" dead, "^" back up, a small letter for a status starting on it (its first letter).
@@ -60,13 +61,14 @@ namespace TestMachine
         /// <param name="now">How long the real fight has been going</param>
         public static void Print(Combat<T> combat, LaneRecorder<T> past, LaneRecorder<T> future, T now)
         {
-            double nowAt = double.CreateTruncating(now);
-            //How far away a moment is, as the stop it falls in: whole time units from now, cut down
-            int StopOf(double time) => (int)Math.Floor(time - nowAt);
+            double nowAt = TimeDisplay.Of(now);
+            //How far away a moment is, as the stop it falls in: whole time units from now as shown, cut down.
+            //The difference is taken on the timeline and then scaled, not scaled twice and then taken, so a moment a whole number of units away
+            //isn't cut down to the stop before by the rounding of the two scaled times (at a scale of 1/10, 23 from 3 came out as 1.9999999999999998)
+            int StopOf(T time) => (int)Math.Floor(TimeDisplay.Of(time - now));
             //What each lane has from now on, with the stop it falls in
             Dictionary<int, List<(int Stop, double Time, LaneRecorder<T>.Moment Moment)>> moments = combat.Combatants.ToDictionary(c => c.UUID,
-                c => future.MomentsOf(c.UUID).Select(m => (Time: double.CreateTruncating(m.Time), Moment: m)).Where(m => m.Time >= nowAt)
-                    .Select(m => (StopOf(m.Time), m.Time, m.Moment)).ToList());
+                c => future.MomentsOf(c.UUID).Where(m => m.Time >= now).Select(m => (StopOf(m.Time), TimeDisplay.Of(m.Time), m)).ToList());
             //Damage phases still running now or starting later, joined across the two recorders by UUID.
             //One already running has no start on this timeline. One still running when its combatant goes down ends there, and says so
             List<(int Slot, int? Start, int? End, bool Downed)> phases = [];
@@ -75,18 +77,18 @@ namespace TestMachine
                 past.Phases.TryGetValue(uuid, out LaneRecorder<T>.Phase? before);
                 future.Phases.TryGetValue(uuid, out LaneRecorder<T>.Phase? after);
                 LaneRecorder<T>.Phase any = before ?? after!;
-                double? start = before is { HasStart: true } ? double.CreateTruncating(before.Start) : after is { HasStart: true } ? double.CreateTruncating(after.Start) : null;
-                double? end = before is { HasEnd: true } ? double.CreateTruncating(before.End) : after is { HasEnd: true } ? double.CreateTruncating(after.End) : null;
+                LaneRecorder<T>.Phase? startedIn = before is { HasStart: true } ? before : after is { HasStart: true } ? after : null;
+                LaneRecorder<T>.Phase? endedIn = before is { HasEnd: true } ? before : after is { HasEnd: true } ? after : null;
                 //One that has already ended, or ends right now having started before, is over: nothing of it is on this timeline
-                bool startedBefore = start is not double began || began < nowAt;
-                if (end is double over && (over < nowAt || (StopOf(over) == 0 && startedBefore)))
+                bool startedBefore = startedIn is null || startedIn.Start < now;
+                if (endedIn is not null && (endedIn.End < now || (StopOf(endedIn.End) == 0 && startedBefore)))
                 {
                     continue;
                 }
-                double? down = moments[any.Slot].Where(m => m.Moment.Mark is 'X' or 'D' && (start is not double s || m.Time >= s)).Select(m => (double?)m.Time).FirstOrDefault();
-                bool downed = down is double at && (end is not double ending || ending >= at);
-                double? last = downed ? down : end;
-                phases.Add((any.Slot, startedBefore ? null : StopOf(start!.Value), last is double finished ? StopOf(finished) : null, downed));
+                List<LaneRecorder<T>.Moment> downs = [.. moments[any.Slot].Select(m => m.Moment).Where(m => m.Mark is 'X' or 'D' && (startedIn is null || m.Time >= startedIn.Start))];
+                bool downed = downs.Count > 0 && (endedIn is null || endedIn.End >= downs[0].Time);
+                int? last = downed ? StopOf(downs[0].Time) : endedIn is null ? null : StopOf(endedIn.End);
+                phases.Add((any.Slot, startedBefore ? null : StopOf(startedIn!.Start), last, downed));
             }
             //The stops: now, every moment, and every phase start and end, each as whole time units away
             SortedSet<int> aways = [0];
@@ -294,7 +296,7 @@ namespace TestMachine
             LaneRecorder<T>.Standing standing = standings.Count > 0 ? standings[0].Standing : default;
             foreach ((T time, LaneRecorder<T>.Standing each) in standings)
             {
-                if (double.CreateTruncating(time) > at)
+                if (TimeDisplay.Of(time) > at)
                 {
                     break;
                 }

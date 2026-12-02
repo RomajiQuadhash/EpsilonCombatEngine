@@ -31,6 +31,7 @@ dotnet run --project TestMachine -- path/to/scenario.json --auto --seed 1
 - `--lanes` draws each combatant's timeline as a lane at each turn, from what happened and a forecast of what is on its way. It is the quickest way to see whether two attacks overlap.
 - `TestMachine.defaults.json` is what every run starts with, and its `rules` (`current`) is the ruleset for every scenario that names none. Judge a Battle under the ruleset you mean, by naming it with `--tuning`, since `current` is Romaji's to change for testing.
 - `--tuning name` plays under a ruleset from `tuning/` (a file there, without `.json`) in place of each scenario's own. `initial` is the numbers the engine was made with. Names joined with `+` (`guard-brittle+bleed-deep`) fuse rulesets into one that makes all their changes, and are refused if two set the same number. The same works in `tuning:` and the defaults' `rules`.
+- `--time-scale k` shows every time multiplied by `k`, on a floating point timeline only, so a bigger or smaller time unit can be tried without changing the fight. `tools/rescale-time.py` bakes a scale into the engine's initial numbers, the rulesets and the scenarios.
 - `--double` plays on a floating point timeline (`double`) and not a whole-number one (`int`). Ticks and rounding fall differently, so check an Example on both: it should end the same way on each, even if a few points or moments apart.
 - With no path it shows a menu of the scenarios in `scenario/`. A path can be a scenario folder or a config file.
 

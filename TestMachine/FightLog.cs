@@ -44,11 +44,11 @@ namespace TestMachine
         /// </summary>
         public LaneRecorder<T> Lanes { get; } = new();
         /// <summary>
-        /// A time for showing: as it is for a whole number, and to two places at most for one that isn't.
+        /// A time for showing, at the scale times are shown at (TimeDisplay): as it is for a whole number, and to two places at most for one that isn't.
         /// </summary>
         public static string Show(T time)
         {
-            return double.CreateTruncating(time).ToString("0.##", CultureInfo.InvariantCulture);
+            return TimeDisplay.Of(time).ToString("0.##", CultureInfo.InvariantCulture);
         }
         public FightLog(Combat<T> combat, bool exactRatios)
         {

@@ -1,6 +1,7 @@
 ﻿using Combat;
 using Combatants;
 using CoreMetrics;
+using Rationalz;
 using System.Numerics;
 using Timeline;
 
@@ -12,7 +13,7 @@ namespace TestMachine
     /// It is not a game, and nothing should depend on it: a game talks to Combat.
     /// </summary>
     /// <remarks>
-    /// Usage: TestMachine [scenario folder or config.json] [--auto] [--seed N] [--exact] [--int|--double] [--tuning name] [--lanes] [--discord]
+    /// Usage: TestMachine [scenario folder or config.json] [--auto] [--seed N] [--exact] [--int|--double] [--tuning name] [--time-scale k] [--lanes] [--discord]
     /// With no path it shows the menu of scenarios found in the "scenario" folder, or plays fight.json next to the program if there is no such folder.
     /// A scenario folder holds fight.json and about.txt (see Scenario). A config file inside a scenario folder is played as that scenario.
     /// --auto lets an AI play the players too. --seed N plays with that seed in place of the scenario's own or a random one.
@@ -25,6 +26,7 @@ namespace TestMachine
     /// The settings start from TestMachine.defaults.json, if there is one, and the command line changes them for that run (--int picks the whole-number timeline).
     /// --tuning name plays under a ruleset from the "tuning" folder in place of each scenario's own. Rulesets are for testing variants.
     /// Names joined with + (--tuning guard-brittle+bleed-deep) fuse rulesets that change different numbers into one.
+    /// --time-scale k shows every time multiplied by k, on a floating point timeline, to try out a bigger or smaller time unit without changing the fight (see TimeDisplay).
     /// Every option can also be changed from the menu, so the program can be started by double-clicking it, with no arguments at all.
     /// Claude written, Romaji approved
     /// </remarks>
@@ -138,6 +140,12 @@ namespace TestMachine
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 BattleTuning.Use(ruleset.Values);
+            }
+            //Times are only shown scaled on a floating point timeline, where that is exactly what baking the scale in would give
+            TimeDisplay.Scale = settings.Floating ? settings.TimeScale : Rational<long>.One;
+            if (!settings.Floating && settings.TimeScale != Rational<long>.One)
+            {
+                Console.WriteLine($"Times are shown as they are: the time scale (x{settings.TimeScale}) is only for a floating point timeline, where it is exact.");
             }
             return settings.Floating
                 ? Play<double>(scenario, settings, tuning, ruleset.Goal, waitAfterTutorial)

@@ -38,7 +38,7 @@ namespace TestMachine
             List<string> lines = [$"{choice.Name}: {Targets(choice)}"];
             T windup = user.SpeedAdjusted(AttackWorking.ToTime<T>(parameters.Windup));
             T delay = user.SpeedAdjusted(AttackWorking.ToTime<T>(parameters.DelayAfter));
-            lines.Add($"  Takes {FightLog<T>.Show(windup)} to land, runs {Number(parameters.OwnTime)} of its own time, then {FightLog<T>.Show(delay)} until your next turn"
+            lines.Add($"  Takes {FightLog<T>.Show(windup)} to land, runs {Number(TimeDisplay.Of(parameters.OwnTime))} of its own time, then {FightLog<T>.Show(delay)} until your next turn"
                 + " (the first and last are stretched by speed).");
             if (parameters.Costs is not null)
             {
@@ -65,7 +65,7 @@ namespace TestMachine
             Rational<long> attack = AttackWorking.AttackOf(user);
             foreach (Beat beat in parameters.Beats)
             {
-                string when = parameters.Beats.Count == 1 && beat.Offset == Rational<long>.Zero ? "When it lands" : $"At {Number(beat.Offset)} after it lands";
+                string when = parameters.Beats.Count == 1 && beat.Offset == Rational<long>.Zero ? "When it lands" : $"At {Number(TimeDisplay.Of(beat.Offset))} after it lands";
                 string on = beat.OnUser ? "on you" : beat.RollsToHit ? "on each target it hits" : "on each target, guaranteed";
                 lines.Add($"  {when}, {on}:");
                 foreach (Effect effect in beat.Effects)
@@ -99,24 +99,24 @@ namespace TestMachine
         /// </summary>
         private static string Describe(Effect effect, Rational<long> attack)
         {
-            //A chip is the damage's rate times the ruleset's Guard scale
+            //A chip is the damage's rate times the ruleset's Guard scale. It isn't a time, so the time scale shown doesn't change it: baked in, a scale changes the Guard scale to match
             string chip(Rational<long> power, Rational<long> duration) => Number(power * attack / duration * BattleTuning.GuardScale);
             string chance(Rational<long>? chance) => chance is Rational<long> some ? $" ({Percent(some)} chance)" : "";
             string untilDown(bool ends) => ends ? ", ending early if you go down" : "";
             return effect switch
             {
-                Bleed bleed => $"Bleed, power {Number(bleed.Power)} over {Number(bleed.Duration)}: like damage over time, and health can go below 0 while it runs (only one that can die can bleed)."
+                Bleed bleed => $"Bleed, power {Number(bleed.Power)} over {Number(TimeDisplay.Of(bleed.Duration))}: like damage over time, and health can go below 0 while it runs (only one that can die can bleed)."
                     + $" Chips a Guard by {chip(bleed.Power, bleed.Duration)} as it starts.",
-                DamageOverTime dot => $"Damage over time, power {Number(dot.Power)} over {Number(dot.Duration)} in {dot.Ticks} ticks: {Number(dot.Power * attack / 10)} health"
+                DamageOverTime dot => $"Damage over time, power {Number(dot.Power)} over {Number(TimeDisplay.Of(dot.Duration))} in {dot.Ticks} ticks: {Number(dot.Power * attack / 10)} health"
                     + $" against Defense 10, less while a Guard stands. Chips a Guard by {chip(dot.Power, dot.Duration)} as it starts.",
                 InstantDamage instant => $"Instant damage, power {Number(instant.Power)}: {Number(instant.Power * attack / 10)} health against Defense 10. A Guard doesn't count against it.",
                 InstantHeal heal => $"Heals {heal.Amount} at once.",
-                HealOverTime heal => $"Heals {heal.Amount} over {Number(heal.Duration)}.",
-                ChangeStat stat => $"{stat.Stat} x{Number(Multiplier(stat.RatioChange))} for {Number(stat.Duration)}{untilDown(stat.EndsWhenUserDown)}{chance(stat.Chance)}."
+                HealOverTime heal => $"Heals {heal.Amount} over {Number(TimeDisplay.Of(heal.Duration))}.",
+                ChangeStat stat => $"{stat.Stat} x{Number(Multiplier(stat.RatioChange))} for {Number(TimeDisplay.Of(stat.Duration))}{untilDown(stat.EndsWhenUserDown)}{chance(stat.Chance)}."
                     + (stat.Stat == CombatStats.Speed ? " Speed only stretches what is chosen afterwards." : stat.Stat == CombatStats.GuardStrength ? " A weaker Guard is chipped more." : ""),
-                ApplyStatus status => $"{status.Status} for {Number(status.Duration)}{untilDown(status.EndsWhenUserDown)}{chance(status.Chance)}:"
+                ApplyStatus status => $"{status.Status} for {Number(TimeDisplay.Of(status.Duration))}{untilDown(status.EndsWhenUserDown)}{chance(status.Chance)}:"
                     + $" {(StatusMeanings.TryGetValue(status.Status, out string? meaning) ? meaning : "a status")}.",
-                Revive revive => $"Brings a knocked out ally back with {revive.Health} health. Its next turn comes {Number(BattleTuning.StandardDelay)} later (stretched by speed).",
+                Revive revive => $"Brings a knocked out ally back with {revive.Health} health. Its next turn comes {Number(TimeDisplay.Of(BattleTuning.StandardDelay))} later (stretched by speed).",
                 ChangeMeter meter => $"{(meter.Amount < Rational<long>.Zero ? "Takes" : "Gives")} {Number(meter.Amount < Rational<long>.Zero ? Rational<long>.Zero - meter.Amount : meter.Amount)} {meter.Meter}.",
                 _ => effect.GetType().Name,
             };

@@ -10,6 +10,9 @@
   "exact": false,
   // true to draw every fighter's timeline as a lane at each turn
   "lanes": false,
+  // What every time shown is multiplied by, to try out a bigger or smaller time unit without changing the fight. Floating point timeline only.
+  // tools/rescale-time.py bakes a scale into the numbers, and divides this by it so times are still shown the same.
+  "timeScale": 1,
   // A whole number to play every fight with that seed, or null for each scenario's own (Examples) or a random one (Battles)
   "seed": null,
   // The ruleset, from tuning/, for every scenario that doesn't name its own. Examples name "initial", so they aren't affected.
