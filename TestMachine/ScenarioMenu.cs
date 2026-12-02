@@ -23,10 +23,19 @@ namespace TestMachine
         /// Folders that looked like scenarios and couldn't be read, with why.
         /// </summary>
         public IReadOnlyList<string> Problems { get; }
-        private ScenarioMenu(List<(string, Scenario)> entries, List<string> problems)
+        /// <summary>
+        /// The name of the file in the scenario folder that explains how to play, shown with h from the menu.
+        /// </summary>
+        public const string GuideFileName = "How to play.txt";
+        /// <summary>
+        /// The guide to how to play, or null if the scenario folder has none.
+        /// </summary>
+        public string? GuidePath { get; }
+        private ScenarioMenu(List<(string, Scenario)> entries, List<string> problems, string? guidePath)
         {
             Entries = entries;
             Problems = problems;
+            GuidePath = guidePath;
         }
         /// <summary>
         /// Looks for the scenario folder in the working directory and the program's own, and in each folder above them,
@@ -82,7 +91,8 @@ namespace TestMachine
                     }
                 }
             }
-            return new ScenarioMenu(entries, problems);
+            string guide = Path.Combine(root, GuideFileName);
+            return new ScenarioMenu(entries, problems, File.Exists(guide) ? guide : null);
         }
         /// <summary>
         /// Shows the menu and asks for a number, or o to change the settings first.
@@ -112,7 +122,7 @@ namespace TestMachine
             {
                 Console.WriteLine();
                 Console.WriteLine($"Playing with: {settings.Describe()}");
-                Console.Write("Pick a number, o for options, or q to quit: ");
+                Console.Write($"Pick a number, o for options,{(GuidePath is null ? "" : " h for how to play,")} or q to quit: ");
                 string? line = Console.ReadLine();
                 if (line is null || line.Trim().Equals("q", StringComparison.OrdinalIgnoreCase))
                 {
@@ -121,6 +131,12 @@ namespace TestMachine
                 if (line.Trim().Equals("o", StringComparison.OrdinalIgnoreCase))
                 {
                     settings.Edit();
+                    continue;
+                }
+                if (line.Trim().Equals("h", StringComparison.OrdinalIgnoreCase) && GuidePath is not null)
+                {
+                    Console.WriteLine();
+                    Console.WriteLine(File.ReadAllText(GuidePath).TrimEnd());
                     continue;
                 }
                 if (int.TryParse(line.Trim(), out int pick) && pick >= 1 && pick <= Entries.Count)

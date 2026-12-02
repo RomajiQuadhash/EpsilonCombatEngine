@@ -1,0 +1,59 @@
+HOW TO PLAY
+
+This is a sandbox for a combat engine where everything happens on one
+timeline. Nobody takes turns in a fixed order: every attack takes time to
+wind up, lands at a moment, and its damage can keep running after that. Who
+acts next is whoever's moment comes first.
+
+THE FLOW OF A FIGHT
+  1. Time runs until someone's turn comes. Each line of the log is one thing
+     happening, with its time on the left.
+  2. On your turn you pick what to do, then (if there's a choice) at whom.
+  3. Your choice winds up, lands, runs for its own time, and after a delay
+     your next turn comes. Meanwhile everyone else's attacks keep landing.
+  4. The fight ends when one side is all knocked out (or someone dies).
+
+READING YOUR TURN
+  At the top, everyone as they stand: health, the Guard's state, when each
+  one's turn comes, stat changes, meters (MP, Charge) and statuses.
+  * marks your side.
+
+  "Coming up" lists what is already on its way, soonest first: attacks that
+  will land, damage and statuses that will end, and turns.
+
+  Each choice shows [lands in N, next in N]: how long until it would land,
+  and until you would decide again. After that comes a prediction of what
+  it leads to, against doing nothing: the damage each fighter takes
+  ("Brute -30 (10 without it)" means 30 with this choice and 10 if you did
+  nothing), who goes down and how soon ("KO in 4, not in 6" means sooner
+  than otherwise), and Guard changes. Every time is how long from now.
+  A prediction assumes every hit lands and nobody decides anything more,
+  so it is a guide, not a promise: it holds until someone's next turn.
+
+THE MARKS IN THE LOG
+  >>  someone chose what to do       **  a Guard changed
+  !!  someone went down or came back  ~   damage or healing started or ended
+  +   a status or stat change began   -   it ended
+
+DAMAGE, DEFENSE AND GUARD
+  Defense divides all damage. A Guard adds to it, but only against damage
+  over time. Damage over time chips the Guard as it starts. Chip it to 0
+  and it is Staggered; another source of damage starting while it is
+  Staggered Breaks it, and then damage over time ignores it. So the way
+  through a Guard is two attacks whose damage overlaps. The same is true of
+  your own Guard: keep enemy attacks from overlapping on you.
+
+LANES
+  Switch them on in the options (o at the menu). Each fighter gets a line,
+  drawn like a subway map: the stops are the moments where something
+  happens, and above them is how far away each is (0 is now, then 4, 10).
+  At a stop: > a turn, * a hit, S Staggered, B Broken, X knocked out, ^ back
+  up. Several at once go together in [ ]. Damage running on a fighter is
+  drawn above its line as /===\, and one that overlaps it below as \===/:
+  two brackets one over the other is how a Guard Break looks coming. It is
+  the quickest way to see whether two attacks will overlap.
+
+WHERE TO START
+  The Examples each teach one thing, in order, and play the same way every
+  time: read the text before each, then find the move that wins. The
+  Battles are full fights with no single answer.
