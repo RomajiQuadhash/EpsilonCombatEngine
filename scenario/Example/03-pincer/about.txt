@@ -1,5 +1,6 @@
 name: Pincer
 description: Overlap to Break a Guard: the second hit has to start while the first is still running.
+difficulty: 2
 seed: 1
 tuning: initial
 

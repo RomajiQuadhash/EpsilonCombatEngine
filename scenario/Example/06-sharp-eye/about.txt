@@ -1,5 +1,6 @@
 name: Sharp Eye
 description: Accuracy and hit quality: Precision past 100% turns a Normal hit into a Direct one.
+difficulty: 2
 seed: 2
 tuning: initial
 

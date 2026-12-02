@@ -2,7 +2,7 @@ namespace TestMachine
 {
     /// <summary>
     /// A fight to play, with what the menu says about it: a folder holding the fight's config (fight.json) and about.txt.
-    /// about.txt starts with "key: value" lines (name, description, seed, tuning), then a blank line, then the tutorial text shown before the fight.
+    /// about.txt starts with "key: value" lines (name, description, seed, tuning, difficulty), then a blank line, then the tutorial text shown before the fight.
     /// Everything about a scenario is in its folder, so adding one is adding a folder, and the program knows nothing about any of them.
     /// </summary>
     /// <remarks>Claude written, Romaji approved</remarks>
@@ -15,7 +15,8 @@ namespace TestMachine
     /// The ruleset it was made for, which it is played under unless another is picked. Null for none in particular, which is played under "initial".
     /// An Example names one, since it relies on exact numbers to have its one clean solution
     /// </param>
-    internal sealed record Scenario(string Name, string Description, int? Seed, string Tutorial, string FightPath, string? Tuning = null)
+    /// <param name="Difficulty">How hard it is, from 1 to 5, for the menu. Null for not rated. scenario/Difficulty.md says why each is rated as it is</param>
+    internal sealed record Scenario(string Name, string Description, int? Seed, string Tutorial, string FightPath, string? Tuning = null, int? Difficulty = null)
     {
         /// <summary>
         /// The config file a scenario folder holds.
@@ -40,6 +41,7 @@ namespace TestMachine
             string description = "";
             int? seed = null;
             string? tuning = null;
+            int? difficulty = null;
             string tutorial = "";
             string aboutPath = Path.Combine(folder, AboutFileName);
             if (File.Exists(aboutPath))
@@ -64,6 +66,10 @@ namespace TestMachine
                         case "description":
                             description = value;
                             break;
+                        case "difficulty":
+                            difficulty = int.TryParse(value, out int rated) && rated is >= 1 and <= 5 ? rated
+                                : throw new FormatException($"The difficulty in {aboutPath} has to be a whole number from 1 to 5, and is {value}");
+                            break;
                         case "tuning":
                             tuning = value;
                             break;
@@ -74,7 +80,7 @@ namespace TestMachine
                 }
                 tutorial = string.Join(Environment.NewLine, lines.Skip(at)).Trim();
             }
-            return new Scenario(name, description, seed, tutorial, fightPath, tuning);
+            return new Scenario(name, description, seed, tutorial, fightPath, tuning, difficulty);
         }
     }
 }

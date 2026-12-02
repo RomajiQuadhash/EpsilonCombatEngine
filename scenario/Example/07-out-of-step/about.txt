@@ -1,5 +1,6 @@
 name: Out of Step
 description: Paused: hold one enemy's attack so two blows stop overlapping on your own Guard.
+difficulty: 3
 seed: 1
 tuning: initial
 

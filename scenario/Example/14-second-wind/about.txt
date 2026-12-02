@@ -1,5 +1,6 @@
 name: Second Wind
 description: Revive: bring your partner back, because a Guard Break takes two.
+difficulty: 3
 seed: 1
 tuning: initial
 

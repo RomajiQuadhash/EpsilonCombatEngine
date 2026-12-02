@@ -1,5 +1,6 @@
 name: Shell Game
 description: Defense and Guard: instant damage goes past a Guard that damage over time can't.
+difficulty: 1
 seed: 1
 tuning: initial
 

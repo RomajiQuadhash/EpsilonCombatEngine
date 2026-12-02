@@ -1,5 +1,6 @@
 name: Red Harvest
 description: Heroes who can die, against blades that make them bleed. One death loses.
+difficulty: 2
 
 The reavers' blades open wounds. A bleeding hero's health can fall below 0, and
 a tenth of their maximum below 0 they die. If any of you dies, the fight is

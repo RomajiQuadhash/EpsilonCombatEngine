@@ -1,5 +1,6 @@
 name: We Have to Kill Them
 description: A cult that raises its own as fast as you drop them. Killing any one of them wins.
+difficulty: 4
 
 Knocking a cultist out barely slows them down: the others raise it again
 within moments. But kill one, and the rest break and run. Killing any one of

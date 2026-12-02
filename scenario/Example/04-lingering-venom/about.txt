@@ -1,5 +1,6 @@
 name: Lingering Venom
 description: Damage that outlasts its attack holds a Guard Break window open for your next turn.
+difficulty: 2
 seed: 1
 tuning: initial
 

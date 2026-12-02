@@ -1,5 +1,6 @@
 name: Siege
 description: A Guarded fortress of a boss charging a wipe. Drain it or break it first.
+difficulty: 4
 
 The Bastion's Guard is thick, and two archers on the wall pick at you while
 you work on it. Its Charge climbs on its own, and when it is full the Bastion

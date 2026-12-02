@@ -52,7 +52,7 @@ The file has three parts: `choices`, `combatants` and `ai`. It can have `//` com
 
 Each scenario is a folder in `scenario/Example/` or `scenario/Battle/`, holding `fight.json` and `about.txt`. The menu lists them in the order of their folder names, so the number at the front of a name sets its place.
 
-`about.txt` starts with `name:`, `description:` (one line for the menu) and, optionally, `seed:` and `tuning:` (the ruleset it was made for), then a blank line, then the text shown before the fight. A scenario is played under its own ruleset, `initial` if it names none, unless another is picked, and then it warns that it might not work as intended.
+`about.txt` starts with `name:`, `description:` (one line for the menu) and, optionally, `seed:`, `tuning:` (the ruleset it was made for) and `difficulty:` (1 to 5, shown as stars in the menu; `scenario/Difficulty.md` says why each is rated as it is, so update it with a new scenario), then a blank line, then the text shown before the fight. A scenario is played under its own ruleset, `initial` if it names none, unless another is picked, and then it warns that it might not work as intended.
 
 - **An Example** teaches one mechanic. Using it wins and ignoring it loses, every time: give it a `seed:` and `tuning: initial` (its solution relies on exact numbers), make every beat `rollsToHit: false` (unless the roll is the lesson, and then the seed holds it), and give enemies one choice they can use or an AI with `temperature: 0`, which draws nothing from the RNG. Prove it with a winning and a losing line of picks piped in: `printf '1
 2

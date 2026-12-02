@@ -1,5 +1,6 @@
 name: The Warden
 description: A boss building toward a finisher, with a healer and a hound at its side.
+difficulty: 3
 
 The Warden guards the gate with two helpers. The Medic keeps the Warden patched
 up, and the Hound bites fast, so its bites keep starting while the Warden's

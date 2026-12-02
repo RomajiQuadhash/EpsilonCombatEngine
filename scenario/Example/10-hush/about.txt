@@ -1,5 +1,6 @@
 name: Hush
 description: Silence: stop a caster spending MP, before it chooses the spell that would kill you.
+difficulty: 2
 seed: 1
 tuning: initial
 

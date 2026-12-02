@@ -1,5 +1,6 @@
 name: Discharge
 description: Meters: drain an enemy's Charge before it fills, or it fires.
+difficulty: 2
 seed: 1
 tuning: initial
 

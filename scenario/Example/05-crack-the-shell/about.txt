@@ -1,5 +1,6 @@
 name: Crack the Shell
 description: Stat Ratios: Expose makes every chip three times as big, so two Strikes can Break the Guard.
+difficulty: 3
 seed: 1
 tuning: initial
 

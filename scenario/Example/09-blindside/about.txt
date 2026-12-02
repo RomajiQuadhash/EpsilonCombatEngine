@@ -1,5 +1,6 @@
 name: Blindside
 description: Unaware: an enemy's turn passes without it, and comes back only when Unaware ends.
+difficulty: 3
 seed: 1
 tuning: initial
 

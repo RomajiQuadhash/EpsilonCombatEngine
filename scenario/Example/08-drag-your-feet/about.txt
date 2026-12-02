@@ -1,5 +1,6 @@
 name: Drag Your Feet
 description: Speed only stretches what hasn't started: slow an enemy before it chooses, not after.
+difficulty: 4
 seed: 1
 tuning: initial
 

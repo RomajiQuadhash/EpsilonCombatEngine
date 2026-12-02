@@ -1,5 +1,6 @@
 name: Coven
 description: A Doom caster, a healer and a bruiser, and not enough MP to answer all three.
+difficulty: 4
 
 The Witch starts with nearly enough MP for Doom, which takes most of a hero's
 health in one instant blow, and she builds up for another. The Healer keeps

@@ -1,5 +1,6 @@
 name: Defang
 description: Nullified: an attack already on its way still lands, and deals nothing.
+difficulty: 2
 seed: 1
 tuning: initial
 

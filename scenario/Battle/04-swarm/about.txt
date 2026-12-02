@@ -1,5 +1,6 @@
 name: Swarm
 description: Five small, fast, evasive imps. Sweep them, pick them off, or get faster.
+difficulty: 5
 
 Each imp is weak, but there are five, they are faster than you, and they are
 hard to hit. Their bites are small, but five of them landing together will

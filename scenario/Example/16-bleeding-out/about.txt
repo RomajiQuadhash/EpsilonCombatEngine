@@ -1,5 +1,6 @@
 name: Bleeding Out
 description: Bleed and death: a bleeding ally can die, and a death loses the fight.
+difficulty: 2
 seed: 1
 tuning: initial
 

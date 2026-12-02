@@ -1,5 +1,6 @@
 name: Hex
 description: Cursed: healing can't reach a Cursed fighter, so a regenerating enemy stops regenerating.
+difficulty: 1
 seed: 1
 tuning: initial
 
