@@ -89,7 +89,7 @@ namespace TestMachine
                 Console.WriteLine($"   5. Rules: {Tuning ?? $"the scenario's own ({Rulesets.InitialName} unless it names another)"}");
                 Console.WriteLine($"   6. Timeline lanes for each fighter at each turn: {(Lanes ? "on" : "off")}");
                 Console.WriteLine("   0. back to the menu");
-                Console.Write("Pick a number to change it: ");
+                Console.Write("Pick a number to change it, ? for what each does, or 0 to go back: ");
                 string? line = Console.ReadLine();
                 switch (line?.Trim())
                 {
@@ -111,6 +111,17 @@ namespace TestMachine
                         break;
                     case "6":
                         Lanes = !Lanes;
+                        break;
+                    case "?":
+                        Console.WriteLine();
+                        Console.WriteLine("   1. Timeline: whole numbers (int) or floating point times (double). The two can come out a few points apart.");
+                        Console.WriteLine("   2. Who chooses for your side: you, or the AI (to watch a fight play out).");
+                        Console.WriteLine("   3. Stat changes: rounded against 1 (1.50:1, 1:1.50) or as exact fractions (3:2, 2:3).");
+                        Console.WriteLine("   4. Seed: the number the dice come from. The same seed and the same picks give the same fight.");
+                        Console.WriteLine("      Examples have their own; Battles are random unless you set one.");
+                        Console.WriteLine("   5. Rules: the tuning numbers fights are played under (how fast Guards heal, how far speed stretches...).");
+                        Console.WriteLine("      For testing variants. Examples are made for initial and warn under anything else.");
+                        Console.WriteLine("   6. Lanes: each fighter's timeline as a line of characters at each turn, to see overlaps coming.");
                         break;
                     case "5":
                         Console.WriteLine("   0. each scenario's own");

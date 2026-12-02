@@ -8,6 +8,7 @@ namespace TestMachine
     /// <summary>
     /// Asks whoever is at the terminal what a player's combatant does, in two steps: first what to do, then at whom, so a long list of every pairing never has to be read.
     /// Each line says what it is predicted to lead to, and when the attack would land.
+    /// ?N at either step shows more about choice N: what it does in full, and every combatant's lanes as they would be if it were taken.
     /// </summary>
     /// <remarks>
     /// When there is nothing more to read (input was piped in and has run out), it takes the first of whatever it is asking.
@@ -47,38 +48,75 @@ namespace TestMachine
                     string detail = actions[i].Count == 1 ? $"{TargetsOf(simulationBase, actions[i][0])}{predictions[actions[i][0]]}" : $"pick one of {actions[i].Count} targets";
                     Console.WriteLine($"   {i + 1,2}. {choice.Name,-14} {Timing(clonedCombatant, choice),-26} {detail}");
                 }
-                int? action = Ask(actions.Count, false);
+                Console.WriteLine("   (?N to see what choice N does, and the timeline if you took it)");
+                int? action = Ask(actions.Count, false, out bool actionInfo);
                 if (action is null)
                 {
                     return actions[0][0];
                 }
                 List<Candidate<T>> targets = actions[action.Value - 1];
+                if (actionInfo)
+                {
+                    foreach (string line in ChoiceInfo.Describe(targets[0].Choice, clonedCombatant))
+                    {
+                        Console.WriteLine($"   {line}");
+                    }
+                    if (targets.Count == 1)
+                    {
+                        Preview(simulationBase, targets[0]);
+                    }
+                    else
+                    {
+                        Console.WriteLine("   It has several targets: pick it, then ?N there for the timeline at each.");
+                    }
+                    continue;
+                }
                 if (targets.Count == 1)
                 {
                     return targets[0];
                 }
-                Console.WriteLine($"   {targets[0].Choice.Name} at whom?");
-                for (int i = 0; i < targets.Count; i++)
+                while (true)
                 {
-                    Console.WriteLine($"   {i + 1,2}. {string.Join(", ", targets[i].TargetSlots.Select(simulationBase.NameOf)),-14} {predictions[targets[i]]}");
-                }
-                Console.WriteLine("    0. back");
-                int? target = Ask(targets.Count, true);
-                if (target is null)
-                {
-                    return targets[0];
-                }
-                if (target.Value > 0)
-                {
-                    return targets[target.Value - 1];
+                    Console.WriteLine($"   {targets[0].Choice.Name} at whom? (?N for the timeline if you took it at N)");
+                    for (int i = 0; i < targets.Count; i++)
+                    {
+                        Console.WriteLine($"   {i + 1,2}. {string.Join(", ", targets[i].TargetSlots.Select(simulationBase.NameOf)),-14} {predictions[targets[i]]}");
+                    }
+                    Console.WriteLine("    0. back");
+                    int? target = Ask(targets.Count, true, out bool targetInfo);
+                    if (target is null)
+                    {
+                        return targets[0];
+                    }
+                    if (targetInfo && target.Value > 0)
+                    {
+                        Preview(simulationBase, targets[target.Value - 1]);
+                        continue;
+                    }
+                    if (target.Value > 0)
+                    {
+                        return targets[target.Value - 1];
+                    }
+                    break;
                 }
             }
         }
         /// <summary>
-        /// Asks for a number from 1 to the most there is, or 0 for going back if that is allowed.
+        /// Draws every combatant's lanes as they would be if a candidate were taken, the way a game would preview a choice before it is made.
         /// </summary>
+        private void Preview(Combat<T> simulationBase, Candidate<T> candidate)
+        {
+            Console.WriteLine($"   If you took {candidate.Choice.Name}{(candidate.TargetSlots.Count == 0 ? "" : " at " + string.Join(", ", candidate.TargetSlots.Select(simulationBase.NameOf)))}:");
+            log.PrintLanes(simulationBase, candidate.Actions);
+        }
+        /// <summary>
+        /// Asks for a number from 1 to the most there is, or 0 for going back if that is allowed, or ?N to know more about N.
+        /// </summary>
+        /// <param name="most">The highest number that can be picked</param>
+        /// <param name="canGoBack">True if 0 goes back</param>
+        /// <param name="info">True if the number was asked about (?N) and not picked</param>
         /// <returns>The number, or null if there is nothing more to read</returns>
-        private static int? Ask(int most, bool canGoBack)
+        private static int? Ask(int most, bool canGoBack, out bool info)
         {
             while (true)
             {
@@ -87,6 +125,7 @@ namespace TestMachine
                 if (line is null)
                 {
                     Console.WriteLine("1");
+                    info = false;
                     return null;
                 }
                 //Echoed when piped in, so a log of a scripted run shows what was picked
@@ -94,11 +133,13 @@ namespace TestMachine
                 {
                     Console.WriteLine(line);
                 }
-                if (int.TryParse(line.Trim(), out int pick) && pick >= (canGoBack ? 0 : 1) && pick <= most)
+                string text = line.Trim();
+                info = text.StartsWith('?');
+                if (int.TryParse(info ? text[1..].Trim() : text, out int pick) && pick >= (canGoBack && !info ? 0 : 1) && pick <= most)
                 {
                     return pick;
                 }
-                Console.WriteLine($"   That isn't a number from {(canGoBack ? 0 : 1)} to {most}.");
+                Console.WriteLine($"   That isn't a number from {(canGoBack ? 0 : 1)} to {most}, or ? and one from 1 to {most}.");
             }
         }
         /// <summary>

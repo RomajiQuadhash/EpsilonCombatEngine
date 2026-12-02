@@ -30,6 +30,9 @@ READING YOUR TURN
   A prediction assumes every hit lands and nobody decides anything more,
   so it is a guide, not a promise: it holds until someone's next turn.
 
+  Type ?N (for example ?2) to see what choice N does in full, and the
+  timeline as it would be if you took it.
+
 THE MARKS IN THE LOG
   >>  someone chose what to do       **  a Guard changed
   !!  someone went down or came back  ~   damage or healing started or ended

@@ -3,6 +3,7 @@ using Combatants;
 using CoreMetrics;
 using Meters;
 using Rationalz;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using Timeline;
@@ -155,7 +156,7 @@ namespace TestMachine
                     FlushRolls();
                     Line("", Name(owner), $"takes {instant.AppliedDamage} at once   ({FightLog<T>.Health(owner)})");
                     break;
-                case TempInstantChange<T, Rational<long>> stat when StatOf(stat.MeterAppliedTo) is (Combatant<T> owner, string statName):
+                case TempInstantChange<T, Rational<long>> stat when TryGetStat(stat.MeterAppliedTo, out Combatant<T>? owner, out string statName):
                     FlushRolls();
                     Line(stat.IsFinished ? "-" : "+", Name(owner), stat.IsFinished ? $"{statName} change ends" : $"{statName} {(stat.Change > Rational<long>.Zero ? "up" : "down")}, for {Show(stat.ApplyTime)}");
                     break;
@@ -208,10 +209,14 @@ namespace TestMachine
             return combat.Combatants.FirstOrDefault(combatant => ReferenceEquals(combatant.HealthMeter, meter));
         }
         /// <summary>
-        /// The combatant a stat meter belongs to, and which stat it is.
+        /// Finds the combatant a stat meter belongs to, and which stat it is.
         /// </summary>
-        private (Combatant<T>, string)? StatOf(object meter) => StatOf(_combat, meter);
-        private static (Combatant<T>, string)? StatOf(Combat<T> combat, object meter)
+        /// <param name="meter">The meter</param>
+        /// <param name="owner">The combatant it belongs to, if it is anyone's in this combat</param>
+        /// <param name="statName">Which stat it is, if it is one</param>
+        /// <returns>True if it is one of a combatant's stats</returns>
+        private bool TryGetStat(object meter, [NotNullWhen(true)] out Combatant<T>? owner, out string statName) => TryGetStat(_combat, meter, out owner, out statName);
+        private static bool TryGetStat(Combat<T> combat, object meter, [NotNullWhen(true)] out Combatant<T>? owner, out string statName)
         {
             foreach (Combatant<T> combatant in combat.Combatants)
             {
@@ -219,11 +224,15 @@ namespace TestMachine
                 {
                     if (ReferenceEquals(stat.Value, meter) || stat.Key == CombatStats.Speed && ReferenceEquals(combatant.Speed, meter))
                     {
-                        return (combatant, stat.Key.ToString());
+                        owner = combatant;
+                        statName = stat.Key.ToString();
+                        return true;
                     }
                 }
             }
-            return null;
+            owner = null;
+            statName = "";
+            return false;
         }
         /// <summary>
         /// " from" whose attack an event belongs to, found by the attack's bundle. Nothing if it belongs to none.
@@ -244,10 +253,16 @@ namespace TestMachine
         /// Draws every combatant's lane: what has happened so far, and what a forecast of doing nothing says is already on its way.
         /// </summary>
         /// <param name="simulationBase">The combat as it is now, which is cloned for the forecast and not changed</param>
-        public void PrintLanes(Combat<T> simulationBase)
+        /// <param name="actions">Actions to take first, to see the lanes as they would be with them, the way a game would preview a choice. Null for doing nothing</param>
+        public void PrintLanes(Combat<T> simulationBase, IEnumerable<Combat.Action<T>>? actions = null)
         {
             LaneRecorder<T> future = new();
-            future.Forecast((Combat<T>)simulationBase.CloneForSimulation(), Now);
+            Combat<T> simulation = (Combat<T>)simulationBase.CloneForSimulation();
+            if (actions is not null)
+            {
+                simulation.TryCommitTogether(actions, out _);
+            }
+            future.Forecast(simulation, Now);
             LaneChart<T>.Print(simulationBase, Lanes, future, Now);
         }
         /// <summary>
@@ -336,7 +351,7 @@ namespace TestMachine
                     case StatusCard<T> { LifeCyclePhase: ApplyOrRemove.Apply, IsFinished: false, IsCancelled: false } status:
                         what = $"{status.Status} on {combat.NameOf(status.Target.UUID)} starts";
                         break;
-                    case TempInstantChange<T, Rational<long>> { IsFinished: false, LifeCyclePhase: ApplyOrRemove.Remove } stat when StatOf(combat, stat.MeterAppliedTo) is (Combatant<T> owner, string statName):
+                    case TempInstantChange<T, Rational<long>> { IsFinished: false, LifeCyclePhase: ApplyOrRemove.Remove } stat when TryGetStat(combat, stat.MeterAppliedTo, out Combatant<T>? owner, out string statName):
                         what = $"{combat.NameOf(owner.UUID)}'s {statName} change ends";
                         break;
                 }
