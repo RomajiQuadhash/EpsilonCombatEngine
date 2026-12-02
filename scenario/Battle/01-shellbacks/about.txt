@@ -1,6 +1,6 @@
 name: Shellbacks
 description: Three Guarded beetles. Stagger all of them, or Break one at a time.
-difficulty: 3
+difficulty: 2
 
 Three beetles block the tunnel, each behind a Guard thick enough to cut your
 damage over time to less than half. A Guard only Breaks when a second attack

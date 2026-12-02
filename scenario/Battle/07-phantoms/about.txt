@@ -1,6 +1,6 @@
 name: Phantoms
 description: Enemies that fade out of reach and smother your attacks. Fight their timing.
-difficulty: 3
+difficulty: 2
 
 Three phantoms drift around you. Each can Fade, which makes it Intangible for a
 short while: nothing you land on it then does any damage, and a Strike that is

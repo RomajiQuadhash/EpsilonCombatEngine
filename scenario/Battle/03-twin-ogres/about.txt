@@ -1,6 +1,6 @@
 name: Twin Ogres
 description: Two heavy hitters in step. Put them out of step, or race them.
-difficulty: 4
+difficulty: 5
 
 Grom and Grak swing the same Club at the same rhythm. One Club only Staggers
 your Guard. Two landing together Break it, and then both hit in full.

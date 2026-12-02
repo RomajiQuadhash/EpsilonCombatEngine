@@ -9,7 +9,7 @@ The menu shows each scenario's difficulty as stars from 1 to 5, from the `diffic
 
 **Every rating is under the initial rules.** A ruleset changes the numbers the ratings rest on, so under another one a scenario can be harder or easier than its stars say, and an Example can lose its winning line. That includes `current`, which a Battle that names no ruleset is played under by default (`rules` in `TestMachine.defaults.json`). The end of this file shows which rulesets change the Battles' endings.
 
-The notes on making each harder or easier are worked out from the scenario's numbers, and haven't been played. Before using one on an Example, check it still has one winning line and a losing one, by piping in the picks as `CLAUDE.md` describes. The Swarm's imp health counts and the rulesets' results at the end are from runs.
+The notes on making each harder or easier are worked out from the scenario's numbers, and haven't been played. Before using one on an Example, check it still has one winning line and a losing one, by piping in the picks as `CLAUDE.md` describes. The Swarm's imp health counts, Siege under `hard` and the rulesets' results at the end are from runs. Every run here is on the engine where a Stagger holds the Guard at 0 until the hit that caused it ends; the counts from before that are gone.
 
 ## Ranking
 
@@ -26,21 +26,22 @@ The notes on making each harder or easier are worked out from the scenario's num
 | 4 | Discharge | 2 | One move that matters, early; the rest is simple |
 | 4 | Bleeding Out | 2 | One save to make in time, with room to be a turn slow |
 | 4 | Head Start | 2 | Two moves that look alike, and only one is enough |
-| 4 | Red Harvest | 2 | Battle. AI won 8 of 10; its losses were all early deaths (63, 67) |
-| 13 | Crack the Shell | 3 | Order matters, and an order that looks right isn't |
-| 13 | Out of Step | 3 | One status to place, less obvious than it sounds |
-| 13 | Blindside | 3 | A status to time, and the obvious timing is wrong |
-| 13 | Second Wind | 3 | A revive and an overlap to line up, in the right order |
-| 13 | Shellbacks | 3 | Battle. AI won 7 of 10 |
-| 13 | The Warden | 3 | Battle. AI won 7 of 10, in long fights (239 to 340) |
-| 13 | Phantoms | 3 | Battle. AI won 7 of 10 |
-| 20 | Drag Your Feet | 4 | The move that looks right does nothing |
-| 20 | Phase Out | 4 | Exactly one turn works |
-| 20 | Coven | 4 | Battle. AI won 5 of 10, and it spends MP poorly |
-| 20 | Twin Ogres | 4 | Battle. AI won 5 of 10 |
-| 20 | Siege | 4 | Battle. AI won 5 of 10; its wins were long (347 to 570) |
-| 20 | We Have to Kill Them | 4 | Battle. AI won 7 of 10, but only by finding the Rend window, and losses ran to 440 to 636 |
-| 26 | Swarm | 5 | Battle. AI won 4 of 10, and the imps' health is a knife edge |
+| 4 | Shellbacks | 2 | Battle. AI won 9 of 10 |
+| 4 | Phantoms | 2 | Battle. AI won 8 of 10 |
+| 14 | Crack the Shell | 3 | Order matters, and an order that looks right isn't |
+| 14 | Out of Step | 3 | One status to place, less obvious than it sounds |
+| 14 | Blindside | 3 | A status to time, and the obvious timing is wrong |
+| 14 | Second Wind | 3 | A revive and an overlap to line up, in the right order |
+| 14 | The Warden | 3 | Battle. AI won 7 of 10, in long fights (239 to 347) |
+| 14 | Red Harvest | 3 | Battle. AI won 6 of 10; its losses were all early deaths (63 to 78) |
+| 14 | Clockwork | 3 | Battle. AI won 6 of 10, and lost the fights where the automatons Wound most |
+| 21 | Drag Your Feet | 4 | The move that looks right does nothing |
+| 21 | Phase Out | 4 | Exactly one turn works |
+| 21 | We Have to Kill Them | 4 | Battle. AI won 6 of 10, but only by finding the Rend window, and losses ran to 400 to 636 |
+| 21 | Coven | 4 | Battle. AI won 5 of 10, and it spends MP poorly |
+| 25 | Twin Ogres | 5 | Battle. AI won 4 of 10 |
+| 25 | Swarm | 5 | Battle. AI won 4 of 10, and the imps' health is a knife edge |
+| 25 | Siege | 5 | Battle. AI won 3 of 10; its wins were long (247 to 447) |
 
 ## Examples
 
@@ -84,13 +85,15 @@ The notes on making each harder or easier are worked out from the scenario's num
 
 **Red Harvest.** Harder: more health on the Butcher, or give the Reaver and Ripper higher Precision so the bleeds land more. The AI's losses come from early bleeds on Uma, the healer, so `bleed-shallow` makes it much harder and `bleed-deep` much easier.
 
-**Shellbacks.** Harder: thicker Guards on the beetles (from 18) or `guard-sturdy`, `guard-iron` or `guard-heal-quick`, which make a Stagger harder to set up. Easier: `guard-brittle` or `guard-heal-slow`, or fewer beetles.
+**Shellbacks.** Harder: thicker Guards on the beetles (from 18) or `guard-sturdy`, `guard-iron` or `guard-heal-quick`, which make a Stagger harder to set up. Easier: `guard-brittle`, or fewer beetles.
 
 **The Warden.** Harder: a lower Progression threshold for Doomsday, or a faster Hound. Easier: less health on the Warden (from 340), or a Medic that heals less. It is long rather than close: shortening it doesn't need to make it easier.
 
 **Phantoms.** Harder: longer Fades, or Wither (Nullify) without an MP cost so Hush can't answer it. Easier: shorter Fades, which open the gaps the heroes need.
 
-**Coven.** Harder: more MP for the Witch, or less for the heroes. Easier: more starting MP for Lio, which is what the trade-off is about. The AI often Silences the Bruiser, who has nothing that costs MP, so a person who Silences the Witch does better than 5 in 10.
+**Clockwork.** Harder: more Speed per Piston ("1/5"), or a shorter Hobble. Easier: less health on the automatons (from 260), or a longer Hobble. The AI's losses were the fights where the automatons Wound most (4 to 21 times, against 2 to 4 in its wins), so a person who Hobbles or races early does better.
+
+**Coven.** Harder: more MP for the Witch, or less for the heroes. Easier: more starting MP for Lio, which is what the trade-off is about. The AI often Silences the Bruiser, who has nothing that costs MP, so a person who Silences the Witch does better than it does.
 
 **Twin Ogres.** Harder: bring the Ogres to the same start (firstTurnDelay 30 for both), so they land together from the first Club. Easier: start them further apart, or give Freeze or Daze a longer duration. `speed-matters-more` makes Hobble stronger and so the fight easier.
 
@@ -98,13 +101,16 @@ The notes on making each harder or easier are worked out from the scenario's num
 
 **We Have to Kill Them.** Harder: quicker Raise Kin, or Rend's bleed shorter. Easier: a longer Rend, or `bleed-shallow`, under which a bleed kills sooner. `speed-slow-recovery` slows the cultists' raises.
 
-**Swarm.** The imps' health is a knife edge: at 36 the AI won 7 of 8, at 38 (as it is) 4 in 10, at 40 3 of 8. Easier: 36. Harder: 40, or more Evasion on the imps (from 14), or `accuracy-sharp-edge`, which makes Evasion count for more.
+**Swarm.** The imps' health is a knife edge: at 36 the AI won 6 of 8, at 38 (as it is) 4 in 10, at 40 4 of 8. Easier: 36. Harder: 40, or more Evasion on the imps (from 14), or `accuracy-sharp-edge`, which makes Evasion count for more.
 
 ## The rulesets against the Battles
 
-Every ruleset in `tuning/` was run against every Battle with `--auto --seed 1`. All 324 fights ended. One seed is one fight, so this shows which rulesets change a fight at all, not how much:
+Every ruleset in `tuning/` was run against every Battle with `--auto --seed 1`. All 360 fights ended. One seed is one fight, so this shows which rulesets change a fight at all, not how much. On seed 1, under the default rules, the AI wins Shellbacks, Coven, Twin Ogres, Phantoms and Clockwork, and loses the other five.
 
-- **`speed-quick-start` flips nearly everything to a win (8 of 9).** Battles stagger their enemies with `firstTurnDelay`, which a ruleset doesn't change, while the heroes use the default first turn. Cutting it from 30 to 10 lets the heroes act long before any enemy. `speed-slow-start` does the reverse and reshuffles every ending. A Battle meant to be played under either should give the heroes a `firstTurnDelay` too.
-- **The accuracy rulesets change nothing on this seed.** Precision and Evasion are close to even in every Battle, so the floor, the edge and the shape of the curve never come into play. They need a scenario with a real Precision or Evasion gap.
-- **Slower Guard healing (`guard-heal-slow`, `guard-heal-very-slow`) turns Shellbacks and We Have to Kill Them into wins**, as a chipped Guard stays low between hits, so it Staggers again more easily, and a Break stays open longer.
-- **The hit-quality rulesets (`hits-*`) and the mixes change the most endings**, since every roll's size changes.
+- **`speed-quick-start` turns all five losses into wins, and Twin Ogres into a loss.** Battles stagger their enemies with `firstTurnDelay`, which a ruleset doesn't change, while the heroes use the default first turn. Cutting it from 30 to 10 lets the heroes act long before any enemy. `speed-slow-start` does the reverse: it turns four of the five wins (all but Phantoms) into losses. A Battle meant to be played under either should give the heroes a `firstTurnDelay` too.
+- **The hit-quality rulesets (`hits-*`) and the mixes change the most endings,** since every roll's size changes. `hits-flat-crits` changes seven of the ten.
+- **We Have to Kill Them is the closest fight on this seed:** eleven rulesets turn it into a win, from `hard` and `leach-off` to most of the `hits-*` and mixes.
+- **Sturdier Guards (`guard-sturdy`, `guard-iron`, `mix-turtle`) turn Shellbacks into a loss,** since its beetles have Guards of 18 and the heroes have to Break them.
+- **Slower Guard healing (`guard-heal-slow`, `guard-heal-very-slow`) changes only Clockwork, into a loss** (and so does `mix-brawl`, which heals slowly too). The automatons have no Guard, so slower healing only keeps the heroes' Guards low.
+- **`speed-matters-less` turns Clockwork and Twin Ogres into losses.** With delays stretched to at most 3/2, Clockwork's slow start counts for much less, and that start is the heroes' window.
+- **The accuracy rulesets change one ending:** `accuracy-gentle` turns Swarm into a win. Precision and Evasion are close to even in most Battles, so the floor, the edge and the shape of the curve rarely come into play. They need a scenario with a real Precision or Evasion gap.

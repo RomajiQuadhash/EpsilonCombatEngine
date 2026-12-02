@@ -43,21 +43,22 @@ The ratings are for the standard rules. Under other rules (Options, then Rules) 
 
 ### ⭐⭐
 
-- **Red Harvest** · The AI won 8 of 10. Its losses were all early deaths
+- **Shellbacks** · The AI won 9 of 10
+- **Phantoms** · The AI won 8 of 10
 
 ### ⭐⭐⭐
 
-- **Shellbacks** · The AI won 7 of 10
 - **The Warden** · The AI won 7 of 10, in long fights
-- **Phantoms** · The AI won 7 of 10
+- **Red Harvest** · The AI won 6 of 10. Its losses were all early deaths
+- **Clockwork** · The AI won 6 of 10, and lost when it let them wind up
 
 ### ⭐⭐⭐⭐
 
+- **We Have to Kill Them** · The AI won 6 of 10, but only when it found the right moment, and its losses ran long
 - **Coven** · The AI won 5 of 10, and it spends MP poorly
-- **Twin Ogres** · The AI won 5 of 10
-- **Siege** · The AI won 5 of 10, and its wins were long
-- **We Have to Kill Them** · The AI won 7 of 10, but only when it found the right moment, and its losses ran long
 
 ### ⭐⭐⭐⭐⭐
 
+- **Twin Ogres** · The AI won 4 of 10
 - **Swarm** · The AI won 4 of 10, and small things swing it
+- **Siege** · The AI won 3 of 10, and its wins were long
