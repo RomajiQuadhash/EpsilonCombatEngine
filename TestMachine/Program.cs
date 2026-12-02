@@ -12,7 +12,7 @@ namespace TestMachine
     /// It is not a game, and nothing should depend on it: a game talks to Combat.
     /// </summary>
     /// <remarks>
-    /// Usage: TestMachine [scenario folder or config.json] [--auto] [--seed N] [--exact] [--double] [--tuning name] [--lanes]
+    /// Usage: TestMachine [scenario folder or config.json] [--auto] [--seed N] [--exact] [--double] [--tuning name] [--lanes] [--discord]
     /// With no path it shows the menu of scenarios found in the "scenario" folder, or plays fight.json next to the program if there is no such folder.
     /// A scenario folder holds fight.json and about.txt (see Scenario). A config file inside a scenario folder is played as that scenario.
     /// --auto lets an AI play the players too. --seed N plays with that seed in place of the scenario's own or a random one.
@@ -20,6 +20,8 @@ namespace TestMachine
     /// --double plays on a timeline of floating point times (double) and not whole numbers (int). Ticks and rounding fall differently on the two,
     /// so the same fight can come out a few points apart, and now and then differently.
     /// --lanes draws every combatant's timeline as a lane at the start of each turn.
+    /// --discord writes a line of [name|key] buttons wherever the program waits for input, for EpsilonDiscordHolder (see DiscordButtons and Discord.md).
+    /// It is for the bot that starts the program, so it is only on the command line and not on the options screen.
     /// --tuning name plays under a ruleset from the "tuning" folder in place of each scenario's own. Rulesets are for testing variants.
     /// Every option can also be changed from the menu, so the program can be started by double-clicking it, with no arguments at all.
     /// Claude written, Romaji approved
@@ -31,6 +33,7 @@ namespace TestMachine
             string? path = args.FirstOrDefault(arg => !arg.StartsWith("--") && !int.TryParse(arg, out _));
             Rulesets rulesets = Rulesets.Find();
             PlaySettings settings = PlaySettings.FromArguments(args, rulesets.Names);
+            DiscordButtons.On = args.Contains("--discord");
             try
             {
                 if (path is not null)
@@ -50,8 +53,9 @@ namespace TestMachine
                 {
                     Play(picked, settings, rulesets, true);
                     Console.WriteLine();
+                    DiscordButtons.OfferContinue("Back to the menu");
                     Console.Write("Press Enter for the menu.");
-                    if (Console.ReadLine() is null)
+                    if (ConsoleLine.Read() is null)
                     {
                         break;
                     }
@@ -76,8 +80,9 @@ namespace TestMachine
             if (!Console.IsInputRedirected)
             {
                 Console.WriteLine();
+                DiscordButtons.OfferContinue("Close");
                 Console.Write("Press Enter to close.");
-                Console.ReadLine();
+                ConsoleLine.Read();
             }
         }
         /// <summary>
@@ -160,8 +165,9 @@ namespace TestMachine
                 if (waitAfterTutorial && !auto)
                 {
                     Console.WriteLine();
+                    DiscordButtons.OfferContinue("Start");
                     Console.Write("Press Enter to start.");
-                    Console.ReadLine();
+                    ConsoleLine.Read();
                 }
             }
             Combat<T> combat = new(new SeededCombatRng(seed)) { PlayersCanEscape = true };

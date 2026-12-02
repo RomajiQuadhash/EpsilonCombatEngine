@@ -49,26 +49,33 @@ namespace TestMachine
                     Console.WriteLine($"   {i + 1,2}. {choice.Name,-14} {Timing(clonedCombatant, choice),-26} {detail}");
                 }
                 Console.WriteLine("   (?N to see what choice N does, and the timeline if you took it)");
-                int? action = Ask(actions.Count, false, out bool actionInfo);
-                if (action is null)
+                //One button for knowing more, which opens a list of its own, so there aren't two buttons for every choice
+                DiscordButtons.Offer([.. actions.Select((group, i) => (group[0].Choice.Name, (i + 1).ToString())), ("About a choice", "?")]);
+                AnswerKind answer = Ask(actions.Count, false, out int action);
+                if (answer == AnswerKind.NothingMore)
                 {
                     return actions[0][0];
                 }
-                List<Candidate<T>> targets = actions[action.Value - 1];
-                if (actionInfo)
+                if (answer == AnswerKind.Which)
                 {
-                    foreach (string line in ChoiceInfo.Describe(targets[0].Choice, clonedCombatant))
+                    Console.WriteLine("   About which choice?");
+                    DiscordButtons.Offer([.. actions.Select((group, i) => (group[0].Choice.Name, (i + 1).ToString())), ("Back", "0")]);
+                    //Here a plain number means "about that one", as ?N does
+                    AnswerKind which = Ask(actions.Count, true, out int about);
+                    if (which == AnswerKind.NothingMore)
                     {
-                        Console.WriteLine($"   {line}");
+                        return actions[0][0];
                     }
-                    if (targets.Count == 1)
+                    if (which is AnswerKind.Pick or AnswerKind.About && about > 0)
                     {
-                        Preview(simulationBase, targets[0]);
+                        Describe(simulationBase, clonedCombatant, actions[about - 1]);
                     }
-                    else
-                    {
-                        Console.WriteLine("   It has several targets: pick it, then ?N there for the timeline at each.");
-                    }
+                    continue;
+                }
+                List<Candidate<T>> targets = actions[action - 1];
+                if (answer == AnswerKind.About)
+                {
+                    Describe(simulationBase, clonedCombatant, targets);
                     continue;
                 }
                 if (targets.Count == 1)
@@ -83,22 +90,59 @@ namespace TestMachine
                         Console.WriteLine($"   {i + 1,2}. {string.Join(", ", targets[i].TargetSlots.Select(simulationBase.NameOf)),-14} {predictions[targets[i]]}");
                     }
                     Console.WriteLine("    0. back");
-                    int? target = Ask(targets.Count, true, out bool targetInfo);
-                    if (target is null)
+                    List<string> targetNames = [.. targets.Select(target => string.Join(", ", target.TargetSlots.Select(simulationBase.NameOf)))];
+                    DiscordButtons.Offer([.. targetNames.Select((name, i) => (name, (i + 1).ToString())), ("Preview", "?"), ("Back", "0")]);
+                    AnswerKind answerTarget = Ask(targets.Count, true, out int target);
+                    if (answerTarget == AnswerKind.NothingMore)
                     {
                         return targets[0];
                     }
-                    if (targetInfo && target.Value > 0)
+                    if (answerTarget == AnswerKind.Which)
                     {
-                        Preview(simulationBase, targets[target.Value - 1]);
+                        Console.WriteLine("   Preview at whom?");
+                        DiscordButtons.Offer([.. targetNames.Select((name, i) => (name, (i + 1).ToString())), ("Back", "0")]);
+                        //Here a plain number means "preview that one", as ?N does
+                        AnswerKind which = Ask(targets.Count, true, out int previewed);
+                        if (which == AnswerKind.NothingMore)
+                        {
+                            return targets[0];
+                        }
+                        if (which is AnswerKind.Pick or AnswerKind.About && previewed > 0)
+                        {
+                            Preview(simulationBase, targets[previewed - 1]);
+                        }
                         continue;
                     }
-                    if (target.Value > 0)
+                    if (answerTarget == AnswerKind.About && target > 0)
                     {
-                        return targets[target.Value - 1];
+                        Preview(simulationBase, targets[target - 1]);
+                        continue;
+                    }
+                    if (answerTarget == AnswerKind.Pick && target > 0)
+                    {
+                        return targets[target - 1];
                     }
                     break;
                 }
+            }
+        }
+        /// <summary>
+        /// Says what a choice does in full, and with one target draws the lanes as they would be if it were taken.
+        /// </summary>
+        /// <param name="targets">The choice's candidates, one for each target it could be aimed at</param>
+        private void Describe(Combat<T> simulationBase, Combatant<T> combatant, List<Candidate<T>> targets)
+        {
+            foreach (string line in ChoiceInfo.Describe(targets[0].Choice, combatant))
+            {
+                Console.WriteLine($"   {line}");
+            }
+            if (targets.Count == 1)
+            {
+                Preview(simulationBase, targets[0]);
+            }
+            else
+            {
+                Console.WriteLine("   It has several targets: pick it, then ?N there for the timeline at each.");
             }
         }
         /// <summary>
@@ -110,36 +154,37 @@ namespace TestMachine
             log.PrintLanes(simulationBase, candidate.Actions);
         }
         /// <summary>
-        /// Asks for a number from 1 to the most there is, or 0 for going back if that is allowed, or ?N to know more about N.
+        /// Asks for a number from 1 to the most there is, or 0 for going back if that is allowed, or ?N to know more about N, or ? to pick which to know more about.
         /// </summary>
-        /// <param name="most">The highest number that can be picked</param>
+        /// <param name="most">The highest number that can be given</param>
         /// <param name="canGoBack">True if 0 goes back</param>
-        /// <param name="info">True if the number was asked about (?N) and not picked</param>
-        /// <returns>The number, or null if there is nothing more to read</returns>
-        private static int? Ask(int most, bool canGoBack, out bool info)
+        /// <param name="number">The number given: picked (0 to go back), or asked about. 0 if there was none</param>
+        /// <returns>What kind of answer it was</returns>
+        private static AnswerKind Ask(int most, bool canGoBack, out int number)
         {
             while (true)
             {
                 Console.Write("   > ");
-                string? line = Console.ReadLine();
+                string? line = ConsoleLine.Read();
                 if (line is null)
                 {
+                    //Nothing more to read, which takes the first
                     Console.WriteLine("1");
-                    info = false;
-                    return null;
-                }
-                //Echoed when piped in, so a log of a scripted run shows what was picked
-                if (Console.IsInputRedirected)
-                {
-                    Console.WriteLine(line);
+                    number = 0;
+                    return AnswerKind.NothingMore;
                 }
                 string text = line.Trim();
-                info = text.StartsWith('?');
-                if (int.TryParse(info ? text[1..].Trim() : text, out int pick) && pick >= (canGoBack && !info ? 0 : 1) && pick <= most)
+                if (text == "?")
                 {
-                    return pick;
+                    number = 0;
+                    return AnswerKind.Which;
                 }
-                Console.WriteLine($"   That isn't a number from {(canGoBack ? 0 : 1)} to {most}, or ? and one from 1 to {most}.");
+                bool about = text.StartsWith('?');
+                if (int.TryParse(about ? text[1..].Trim() : text, out number) && number >= (canGoBack && !about ? 0 : 1) && number <= most)
+                {
+                    return about ? AnswerKind.About : AnswerKind.Pick;
+                }
+                Console.WriteLine($"   That isn't a number from {(canGoBack ? 0 : 1)} to {most}, or ? and one from 1 to {most}, or ? alone.");
             }
         }
         /// <summary>

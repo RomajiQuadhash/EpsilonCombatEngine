@@ -89,8 +89,10 @@ namespace TestMachine
                 Console.WriteLine($"   5. Rules: {Tuning ?? $"the scenario's own ({Rulesets.InitialName} unless it names another)"}");
                 Console.WriteLine($"   6. Timeline lanes for each fighter at each turn: {(Lanes ? "on" : "off")}");
                 Console.WriteLine("   0. back to the menu");
+                DiscordButtons.Offer([("Timeline", "1"), ("Who chooses", "2"), ("Stat display", "3"), ("Seed", "4"), ("Rules", "5"), ("Lanes", "6"),
+                    ("What each does", "?"), ("Back", "0")]);
                 Console.Write("Pick a number to change it, ? for what each does, or 0 to go back: ");
-                string? line = Console.ReadLine();
+                string? line = ConsoleLine.Read();
                 switch (line?.Trim())
                 {
                     case null or "0" or "":
@@ -105,8 +107,10 @@ namespace TestMachine
                         Exact = !Exact;
                         break;
                     case "4":
-                        Console.Write("Seed (a whole number, or nothing for the scenario's own): ");
-                        string? seedText = Console.ReadLine()?.Trim();
+                        //Discord won't send an empty message, so - means the scenario's own too
+                        DiscordButtons.Offer([("Scenario's own", "-")]);
+                        Console.Write("Seed (a whole number, or nothing or - for the scenario's own): ");
+                        string? seedText = ConsoleLine.Read()?.Trim();
                         Seed = int.TryParse(seedText, out int given) ? given : null;
                         break;
                     case "6":
@@ -129,8 +133,9 @@ namespace TestMachine
                         {
                             Console.WriteLine($"   {i + 1}. {RulesetNames[i]}");
                         }
+                        DiscordButtons.Offer([("Each scenario's own", "0"), .. RulesetNames.Select((name, i) => (name, (i + 1).ToString()))]);
                         Console.Write("Rules: ");
-                        string? rulesText = Console.ReadLine()?.Trim();
+                        string? rulesText = ConsoleLine.Read()?.Trim();
                         if (int.TryParse(rulesText, out int pick) && pick >= 0 && pick <= RulesetNames.Count)
                         {
                             Tuning = pick == 0 ? null : RulesetNames[pick - 1];

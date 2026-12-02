@@ -95,11 +95,9 @@ namespace TestMachine
             return new ScenarioMenu(entries, problems, File.Exists(guide) ? guide : null);
         }
         /// <summary>
-        /// Shows the menu and asks for a number, or o to change the settings first.
+        /// Writes the list of scenarios, group by group, and any folders that couldn't be read.
         /// </summary>
-        /// <param name="settings">How fights are played, shown under the menu and changed from it</param>
-        /// <returns>The scenario picked, or null to quit (also when there is nothing more to read)</returns>
-        public Scenario? Ask(PlaySettings settings)
+        private void PrintList()
         {
             Console.WriteLine();
             int width = Entries.Count == 0 ? 0 : Entries.Max(entry => entry.Scenario.Name.Length);
@@ -118,25 +116,54 @@ namespace TestMachine
             {
                 Console.WriteLine($"  (left out: {problem})");
             }
+        }
+        /// <summary>
+        /// Shows the menu and asks for a number, or l to list the scenarios again, o to change the settings first, or h for how to play.
+        /// </summary>
+        /// <param name="settings">How fights are played, shown under the menu and changed from it</param>
+        /// <returns>The scenario picked, or null to quit (also when there is nothing more to read)</returns>
+        public Scenario? Ask(PlaySettings settings)
+        {
+            //The list is written when the menu opens, again after the options screen or the guide, which push it out of sight
+            //(in Discord, behind messages of their own), and whenever l asks for it. Not after a line the menu doesn't understand: that would be 25 lines for a typo
+            bool listShown = false;
             while (true)
             {
+                if (!listShown)
+                {
+                    PrintList();
+                    listShown = true;
+                }
                 Console.WriteLine();
                 Console.WriteLine($"Playing with: {settings.Describe()}");
-                Console.Write($"Pick a number, o for options,{(GuidePath is null ? "" : " h for how to play,")} or q to quit: ");
-                string? line = Console.ReadLine();
+                //No button for each scenario: there are more than Discord fits in one message, so a scenario is picked by typing its number
+                if (DiscordButtons.On)
+                {
+                    Console.WriteLine("Type a scenario's number to play it.");
+                }
+                DiscordButtons.Offer([("Scenarios", "l"), ("Options", "o"), .. (GuidePath is null ? new (string, string)[0] : [("How to play", "h")]), ("Quit", "q")]);
+                Console.Write($"Pick a number, l to list them again, o for options,{(GuidePath is null ? "" : " h for how to play,")} or q to quit: ");
+                string? line = ConsoleLine.Read();
                 if (line is null || line.Trim().Equals("q", StringComparison.OrdinalIgnoreCase))
                 {
                     return null;
                 }
+                if (line.Trim().Equals("l", StringComparison.OrdinalIgnoreCase))
+                {
+                    listShown = false;
+                    continue;
+                }
                 if (line.Trim().Equals("o", StringComparison.OrdinalIgnoreCase))
                 {
                     settings.Edit();
+                    listShown = false;
                     continue;
                 }
                 if (line.Trim().Equals("h", StringComparison.OrdinalIgnoreCase) && GuidePath is not null)
                 {
                     Console.WriteLine();
                     Console.WriteLine(File.ReadAllText(GuidePath).TrimEnd());
+                    listShown = false;
                     continue;
                 }
                 if (int.TryParse(line.Trim(), out int pick) && pick >= 1 && pick <= Entries.Count)
