@@ -1,0 +1,28 @@
+// Second Wind: the Golem's opening Smash knocks Ana out at 25. Bo alone can only Stagger the Golem's Guard of 20: his Strike's damage ends before his next one starts.
+// Raise brings Ana back. A revived fighter gets a turn after the Standard Delay (10), and then Ana's Strike can start inside Bo's to Break the Guard.
+// The Golem's second Smash lands at 60. Raising first and Striking together finishes it before then. Raising after a Strike is too late.
+{
+  "choices": [
+    {
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 4, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 60 } ] } ]
+    },
+    {
+      // It chips 40 a moment, which Staggers the Guard of 20 by itself
+      "name": "Strike", "targets": "OneOpponent", "windup": 2, "ownTime": 10, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Smash", "targets": "OneOpponent", "windup": 5, "delayAfter": 30,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    // First, so the Golem's first Smash, with nothing to tell the two apart, goes to Ana
+    { "name": "Ana", "player": true, "ai": "PLAYER", "health": 60, "attack": 10, "defense": 10, "choices": [ "Strike" ] },
+    { "name": "Bo", "player": true, "ai": "PLAYER", "health": 60, "attack": 10, "defense": 10, "choices": [ "Raise", "Strike" ] },
+    { "name": "Golem", "health": 60, "attack": 10, "defense": 10, "guard": 20, "ai": "exact", "firstTurnDelay": 20, "choices": [ "Smash" ] }
+  ]
+}

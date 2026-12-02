@@ -1,0 +1,7 @@
+// Very brittle Guards: every chip is three times as big (guardScale 3).
+// What to expect: Almost every damage over time Staggers a Guard alone. Guards are close to decoration.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "goal": "If almost anything should stagger",
+  "guardScale": 3,
+}

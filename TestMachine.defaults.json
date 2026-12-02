@@ -1,0 +1,21 @@
+// What TestMachine starts with, for trying things out (A-B testing): change a line here and every run starts that way.
+// The command line changes them for one run (it can only switch things on, and --int or --double picks the timeline),
+// and the options screen changes them for the rest of that run. Anything left out is the setting it had before this file.
+{
+  // "int" for whole-number times, "double" for floating point times
+  "timeline": "int",
+  // true for the AI to choose for your side too, to watch fights play out
+  "auto": false,
+  // true to show stat changes as exact fractions (3:2) and not rounded against 1 (1.50:1)
+  "exact": false,
+  // true to draw every fighter's timeline as a lane at each turn
+  "lanes": false,
+  // What every time shown is multiplied by, to try out a bigger or smaller time unit without changing the fight. Floating point timeline only.
+  // tools/rescale-time.py bakes a scale into the numbers, and divides this by it so times are still shown the same.
+  "timeScale": 1,
+  // A whole number to play every fight with that seed, or null for each scenario's own (Examples) or a random one (Battles)
+  "seed": null,
+  // The ruleset, from tuning/, for every scenario that doesn't name its own. Examples name "initial", so they aren't affected.
+  // "current" is the ruleset to edit for trying numbers out.
+  "rules": "current",
+}

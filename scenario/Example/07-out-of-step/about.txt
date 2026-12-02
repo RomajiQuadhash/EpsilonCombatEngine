@@ -1,0 +1,19 @@
+name: Out of Step
+description: Paused: hold one enemy's attack so two blows stop overlapping on your own Guard.
+difficulty: 3
+seed: 1
+tuning: initial
+
+Guards work for you too. You are Rook, with a Guard of 20, and two Ogres
+have Clubs on the way. Look under "Coming up": they land 4 apart.
+
+Each Club alone only Staggers your Guard, and you can take one. But the
+second starts while the first is still running, so it Breaks your Guard,
+and then both hit you in full.
+
+  Freeze   Pauses an enemy for 15. Its attack waits where it is, and
+           carries on afterwards with the time it had left.
+  Strike   30 damage. Each Ogre has 120 health.
+
+Your Guard heals back once a Club's damage ends. What happens if one Club
+lands after the other has finished?

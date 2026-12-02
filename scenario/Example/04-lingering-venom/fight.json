@@ -1,0 +1,26 @@
+// Lingering Venom: an attack's damage can last longer than the attack itself.
+// Venom takes 2 to land and 2 more of its own time, then Ivy decides again 4 later, but its damage runs for 30.
+// It chips 12 a moment, which Staggers the Guard of 10, and it is still running when Ivy's next attack starts, so that one Breaks the Guard.
+// Cleave first can't do that: its damage ends before Ivy's next attack starts, and the Guard heals back above 0.
+{
+  "choices": [
+    {
+      "name": "Venom", "targets": "OneOpponent", "windup": 2, "ownTime": 2, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 36, "duration": 30, "ticks": 15 } ] } ]
+    },
+    {
+      "name": "Cleave", "targets": "OneOpponent", "windup": 2, "ownTime": 6, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Ruin", "targets": "OneOpponent", "windup": 26, "delayAfter": 30,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Ivy", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "choices": [ "Venom", "Cleave" ] },
+    { "name": "Sentinel", "health": 55, "attack": 10, "defense": 10, "guard": 10, "ai": "exact", "firstTurnDelay": 28, "choices": [ "Ruin" ] }
+  ]
+}

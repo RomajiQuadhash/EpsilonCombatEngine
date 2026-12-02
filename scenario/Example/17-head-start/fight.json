@@ -1,0 +1,30 @@
+// Head Start: the Wolf has speed 20 and Kit 10, so Kit's windups and delays are stretched to twice as long, and the Wolf's are as written.
+// Hobble takes the Wolf to a quarter speed (5), so Kit is now the fastest: Kit's times are as written, and the Wolf's next Bite is stretched to twice as long.
+// Quicken only makes Kit as fast as the Wolf: neither is stretched, so the Wolf's second Bite comes before Kit's fourth Strike.
+// Hobble has to land before the Wolf's turn at 20, when its Bite is chosen: Hobble first, or Quicken then Hobble. After that, its second Bite comes too soon.
+{
+  "choices": [
+    {
+      "name": "Hobble", "targets": "OneOpponent", "windup": 2, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": -3, "duration": 60 } ] } ]
+    },
+    {
+      "name": "Quicken", "targets": "Self", "windup": 2, "delayAfter": 4,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": 1, "duration": 60 } ] } ]
+    },
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "delayAfter": 5,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      "name": "Bite", "targets": "OneOpponent", "windup": 6, "delayAfter": 10,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 35 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the Wolf does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Kit", "player": true, "ai": "PLAYER", "health": 60, "speed": 10, "attack": 10, "defense": 10, "firstTurnDelay": 5, "choices": [ "Hobble", "Quicken", "Strike" ] },
+    { "name": "Wolf", "health": 120, "speed": 20, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 20, "choices": [ "Bite" ] }
+  ]
+}

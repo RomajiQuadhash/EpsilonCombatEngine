@@ -1,0 +1,10 @@
+// Hard: Guards take longer to heal back, so a chipped Guard stays low for longer and a Break stays open longer after its damage ends, for both sides.
+// The slow stay slow for longer, and Direct Hits hit harder.
+// A ruleset only says what it changes. The rest is the initial numbers (TuningValues.Initial).
+// Rulesets are for testing variants. The final version is meant to hardwire one in.
+{
+  "goal": "Punish slow characters, have guard stay open for longer, make directs hurt more",
+  "guardHealDuration": 30,
+  "maxDelayMagnitude": 4,
+  "directBonus": "1/2",
+}

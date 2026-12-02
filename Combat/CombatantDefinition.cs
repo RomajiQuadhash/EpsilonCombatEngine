@@ -34,9 +34,14 @@ namespace Combat
     /// or NULL for no commander from the config.
     /// Null for none given, which means the config's DEFAULT set
     /// </param>
+    /// <param name="FirstTurnDelay">
+    /// How long it waits for its first turn at the highest speed, in place of the First Turn Delay, so that combatants with the same speed don't all start together.
+    /// Stretched by its speed like the First Turn Delay. Null to use the First Turn Delay
+    /// </param>
+    /// <param name="DeathWins">True if its death wins the fight for the players (see Combat.SetDeathWins). Only means something for an enemy that can be killed</param>
     public sealed record CombatantDefinition(string Name, bool IsPlayerControlled, bool CanBeKilled, int Health, int Speed, int Defense, int? Guard, int? Attack, int? Precision, int? Evasion,
         Rational<long> MinRatio, Rational<long> MaxRatio, RisingMeterDefinition? MP, RisingMeterDefinition? Charge, RisingMeterDefinition? Progression, double? Vibe,
-        IReadOnlyList<string> Choices, string? Ai)
+        IReadOnlyList<string> Choices, string? Ai, Rational<long>? FirstTurnDelay = null, bool DeathWins = false)
     {
         /// <summary>
         /// Makes the combatant for a combat: its meters on the combat's timeline, with the combat's turn holder, speed aggregator and group counter.

@@ -1,0 +1,69 @@
+// Twin Ogres: two heavy hitters on nearly the same rhythm.
+// One Club alone only Staggers a hero's Guard. A second Club starting while the first is still running Breaks it, and then both land in full.
+// The ogres start 3 apart with the same speed and the same Club, so left alone they keep landing together on whoever they pick.
+// The heroes can spend turns putting them out of step (Freeze pauses one, Hobble slows one, Daze makes one miss a turn), or spend those turns hitting and race them.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Paused: the ogre's Club in the air waits, and its turn waits, for the time Freeze lasts. Both carry on afterwards.
+      // Its worth is a Guard Break that doesn't happen, which the AI can't see from damage alone, hence the bias.
+      "name": "Freeze", "targets": "OneOpponent", "windup": 2, "delayAfter": 6, "accuracy": "17/20", "bias": 12,
+      "costs": [ { "meter": "MP", "amount": 4 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Paused", "duration": 9 } ] } ]
+    },
+    {
+      // Halves the ogre's Speed. It only stretches what the ogre hasn't started yet: its next windup and the delays after.
+      "name": "Hobble", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10", "bias": 8,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": -1, "duration": 20 } ] } ]
+    },
+    {
+      // Unaware: if the ogre's turn comes while this lasts, the turn is lost, and it gets one only when Unaware ends.
+      "name": "Daze", "targets": "OneOpponent", "windup": 3, "delayAfter": 5, "accuracy": "4/5", "bias": 8,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Unaware", "duration": 12 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // The ogres' attack. Its chip (85 × 10 / 10 = 85) Staggers any hero's Guard alone, so a second Club on top Breaks it.
+      "name": "Club", "targets": "OneOpponent", "windup": 8, "ownTime": 10, "delayAfter": 4, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 85, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      // An ogre bellows: raises its own Attack for a while, so its next Clubs hit harder.
+      "name": "Bellow", "targets": "Self", "windup": 2, "delayAfter": 6, "bias": 5,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Attack", "ratioChange": "1/2", "duration": 30, "endsWhenUserDown": true } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "ogre": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Fen", "player": true, "ai": "PLAYER", "health": 120, "speed": 11, "defense": 10, "guard": 15, "attack": 10, "precision": 10, "evasion": 10,
+      "mp": { "initial": 6, "max": 10, "gain": 1, "every": 10 },
+      "choices": [ "Strike", "Freeze", "Jab", "Wait" ] },
+    { "name": "Gil", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 11, "guard": 15, "attack": 11, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Hobble", "Jab", "Wait" ] },
+    { "name": "Hana", "player": true, "ai": "PLAYER", "health": 100, "speed": 12, "defense": 9, "guard": 12, "attack": 10, "precision": 11, "evasion": 11,
+      "mp": { "initial": 6, "max": 10, "gain": 1, "every": 7 },
+      "choices": [ "Daze", "Mend", "Jab", "Wait" ] },
+    // Same speed, same Club, three apart: their Clubs overlap unless someone puts them out of step
+    { "name": "Grom", "health": 240, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 8, "ai": "ogre", "firstTurnDelay": 30,
+      "choices": [ "Club", "Bellow" ] },
+    { "name": "Grak", "health": 240, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 8, "ai": "ogre", "firstTurnDelay": 33,
+      "choices": [ "Club", "Bellow" ] }
+  ]
+}

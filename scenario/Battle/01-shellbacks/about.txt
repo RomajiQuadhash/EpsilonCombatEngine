@@ -1,0 +1,12 @@
+name: Shellbacks
+description: Three Guarded beetles. Stagger all of them, or Break one at a time.
+difficulty: 2
+
+Three beetles block the tunnel, each behind a Guard thick enough to cut your
+damage over time to less than half. A Guard only Breaks when a second attack
+starts while it is Staggered, so your hits have to overlap.
+
+Ana's Sweep Staggers all three at once, but Breaks none. Cleave Staggers one,
+and a quick Jab from Bo or Cy right behind it Breaks it. Expose makes a beetle's
+Guard easy to chip, and Cy's Bolt ignores Guards entirely, but MP runs out.
+Watch your own Guards too: two bites landing together will Break them.

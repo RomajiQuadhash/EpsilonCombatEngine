@@ -1,0 +1,30 @@
+// Quick Draw: two Quick Shots land before the Haymaker. One Heavy Blow does not.
+// Nothing rolls to hit, so the fight plays the same way every time.
+{
+  "choices": [
+    {
+      "name": "Quick Shot", "targets": "OneOpponent", "windup": 2, "delayAfter": 2,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      "name": "Heavy Blow", "targets": "OneOpponent", "windup": 15, "delayAfter": 5,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 60 } ] } ]
+    },
+    {
+      // Knocks out anyone it reaches
+      "name": "Haymaker", "targets": "OneOpponent", "windup": 14, "delayAfter": 20,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  "ai": {
+    // Always takes the best choice, so the enemy does the same thing every time
+    "exact": { "temperature": 0 }
+  },
+  "combatants": [
+    { "name": "Ash", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10,
+      "choices": [ "Quick Shot", "Heavy Blow" ] },
+    // Decides just before you, so its Haymaker is already on its way at your first turn
+    { "name": "Bandit", "health": 60, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 28,
+      "choices": [ "Haymaker" ] }
+  ]
+}

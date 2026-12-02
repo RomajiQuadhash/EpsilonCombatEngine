@@ -1,0 +1,7 @@
+// Slow Guard regen: a Guard takes 40 to heal back what a hit chipped (from 20).
+// What to expect: A chipped Guard stays low for longer, so the next hit Staggers it more easily, and a Break stays open longer after its damage ends, for both sides.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "goal": "If it's too easy for stagger to fall out between hits",
+  "guardHealDuration": 40,
+}

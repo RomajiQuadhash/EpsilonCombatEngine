@@ -234,4 +234,49 @@ public class FightEndTests
         Assert.Equal(TerminationType.NotTerminated, combat.Timeline.TerminationReason);
         Assert.Equal(TerminationType.Victory, combat.Run());
     }
+    [Fact(DisplayName = "An enemy whose death wins the fight wins it the moment it dies, while the other enemies are still up; knocked out, or not marked, it doesn't")]
+    public void AnEnemyWhoseDeathWins()
+    {
+        Combat<int> combat = new(new SeededCombatRng(1));
+        StatModificationMeter<int> playerDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
+        HealthMeter<int> playerHealth = new(combat.Timeline, 100, 0, 100, playerDefense, combat.GroupCounter);
+        Combatant<int> player = new(playerHealth, combat.SpeedAggregator, 10, new Rational<long>(-3), new Rational<long>(3)) { TurnHolder = combat.TurnHolder, UUID = 1, IsPlayerControlled = true };
+        StatModificationMeter<int> markedDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
+        HealthMeter<int> markedHealth = new(combat.Timeline, 100, 0, 100, markedDefense, combat.GroupCounter);
+        Combatant<int> marked = new(markedHealth, combat.SpeedAggregator, 10, new Rational<long>(-3), new Rational<long>(3)) { TurnHolder = combat.TurnHolder, UUID = 2, CanBeKilled = true };
+        StatModificationMeter<int> unmarkedDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
+        HealthMeter<int> unmarkedHealth = new(combat.Timeline, 100, 0, 100, unmarkedDefense, combat.GroupCounter);
+        Combatant<int> unmarked = new(unmarkedHealth, combat.SpeedAggregator, 10, new Rational<long>(-3), new Rational<long>(3)) { TurnHolder = combat.TurnHolder, UUID = 3, CanBeKilled = true };
+        StatModificationMeter<int> bystanderDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
+        HealthMeter<int> bystanderHealth = new(combat.Timeline, 100, 0, 100, bystanderDefense, combat.GroupCounter);
+        Combatant<int> bystander = new(bystanderHealth, combat.SpeedAggregator, 10, new Rational<long>(-3), new Rational<long>(3)) { TurnHolder = combat.TurnHolder, UUID = 4 };
+        combat.RegisterNewCombatant(player, null);
+        combat.RegisterNewCombatant(marked, null);
+        combat.RegisterNewCombatant(unmarked, null);
+        combat.RegisterNewCombatant(bystander, null);
+        combat.SetDeathWins(2);
+        //Marking a player's slot does nothing: a player dying loses the fight
+        combat.SetDeathWins(1);
+        Assert.True(combat.DeathWins(2));
+        Assert.False(combat.DeathWins(3));
+
+        unmarked.Kill();
+        Assert.Null(combat.WinDue());
+        marked.KnockOut();
+        Assert.Null(combat.WinDue());
+        //A clone made now has the same rule, so a forecast knows a kill wins
+        Combat<int> simulation = (Combat<int>)combat.CloneForSimulation();
+        simulation.ConvertToCombatant[2].Kill();
+        Assert.Equal(TerminationType.Victory, simulation.WinDue());
+
+        marked.Kill();
+
+        Assert.Equal(TerminationType.Victory, combat.WinDue());
+        Assert.True(bystander.IsActive);
+        Assert.Equal(TerminationType.Victory, combat.Run());
+        //Unmarked again, the same death wins nothing
+        combat.SetDeathWins(2, false);
+        Assert.False(combat.DeathWins(2));
+        Assert.Null(combat.WinDue());
+    }
 }

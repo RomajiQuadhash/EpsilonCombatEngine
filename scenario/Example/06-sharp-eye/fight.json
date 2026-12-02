@@ -1,0 +1,35 @@
+// Sharp Eye: Kai's Shot is the only thing in this fight that rolls to hit, so the seed alone decides its quality.
+// At a hit rate of 100% it always hits, and its quality is two rolls at half the hit rate (50%): with this seed one succeeds, a Normal hit, 30 damage.
+// Focus gives Kai's Precision a Ratio of 1/2. The Wraith has no Evasion, so the hit rate is Kai's Precision multiplier: about 150%.
+// The same two rolls are then made at 75%, both succeed, and the hit is Direct: 30 and an instant bonus of about 12, enough for the Wraith's 40.
+// Poke instead of Focus adds 5, which with a Normal Shot comes to 35 and isn't enough.
+// The Wraith's AI has temperature 0, so it draws nothing from the RNG, and the Shot's two rolls are the first two the seed gives whatever Lia does.
+{
+  "choices": [
+    {
+      "name": "Focus", "targets": "OneAlly", "windup": 1, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Precision", "ratioChange": "1/2", "duration": 30 } ] } ]
+    },
+    {
+      "name": "Poke", "targets": "OneOpponent", "windup": 1, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 5 } ] } ]
+    },
+    {
+      "name": "Shot", "targets": "OneOpponent", "windup": 4, "delayAfter": 20, "accuracy": 1,
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      "name": "Wail", "targets": "AllOpponents", "windup": 17, "delayAfter": 30,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time and draws nothing from the RNG
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    // No Precision of her own, so Focus on herself does nothing
+    { "name": "Lia", "player": true, "ai": "PLAYER", "health": 60, "attack": 10, "defense": 10, "choices": [ "Focus", "Poke" ] },
+    { "name": "Kai", "player": true, "ai": "PLAYER", "health": 60, "attack": 10, "defense": 10, "precision": 10, "choices": [ "Shot" ] },
+    // No Evasion, so only Kai's buffs decide the hit rate
+    { "name": "Wraith", "health": 40, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 28, "choices": [ "Wail" ] }
+  ]
+}

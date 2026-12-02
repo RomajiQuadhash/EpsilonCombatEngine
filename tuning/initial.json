@@ -1,0 +1,5 @@
+// The numbers the engine was made with (TuningValues.Initial). It sets no numbers, since a ruleset only says what it changes.
+// Rulesets are for testing variants. The final version is meant to hardwire one in.
+{
+  "goal": "Normal. To see if I got it right on the first try"
+}

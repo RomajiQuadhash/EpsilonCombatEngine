@@ -1,0 +1,60 @@
+// Clockwork: two automatons that start at half the heroes' speed and wind themselves faster.
+// Each Wind gives its user's Speed a Ratio of +1/2 for the rest of the fight, and each Piston +1/10. They add up: two Winds make it as fast as the heroes, four twice as fast.
+// Speed is measured against the fastest, so once an automaton passes the heroes, every hero's windups and delays stretch, not only the automaton's shrink.
+// The heroes can race them while they are slow, or spend turns on Hobble, which takes two Winds back for a while, so less of a lead the more they have wound.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Halves the automaton's Speed for a while. It only stretches what it hasn't started yet.
+      // Its worth is time, which the AI can't see from damage alone, hence the bias.
+      "name": "Hobble", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10", "bias": 8,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": -1, "duration": 30 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // The automatons' attack. Every Piston also turns the spring a little: a tenth again the user's Speed, for the rest of the fight. These add up.
+      "name": "Piston", "targets": "OneOpponent", "windup": 6, "ownTime": 6, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [
+        { "effects": [ { "type": "DamageOverTime", "power": 50, "duration": 6, "ticks": 3 } ] },
+        { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": "1/10", "duration": 1000, "endsWhenUserDown": true } ] }
+      ]
+    },
+    {
+      // An automaton winds its spring: half again its Speed, for the rest of the fight. Winds add up.
+      // Its worth is time, which the AI can't see from damage alone, hence the bias.
+      "name": "Wind", "targets": "Self", "windup": 2, "delayAfter": 4, "bias": 20,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": "1/2", "duration": 1000, "endsWhenUserDown": true } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "automaton": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Ash", "player": true, "ai": "PLAYER", "health": 120, "speed": 10, "defense": 10, "guard": 15, "attack": 10, "precision": 10, "evasion": 10,
+      "choices": [ "Strike", "Hobble", "Jab", "Wait" ] },
+    { "name": "Bea", "player": true, "ai": "PLAYER", "health": 100, "speed": 10, "defense": 9, "guard": 12, "attack": 10, "precision": 11, "evasion": 11,
+      "mp": { "initial": 6, "max": 10, "gain": 1, "every": 7 },
+      "choices": [ "Mend", "Hobble", "Jab", "Wait" ] },
+    { "name": "Cid", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 11, "guard": 15, "attack": 11, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Jab", "Wait" ] },
+    // Half the heroes' speed to start with, so everything they do takes twice as long, until they wind up
+    { "name": "Tick", "health": 260, "speed": 5, "defense": 10, "attack": 10, "precision": 10, "evasion": 9, "ai": "automaton", "firstTurnDelay": 12,
+      "choices": [ "Piston", "Wind" ] },
+    { "name": "Tock", "health": 260, "speed": 5, "defense": 10, "attack": 10, "precision": 10, "evasion": 9, "ai": "automaton", "firstTurnDelay": 15,
+      "choices": [ "Piston", "Wind" ] }
+  ]
+}

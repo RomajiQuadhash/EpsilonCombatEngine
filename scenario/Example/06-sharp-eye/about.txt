@@ -1,0 +1,27 @@
+name: Sharp Eye
+description: Accuracy and hit quality: Precision past 100% turns a Normal hit into a Direct one.
+difficulty: 2
+seed: 2
+tuning: initial
+
+Lia and Kai against a Wraith with 40 health. Its Wail will knock you both out.
+
+Kai's Shot has an accuracy of 100%. How a roll to hit works:
+  hit rate   the attack's accuracy, times how the attacker's Precision
+             compares with the target's Evasion. 100% or more always hits.
+  quality    two more rolls, each at half the hit rate:
+               both fail    Barely: 7/10 of the damage
+               one succeeds Normal
+               both succeed Direct: an instant bonus of 2/5 of the power
+                            on top, which the Guard has no say in
+
+So a hit rate above 100% isn't wasted: at 150% each quality roll is 75%, and
+at 200% every hit is Direct.
+
+This fight is played with a fixed seed. Kai's Shot is the only thing that
+rolls, so it rolls the same numbers whatever else happens. At 100% they
+make a Normal hit: 30 damage. Lia picks first:
+  Focus   gives an ally's Precision a Ratio of 1/2 (one and a half times)
+  Poke    5 damage
+
+The Wraith has no Evasion, so Kai's Precision buff is all that counts.

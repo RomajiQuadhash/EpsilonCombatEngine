@@ -1,0 +1,27 @@
+// Bleeding Out: the Reaver's Gash makes Kai bleed 130 over 20. While bleeding, health can go below 0, down to a tenth of the maximum (-10 for Kai),
+// and reaching that kills. A death loses the fight. Ana's Mend heals Kai 50 over 10 while the bleed runs, so Kai ends the bleed at about 20 health.
+// Knocking out the Reaver would also stop its bleed (an attacker going down ends its damage), but it has 160 health, and Kai dies first if nobody heals.
+{
+  "choices": [
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 50, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 20 } ] } ]
+    },
+    {
+      "name": "Gash", "targets": "OneOpponent", "windup": 3, "delayAfter": 40,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Bleed", "power": 130, "duration": 20, "ticks": 10 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    // First, so the Reaver's Gash, with nothing to tell the two apart, goes to Kai
+    { "name": "Kai", "player": true, "ai": "PLAYER", "canBeKilled": true, "health": 100, "attack": 10, "defense": 10, "choices": [ "Strike" ] },
+    { "name": "Ana", "player": true, "ai": "PLAYER", "canBeKilled": true, "health": 100, "attack": 10, "defense": 10, "choices": [ "Mend", "Strike" ] },
+    { "name": "Reaver", "health": 160, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 25, "choices": [ "Gash" ] }
+  ]
+}

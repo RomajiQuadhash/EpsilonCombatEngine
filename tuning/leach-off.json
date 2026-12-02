@@ -1,0 +1,7 @@
+// No settling: health never pays off what rounding kept back once everything has stopped (leach off, from 1 every 50).
+// What to expect: A fighter can't be knocked out by settling long after the last hit. Ends of fights are a little tidier.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "goal": "If rounding buildup doesn't matter and the leaching is confusing",
+  "spilloverLeachTime": 0,
+}

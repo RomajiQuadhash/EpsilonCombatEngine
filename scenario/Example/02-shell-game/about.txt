@@ -1,0 +1,23 @@
+name: Shell Game
+description: Defense and Guard: instant damage goes past a Guard that damage over time can't.
+difficulty: 1
+seed: 1
+tuning: initial
+
+You are Ash. The Tortoise is winding up a Crush that will knock you out.
+
+Two things stand between an attack and the Tortoise's health:
+  Defense   divides every kind of damage
+  Guard     adds to the Defense, but only against damage over time
+
+With your Attack equal to its Defense, an attack takes its power in health.
+The Tortoise's Guard of 30 makes damage over time count for a quarter.
+
+  Bolt    30 instant damage. Instant damage only meets Defense.
+  Slash   60 damage over 10. The Guard answers to that.
+
+One damage over time can Stagger a Guard (take it to 0), but a Staggered
+Guard still counts. Breaking it takes a second source of damage starting
+while it is Staggered. That is the next lesson.
+
+The Tortoise has 60 health. Which attack gets there before the Crush?

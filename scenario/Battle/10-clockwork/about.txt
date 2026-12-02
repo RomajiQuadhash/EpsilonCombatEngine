@@ -1,0 +1,17 @@
+name: Clockwork
+description: Two automatons that start slow and wind themselves faster. Race them, or hold them back.
+difficulty: 3
+
+Tick and Tock start at half your speed, so everything they do takes twice
+as long as it would for you. But each can Wind its spring: half again its
+Speed, for the rest of the fight, and Winds add up. Two Winds and it is as
+fast as you. Four and it is twice as fast. Every Piston turns the spring a
+little too.
+
+Speed is measured against the fastest fighter. Once an automaton is faster
+than you, it isn't only quicker: every one of your windups and delays
+stretches too.
+
+Ash and Bea can Hobble one (half speed for a while: its next windup
+stretches). Bea can Mend. Every turn spent on that is a turn not spent
+hitting.

@@ -1,0 +1,81 @@
+// Phantoms: low health, but they turn Intangible for a while and Nullify the heroes.
+// The heroes win by landing their hits in the gaps: after a Fade ends and before the next one.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // Damage over time. A phantom that fades partway through loses the rest of it, so it is the risky choice.
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 32, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // All at once, so it only has to find one moment when the target isn't Intangible.
+      "name": "Bolt", "targets": "OneOpponent", "windup": 3, "delayAfter": 6, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 22 } ] } ]
+    },
+    {
+      // A short pause, for lining a hit up with the moment a Fade ends.
+      "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 3
+    },
+    {
+      // Wither costs MP, so a Silenced phantom can't use it. Fade and Veil cost nothing and still work.
+      "name": "Hush", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "4/5", "bias": 10,
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Silence", "duration": 30 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 30, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 6, "delayAfter": 8, "bias": 40,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 40 } ] } ]
+    },
+    // ---- Phantoms ----
+    {
+      // The phantom's defense: out of reach for a while. It decides again before it ends, so it can chain Fades, but each one gives up a turn of attacking.
+      "name": "Fade", "targets": "Self", "windup": 1, "delayAfter": 6, "bias": 20,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ApplyStatus", "status": "Intangible", "duration": 12 } ] } ]
+    },
+    {
+      // The Specter's way of protecting the others.
+      "name": "Veil", "targets": "OneAlly", "windup": 2, "delayAfter": 6, "bias": 20,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ApplyStatus", "status": "Intangible", "duration": 10 } ] } ]
+    },
+    {
+      // A Nullified hero's attacks keep running but deal nothing, including ones already on their way.
+      "name": "Wither", "targets": "OneOpponent", "windup": 3, "delayAfter": 6, "accuracy": "17/20", "bias": 18,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Nullified", "duration": 14, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      "name": "Haunt", "targets": "OneOpponent", "windup": 4, "ownTime": 6, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Wail", "targets": "AllOpponents", "windup": 6, "ownTime": 4, "delayAfter": 8, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 20 } ] } ]
+    }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Ada", "player": true, "ai": "PLAYER", "health": 110, "speed": 13, "defense": 10, "guard": 10, "attack": 11, "precision": 12, "evasion": 10,
+      "choices": [ "Strike", "Bolt", "Hush", "Wait" ] },
+    { "name": "Bram", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 12, "guard": 12, "attack": 10, "precision": 10, "evasion": 9,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Strike", "Mend", "Raise", "Hush", "Wait" ] },
+    { "name": "Cleo", "player": true, "ai": "PLAYER", "health": 95, "speed": 12, "defense": 9, "guard": 8, "attack": 12, "precision": 12, "evasion": 11,
+      "choices": [ "Bolt", "Strike", "Wait" ] },
+    { "name": "Wraith", "health": 120, "speed": 12, "defense": 9, "attack": 11, "precision": 11, "evasion": 12, "firstTurnDelay": 26,
+      "mp": { "initial": 3, "max": 9, "gain": 1, "every": 7 },
+      "choices": [ "Fade", "Wither", "Haunt" ] },
+    { "name": "Shade", "health": 120, "speed": 11, "defense": 9, "attack": 11, "precision": 11, "evasion": 12, "firstTurnDelay": 33,
+      "mp": { "initial": 3, "max": 9, "gain": 1, "every": 7 },
+      "choices": [ "Fade", "Wither", "Haunt" ] },
+    { "name": "Specter", "health": 130, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 11,
+      "choices": [ "Fade", "Veil", "Wail" ] }
+  ]
+}

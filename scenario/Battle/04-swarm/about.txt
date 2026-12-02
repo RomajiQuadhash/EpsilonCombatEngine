@@ -1,0 +1,13 @@
+name: Swarm
+description: Five small, fast, evasive imps. Sweep them, pick them off, or get faster.
+difficulty: 5
+
+Each imp is weak, but there are five, they are faster than you, and they are
+hard to hit. Their bites are small, but five of them landing together will
+Break your Guard.
+
+Ivo's Sweep rolls against every imp at once, but each roll can miss and each
+hit is light. Strike kills one at a time if it lands. Jab almost never misses.
+Jun can Haste a hero, doubling their Speed: they become the fastest one there,
+so their windups and delays shrink. That costs a turn and MP that Mend also
+needs.

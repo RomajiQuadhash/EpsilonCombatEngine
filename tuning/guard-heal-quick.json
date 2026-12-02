@@ -1,0 +1,7 @@
+// Quick Guard regen: 10 to heal back (from 20).
+// What to expect: A Guard is back near full soon after a hit ends, so a Stagger needs a bigger chip, and a Break closes sooner once its damage ends.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "goal": "If it's too easy to get a guard break after a prior one, but not so much that it should be stopped",
+  "guardHealDuration": 10,
+}

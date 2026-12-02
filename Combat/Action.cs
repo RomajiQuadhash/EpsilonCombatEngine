@@ -37,7 +37,7 @@ namespace Combat
         }
         /// <summary>
         /// Says whether this action could be taken in a combat right now, without taking it and without throwing.
-        /// For anything that shows or picks among actions: a UI greying one out, or a commander leaving out what can't be done.
+        /// For anything that shows or picks among actions: a UI graying one out, or a commander leaving out what can't be done.
         /// </summary>
         /// <param name="combat">The combat (or a clone of it) to ask about</param>
         /// <returns>Null if the action can be taken. If it can't, the reason</returns>

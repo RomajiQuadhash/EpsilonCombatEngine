@@ -21,6 +21,8 @@ mono_crash.*
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+# The release folder in the root holds the release script and its guide, not build results
+!/release/
 x64/
 x86/
 [Ww][Ii][Nn]32/

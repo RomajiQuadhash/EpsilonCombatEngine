@@ -1,0 +1,26 @@
+name: Pincer
+description: Overlap to Break a Guard: the second hit has to start while the first is still running.
+difficulty: 2
+seed: 1
+tuning: initial
+
+Ana and Bo against a Brute whose Quake will knock both of them out.
+
+How a Guard breaks:
+  1. Damage over time chips the Guard as it starts. Enough chip takes it
+     to 0: Staggered. A Staggered Guard still counts.
+  2. Another source of damage starting while it is Staggered Breaks it.
+     From then on, damage over time ignores the Guard, the first source
+     included.
+  3. When a source ends, the Guard heals back what it chipped, over time.
+     Once it is above 0 it is no longer Staggered.
+
+So a Break needs two attacks whose damage overlaps. The Brute's Guard of 10
+halves damage over time while it stands.
+
+Ana has one move, Pin, which Staggers the Guard on its own. Bo picks second:
+  Jab        light, lands soon
+  Haymaker   heavier, lands late
+
+Watch "Coming up" for when Ana's damage ends. Which of Bo's attacks starts
+inside it?

@@ -210,4 +210,43 @@ public class ForecastTests
 
         Assert.Throws<InvalidOperationException>(() => combat.RunToOutcome());
     }
+    [Fact(DisplayName = "A forecast counts the damage each combatant takes on its health meter, so damage to one that ends at 0 either way still shows when it went down sooner")]
+    public void ForecastCountsDamageTaken()
+    {
+        Combat<int> combat = new(new SimulationRng(new SeededCombatRng(1)));
+        StatModificationMeter<int> attackerDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
+        HealthMeter<int> attackerHealth = new(combat.Timeline, 100, 0, 100, attackerDefense, combat.GroupCounter);
+        Combatant<int> attacker = new(attackerHealth, combat.SpeedAggregator, 10, new Rational<long>(-3), new Rational<long>(3)) { TurnHolder = combat.TurnHolder, UUID = 1, IsPlayerControlled = true };
+        StatModificationMeter<int> targetDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
+        HealthMeter<int> targetHealth = new(combat.Timeline, 100, 0, 100, targetDefense, combat.GroupCounter);
+        Combatant<int> target = new(targetHealth, combat.SpeedAggregator, 10, new Rational<long>(-3), new Rational<long>(3)) { TurnHolder = combat.TurnHolder, UUID = 2 };
+        StatModificationMeter<int> bystanderDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
+        HealthMeter<int> bystanderHealth = new(combat.Timeline, 100, 0, 100, bystanderDefense, combat.GroupCounter);
+        Combatant<int> bystander = new(bystanderHealth, combat.SpeedAggregator, 10, new Rational<long>(-3), new Rational<long>(3)) { TurnHolder = combat.TurnHolder, UUID = 3 };
+        combat.RegisterNewCombatant(attacker, null);
+        combat.RegisterNewCombatant(target, null);
+        combat.RegisterNewCombatant(bystander, null);
+        //Already going on, and enough to knock the target out whatever is done: 4 a tick, every 2, for 60. And 20 over 10 on the bystander, which it survives
+        combat.AddToTimeline(attacker.CreateDamagePhase(targetHealth, new ModInstance<int, int>(40, 2), 0, 60, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd));
+        combat.AddToTimeline(attacker.CreateDamagePhase(bystanderHealth, new ModInstance<int, int>(40, 2), 0, 10, PriorityRank.DamagePhaseStart, PriorityRank.DamagePhaseEnd));
+        //30 more on the target over 10, from 4
+        AttackParameters strike = new("Strike", new Rational<long>(4), new Rational<long>(10), new Rational<long>(6), Rational<long>.One,
+            [new Beat(Rational<long>.Zero, [new DamageOverTime(new Rational<long>(300), new Rational<long>(10), 5)])]);
+        IReadOnlyList<Combat.Action<int>> actions = new Choice("Strike", ChoiceKind.Attack, TargetKind.OneOpponent, strike).CreateActions(combat, attacker, [2]);
+
+        Forecast<int> forecast = combat.ForecastFor(actions);
+
+        //The target is knocked out either way, so its health at the end is 0 either way and says nothing
+        Assert.Equal(0, forecast.IfNothing.Combatants[2].Health);
+        Assert.Equal(0, forecast.WithActions.Combatants[2].Health);
+        //and it loses all of its health either way, but it goes down sooner with the Strike
+        Assert.Equal(100, forecast.IfNothing.Combatants[2].DamageTaken);
+        Assert.Equal(100, forecast.WithActions.Combatants[2].DamageTaken);
+        Assert.True(forecast.WithActions.Combatants[2].WentDownAt < forecast.IfNothing.Combatants[2].WentDownAt);
+        //One that isn't knocked out shows what it took, which its health at the end shows too
+        Assert.Equal(20, forecast.WithActions.Combatants[3].DamageTaken);
+        Assert.Equal(80, forecast.WithActions.Combatants[3].Health);
+        Assert.Equal(0, forecast.WithActions.Combatants[3].HealingTaken);
+        Assert.Equal(0, forecast.WithActions.Combatants[1].DamageTaken);
+    }
 }

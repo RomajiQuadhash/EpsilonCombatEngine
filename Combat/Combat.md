@@ -76,7 +76,7 @@ A combatant's turn card puts the combatant in the turn holder and halts instant 
 
 *Why on a clone, and not checked one by one:* an action can be refused only because of one before it, such as a second cost that the first left too little for. Trying them in order is what catches that.
 
-This is a last line of defence. What a commander or a player is offered comes from `Candidate.AllFor`, which already leaves out anything that isn't allowed, so a refused turn means something built an action by hand without checking.
+This is a last line of defense. What a commander or a player is offered comes from `Candidate.AllFor`, which already leaves out anything that isn't allowed, so a refused turn means something built an action by hand without checking.
 - **An Unaware combatant can't take a `TakeTimeAction` or an `AwaitArrivalAction`,** and every Option has one of the two. *Why a separate check:* it is still active, since it carries on with what it was doing, so the check every action has lets it through.
 
 ### Who is given a turn
@@ -89,6 +89,10 @@ After every pass, any combatant that is able to act, has a commander, isn't Unaw
 Both are stretched by the combatant's speed, like any other delay.
 
 *Why the first one is longer:* so that speed matters more at the start of a battle.
+
+**A slot can have a first turn delay of its own** (`SetFirstTurnDelay`, `firstTurnDelay` in config), which replaces the First Turn Delay for the combatant there and is stretched by its speed the same way. It only counts for the first turn of one that was there at the start, and is forgotten when that combatant is removed.
+
+*Why:* combatants with the same speed otherwise all start at the same moment. A fight can stagger them without making speed part of it, which matters where speed is a mechanic to be introduced later.
 
 *Why Unaware is left out:* Combatants gives an Unaware combatant a turn the moment it stops being Unaware. A second one from here would stop that from happening.
 
@@ -272,11 +276,15 @@ In this order:
 1. **A player is dead:** the fight is lost (`Killed`).
 2. **Otherwise, a player is bleeding:** the fight stays open, whatever else is true.
 3. **Otherwise, every player is knocked out:** the fight is lost (`DefeatedKO`).
-4. **Otherwise, every enemy is knocked out or dead:** the fight is won (`Victory`).
+4. **Otherwise, every enemy is knocked out or dead, or an enemy whose death wins the fight is dead:** the fight is won (`Victory`).
 
 A player is a combatant with `IsPlayerControlled` true. A revive that is still to come for an enemy doesn't hold the fight open. A combat with no enemies in it is never won, and one with no players is never lost.
 
 *Why bleeding holds it open:* the bleed can still kill, and a death has to win over the other endings.
+
+**An enemy's death can win the fight.** `SetDeathWins` marks a slot (`deathWins` in config), and the moment the enemy there is dead the fight is won, whoever else is still up. It is checked with the usual win, so a loss at the same moment still comes first and a bleeding player still holds the fight open. A player's slot is never counted. Clones keep the marks, so a forecast knows that a kill wins.
+
+*Why:* some fights are won by killing one of them, such as enemies that revive each other faster than they can all be knocked out. Knocking them all out still wins as well.
 
 ### Two watching events
 
@@ -329,6 +337,7 @@ A prediction is the real thing run forward on a clone. There is no separate esti
 - **An outcome says,** for each combatant: its health and state at the end, whether it went down and when, when it would next be able to decide, and each change of its Guard's state. The Guard meter's number is never given.
 - **Every "when" is how long from when the forecast was made.**
 - **"Next able to decide" is how far a prediction can be trusted.** Past that, someone else gets a say.
+- **An outcome says how much damage and healing each combatant took** (`DamageTaken`, `HealingTaken`), read off its health meter every time something occurs. *Why:* health shows 0 for anyone down, so a hit on someone who goes down either way would otherwise leave no trace. Damage and healing running at the same time only count for what they come to together.
 - `BleedOutlookFor` says whether a bleeding combatant dies if nothing is done: not bleeding, bleeding, or fatal.
 - **The forecast of doing nothing is kept.** Every other forecast is compared with it and `BleedOutlookFor` reads it, so it is asked for far more often than it changes. The combat hands the same one back until something changes: a step, actions applied, an event put on the timeline, a combatant coming or going. A clone made in the meantime starts with it.
 
@@ -401,9 +410,19 @@ Plain events on the combat:
 *Why shared:* a fight needs one commander for its players and one for each way its enemies decide, not one per combatant, and a combatant a player decides for shouldn't have to carry AI settings. A `ChoiceCommander` keeps Choices by slot, so one can serve any number of combatants.
  The file can have `//` comments and trailing commas. An exact number can be a whole number, a decimal, or a fraction in a string (`"7/10"`). `AddTo` makes a combatant from its definition, registers it in a slot, gives it its name, and gives its commander its Choices if that is a `ChoiceCommander`. `ChoicesOf` says what they are for anything else that holds them.
 
-The numbers that tune the engine itself are not config. Those are in `BattleTuning`.
+The numbers that tune the engine itself are not a fight's config. Those are in `BattleTuning`.
 
-Times in config are exact fractions and are turned into the timeline's kind of number when used. On a whole-number timeline a time that isn't whole is cut down to one, so whole numbers are the safe thing to write.
+### Rulesets
+
+For testing variants, `BattleTuning` reads whichever `TuningValues` are in use. Combat never sets them or reads them from anywhere: whatever runs the fights chooses them with `BattleTuning.Use` before building a fight, since they shouldn't change from one fight to the next. TestMachine reads them from files in `tuning/`. The final version is meant to hardwire one set in.
+
+- **A fight is played under one ruleset.** A real combat holds the tuning (`IHoldsTuning`) from when it is made until its fight ends, and `BattleTuning.Use` is refused in between. A clone never holds it.
+- **Made, not started, counts.** The combatants are made under the tuning in use, so changing it before the first step would already be a second ruleset.
+- **A combat dropped without ending stops holding it once it is collected,** since the tuning only keeps a weak reference to it.
+
+*Why refused and not merely noticed:* a fight half under one ruleset and half under another gives a wrong answer that looks like a right one.
+
+Times in config are exact fractions and are turned into the timeline's kind of number when used. On a whole-number timeline a time that isn't whole is rounded down to the whole number below it (7/2 is used as 3), so whole numbers are the safe thing to write.
 
 ## Known limits
 

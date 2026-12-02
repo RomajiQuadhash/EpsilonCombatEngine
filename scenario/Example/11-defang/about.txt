@@ -1,0 +1,17 @@
+name: Defang
+description: Nullified: an attack already on its way still lands, and deals nothing.
+difficulty: 2
+seed: 1
+tuning: initial
+
+You are Wren. Brak chose its Crush before you could act: it lands at 45 and
+deals 150 over 10, more than your 100 health. Brak has 150 health.
+
+  Defang   Nullifies an enemy for 30. Its attacks keep running on their
+           own times, but deal nothing while it lasts.
+  Hush     Silences an enemy for 30, so it can't choose anything that
+           costs MP.
+  Strike   30 damage.
+
+Last time Silence stopped a spell. What does it do to an attack that costs
+nothing and is already on its way?

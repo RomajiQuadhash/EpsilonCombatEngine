@@ -1,0 +1,35 @@
+// Out of Step: two Ogres have Clubs wound up to land on Rook 4 apart. The first Staggers Rook's Guard (it chips 120 a moment, more than the Guard of 20),
+// and the second starts while the first is still running, so it Breaks the Guard and the two together knock Rook out.
+// Freeze Pauses one Ogre: a Paused attacker's beats wait, and carry on afterwards with the time they had left.
+// Its Club then lands after the other's damage has ended and Rook's Guard has started healing back, so it only Staggers again and the Guard holds.
+// The Ogres have 120 health each, too much to knock either out with Strikes before the Clubs land, and a long delay after their Clubs,
+// so once Rook has weathered the two Clubs there is time to finish them.
+{
+  "choices": [
+    {
+      "name": "Freeze", "targets": "OneOpponent", "windup": 3, "delayAfter": 5,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ApplyStatus", "status": "Paused", "duration": 15 } ] } ]
+    },
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      // With the Guard standing (Defense 10 + Guard 20) it takes 40. With the Guard Broken it takes 120.
+      "name": "Club", "targets": "OneOpponent", "windup": 12, "ownTime": 10, "delayAfter": 60,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 120, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Late Club", "targets": "OneOpponent", "windup": 15, "ownTime": 10, "delayAfter": 60,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "DamageOverTime", "power": 120, "duration": 10, "ticks": 5 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemies do the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Rook", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "guard": 20, "choices": [ "Freeze", "Strike" ] },
+    // Both decide before Rook, so both Clubs show under "Coming up" at Rook's first turn
+    { "name": "Grak", "health": 120, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 28, "choices": [ "Club" ] },
+    { "name": "Mog", "health": 120, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 29, "choices": [ "Late Club" ] }
+  ]
+}

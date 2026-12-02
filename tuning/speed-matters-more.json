@@ -1,0 +1,7 @@
+// Speed matters more: a slow fighter's windups and delays can stretch to 6 times the fastest's (from 3).
+// What to expect: Very slow fighters fall far behind, and Slow debuffs are much stronger.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "goal": "If being fast isn't powerful enough",
+  "maxDelayMagnitude": 6,
+}

@@ -1,0 +1,7 @@
+// Very slow Guard regen: 80 to heal back (from 20).
+// What to expect: A chipped Guard stays low for most of an exchange, so nearly any hit Staggers it again, and a Break stays open long after its damage ends.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "goal": "If it should be possible to solo chip down a guard solo. Makes guard break super punishing for whoever it happens to",
+  "guardHealDuration": 80,
+}

@@ -1,0 +1,19 @@
+name: Drag Your Feet
+description: Speed only stretches what hasn't started: slow an enemy before it chooses, not after.
+difficulty: 4
+seed: 1
+tuning: initial
+
+You are Rook again, Guard 20, and the same two Ogres. Grak has already
+chosen its Club. Mog chooses at 36, and its Club takes 8 to land, so it
+would arrive while Grak's is still running and Break your Guard.
+
+Speed stretches a windup and the delay after an attack, by how much slower
+than the fastest a fighter is. But a windup is fixed the moment the attack
+is chosen. Slowing an attack already on its way does nothing.
+
+  Hobble   gives an enemy's Speed a Ratio of -1: half speed, so twice as
+           long to wind up whatever it chooses next
+  Strike   30 damage. Each Ogre has 120 health.
+
+Which Ogre is worth slowing?

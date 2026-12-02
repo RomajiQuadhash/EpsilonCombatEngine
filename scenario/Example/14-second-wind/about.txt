@@ -1,0 +1,18 @@
+name: Second Wind
+description: Revive: bring your partner back, because a Guard Break takes two.
+difficulty: 3
+seed: 1
+tuning: initial
+
+Ana and Bo against a Golem with a Guard of 20, which makes damage over time
+count for a third while it stands. The Golem's Smash will knock Ana out
+before either of you can act, and its next Smash lands at 60.
+
+Bo's Strike Staggers the Guard by itself, but its damage is over before his
+next turn, so on his own he can never Break it.
+
+  Raise    brings a knocked out ally back with 60 health. A revived
+           fighter gets its next turn 10 later.
+  Strike   40 damage over 10.
+
+What does Bo do first?

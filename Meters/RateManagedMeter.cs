@@ -65,8 +65,9 @@ namespace Meters
         public bool IsLeaching { get; private set; }
         /// <summary>
         /// The time between ticks while leaching, in the timeline's number type. Rounded up if it can't be written exactly. 0 or less if leaching is turned off.
+        /// Read from BattleTuning each time and not kept, since the tuning in use can change between fights.
         /// </summary>
-        private static readonly T LeachTickRate = RationalConversion.FromRational<T>(BattleTuning.SpilloverLeachTime, FractionRounding.AtLeast);
+        private static T LeachTickRate => RationalConversion.FromRational<T>(BattleTuning.SpilloverLeachTime, FractionRounding.AtLeast);
         /// <summary>
         /// Whether the meter may leach in a direction right now. Always true for this class.
         /// </summary>

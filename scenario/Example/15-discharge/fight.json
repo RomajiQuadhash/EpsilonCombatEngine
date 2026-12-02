@@ -1,0 +1,33 @@
+// Discharge: the Dynamo gains 1 Charge every 7. Overload needs 5 Charge and spends it, lands 10 after it is chosen, and knocks Wren out.
+// At its turn at 40 it has 5, so it would Overload at 40. Drain takes 5 Charge away (a meter doesn't go below 0).
+// Drained at 32, it has 5 again only at 63, and its next turns are at 50, 60 and 70: Overload at 70 would land at 80, after Wren's sixth Strike.
+// Six Strikes for its 180 health, so racing it doesn't work: the sixth lands at 63, after the Overload.
+{
+  "choices": [
+    {
+      "name": "Drain", "targets": "OneOpponent", "windup": 2, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeMeter", "meter": "Charge", "amount": -5 } ] } ]
+    },
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      "name": "Thump", "targets": "OneOpponent", "windup": 2, "delayAfter": 8,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 5 } ] } ]
+    },
+    {
+      "name": "Overload", "targets": "OneOpponent", "windup": 10, "delayAfter": 20,
+      "requirements": [ { "meter": "Charge", "min": 5 } ],
+      "costs": [ { "meter": "Charge", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemy does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Wren", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "choices": [ "Drain", "Strike" ] },
+    { "name": "Dynamo", "health": 180, "attack": 10, "defense": 10, "ai": "exact", "charge": { "initial": 0, "max": 5, "gain": 1, "every": 7 },
+      "choices": [ "Overload", "Thump" ] }
+  ]
+}

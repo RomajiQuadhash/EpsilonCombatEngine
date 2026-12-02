@@ -1,0 +1,7 @@
+// Long odds: hit rates can fall to 1 in 1000 (from 1%).
+// What to expect: Heavy Evasion can make a fighter all but untouchable. Precision buffs become a must against evasive foes.
+// A ruleset only says what it changes; the rest is the initial numbers. Rulesets are for testing variants: the final version is meant to hardwire one in.
+{
+  "goal": "If 1% chance to hit is somehow too generous",
+  "minHitRate": "1/1000",
+}

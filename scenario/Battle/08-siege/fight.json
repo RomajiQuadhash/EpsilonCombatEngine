@@ -1,0 +1,80 @@
+// Siege: a Guarded boss whose Charge climbs to a wipe, and two archers.
+// Draining the Charge buys time; overlapping attacks Break the Guard and end it sooner. Both cost turns.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // Chip 30 x 10 / 10 = 30 Staggers the Bastion's Guard of 30 by itself. Anything that starts while it runs then Breaks it.
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 10, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Takes 3 Charge off its target, for 4 MP, so it can only be used every few turns. Its worth only shows when the wipe would have come, which a forecast doesn't reach, so the AI is given a bias for it.
+      "name": "Sap", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10", "bias": 10,
+      "costs": [ { "meter": "MP", "amount": 4 } ],
+      "beats": [ { "effects": [ { "type": "ChangeMeter", "meter": "Charge", "amount": -3 } ] } ]
+    },
+    {
+      // Halves the Guard's strength for a while, so its chips are twice as big.
+      "name": "Expose", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10", "bias": 12,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": -1, "duration": 30 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 35, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 6, "delayAfter": 8, "bias": 40,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 40 } ] } ]
+    },
+    // ---- The Bastion ----
+    {
+      "name": "Slam", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 7, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 50, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Opened by a full Charge, and spends it. Hits everyone, and a long windup gives one last chance to finish the Bastion first.
+      "name": "Cataclysm", "targets": "AllOpponents", "windup": 12, "ownTime": 6, "delayAfter": 10, "accuracy": "19/20",
+      "requirements": [ { "meter": "Charge", "min": 6 } ],
+      "costs": [ { "meter": "Charge", "amount": 6 } ],
+      // A blast that only meets Defense, then a burn that Staggers every Guard at once
+      "beats": [
+        { "effects": [ { "type": "InstantDamage", "power": 35 } ] },
+        { "offset": 1, "effects": [ { "type": "DamageOverTime", "power": 100, "duration": 6, "ticks": 3 } ] }
+      ]
+    },
+    // ---- Archers ----
+    {
+      "name": "Volley", "targets": "OneOpponent", "windup": 3, "delayAfter": 6, "accuracy": "3/4",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 14 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Ada", "player": true, "ai": "PLAYER", "health": 120, "speed": 13, "defense": 10, "guard": 12, "attack": 11, "precision": 11, "evasion": 10,
+      "mp": { "initial": 4, "max": 10, "gain": 1, "every": 7 },
+      "choices": [ "Strike", "Jab", "Sap", "Expose", "Wait" ] },
+    { "name": "Bram", "player": true, "ai": "PLAYER", "health": 150, "speed": 10, "defense": 12, "guard": 14, "attack": 10, "precision": 10, "evasion": 9,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Strike", "Jab", "Mend", "Raise", "Wait" ] },
+    { "name": "Cleo", "player": true, "ai": "PLAYER", "health": 100, "speed": 12, "defense": 9, "guard": 8, "attack": 12, "precision": 12, "evasion": 11,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 5 },
+      "choices": [ "Jab", "Strike", "Expose", "Sap", "Wait" ] },
+    { "name": "Bastion", "health": 380, "speed": 9, "defense": 12, "guard": 30, "attack": 12, "precision": 10, "evasion": 7,
+      "charge": { "initial": 0, "max": 6, "gain": 1, "every": 10 }, "firstTurnDelay": 24,
+      "choices": [ "Slam", "Cataclysm", "Wait" ] },
+    { "name": "Archer", "health": 70, "speed": 12, "defense": 8, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 34,
+      "choices": [ "Volley" ] },
+    { "name": "Bowman", "health": 70, "speed": 12, "defense": 8, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 40,
+      "choices": [ "Volley" ] }
+  ]
+}

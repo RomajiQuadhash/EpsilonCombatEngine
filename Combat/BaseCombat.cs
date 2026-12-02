@@ -12,10 +12,11 @@ namespace Combat
     /// running the timeline and handing out turns, and making a copy of all of it to simulate on.
     /// It knows nothing about what an action does or how a fight is won. Combat is built on this, the way Combatant is built on BaseCombatant.
     /// A slot is a place a combatant can be. For now a slot is a combatant's UUID: whatever is registered with that UUID is in that slot.
+    /// A real combat holds the tuning (BattleTuning) from when it is made until its fight ends, so the fight is played under one ruleset from start to end.
     /// </summary>
     /// <remarks>Claude written, Romaji approved</remarks>
     /// <typeparam name="T">The numeric type used for the timeline</typeparam>
-    public class BaseCombat<T> : AbstractCombat<T> where T : INumber<T>
+    public class BaseCombat<T> : AbstractCombat<T>, IHoldsTuning where T : INumber<T>
     {
         //In the order they were registered, so that anything done to all of them is done in the same order every time
         private readonly List<Combatant<T>> _combatants = [];
@@ -26,6 +27,10 @@ namespace Combat
         /// The slots of the combatants that were there when the fight started and haven't had a turn yet.
         /// </summary>
         private readonly HashSet<int> _awaitingFirstTurn = [];
+        /// <summary>
+        /// The wait before the first turn of each slot that was given one of its own, in place of the First Turn Delay.
+        /// </summary>
+        private readonly Dictionary<int, T> _firstTurnDelays = [];
         private Timeline<T> _timeline;
         private CurrentTurnHolder<AbstractCombatant<T>> _turnHolder;
         private MaxStatAggregator<T, SpeedMeter<T>> _speeds;
@@ -91,7 +96,14 @@ namespace Combat
             _turnHolder = new CurrentTurnHolder<AbstractCombatant<T>>();
             _speeds = new MaxStatAggregator<T, SpeedMeter<T>>();
             _groupCounter = new ModifierGroupCounter();
+            //From now until the fight ends the tuning can't change. A clone never holds it: it is made from a real combat, which already does
+            BattleTuning.Hold(this);
         }
+        /// <summary>
+        /// True while this is a real combat whose fight hasn't ended: the tuning mustn't change, or the fight would be played under two rulesets.
+        /// A simulation never holds it. A combat that is dropped without its fight ending stops holding it once it is collected.
+        /// </summary>
+        public bool IsHoldingTuning => !_isSimulation && _timeline.Phase != TimelinePhase.Terminated;
         /// <summary>
         /// Constructor that sets nothing, for clones. Clone fills everything in.
         /// </summary>
@@ -196,6 +208,7 @@ namespace Combat
             _bySlot.Remove(combatant.UUID);
             _seats.Remove(combatant.UUID);
             _awaitingFirstTurn.Remove(combatant.UUID);
+            _firstTurnDelays.Remove(combatant.UUID);
             if (ReferenceEquals(_turnHolder.Current, combatant))
             {
                 _turnHolder.Clear();
@@ -468,7 +481,7 @@ namespace Combat
         /// <summary>
         /// Gives a turn to every combatant that should have one coming and doesn't: one that is able to act, has a commander, isn't Unaware and has no turn scheduled.
         /// That is one that hasn't had its first turn, has been revived, or has woken up.
-        /// The first turn of one that was there when the fight started comes after the First Turn Delay. Any other comes after the Standard Delay.
+        /// The first turn of one that was there when the fight started comes after the First Turn Delay, or its own if SetFirstTurnDelay gave it one. Any other comes after the Standard Delay.
         /// Both are stretched by the combatant's speed.
         /// </summary>
         /// <remarks>
@@ -484,9 +497,27 @@ namespace Combat
                     continue;
                 }
                 bool first = _awaitingFirstTurn.Remove(combatant.UUID);
-                T delay = RationalConversion.FromRational<T>(first ? BattleTuning.FirstTurnDelay : BattleTuning.StandardDelay);
+                T delay = first && _firstTurnDelays.TryGetValue(combatant.UUID, out T ownDelay) ? ownDelay
+                    : RationalConversion.FromRational<T>(first ? BattleTuning.FirstTurnDelay : BattleTuning.StandardDelay);
                 ScheduleTurn(combatant, T.Zero, T.Zero, delay);
             }
+        }
+        /// <summary>
+        /// Gives the combatant in a slot its own wait before its first turn, in place of the First Turn Delay. It is stretched by the combatant's speed in the same way.
+        /// It is for a fight where combatants with the same speed shouldn't all start at the same moment, without bringing speed into it.
+        /// It only counts for a combatant that is there when the fight starts, and only for its first turn: one that joins later, or is revived, waits the Standard Delay.
+        /// It belongs to the slot, so it is forgotten when the combatant there is removed.
+        /// </summary>
+        /// <param name="slot">The slot of the combatant</param>
+        /// <param name="delay">How long to wait at the highest speed. 0 or more</param>
+        /// <exception cref="ArgumentOutOfRangeException">If the delay is negative</exception>
+        public void SetFirstTurnDelay(int slot, T delay)
+        {
+            if (T.IsNegative(delay))
+            {
+                throw new ArgumentOutOfRangeException(nameof(delay), delay, "A wait can't be negative");
+            }
+            _firstTurnDelays[slot] = delay;
         }
         /// <summary>
         /// Schedules a combatant's next turn and puts both of its cards on the timeline. See Combatant.CreateTurn for what the three times mean.
@@ -691,6 +722,12 @@ namespace Combat
                 clone._combatants.Add(combatantClone);
                 clone._commanders[combatantClone] = null;
                 clone._bySlot[combatantClone.UUID] = combatantClone;
+            }
+            //So that a clone of a fight that hasn't started gives the same first turns
+            clone._awaitingFirstTurn.UnionWith(_awaitingFirstTurn);
+            foreach (KeyValuePair<int, T> delay in _firstTurnDelays)
+            {
+                clone._firstTurnDelays[delay.Key] = delay.Value;
             }
             clone._isSimulation = true;
             clone._rng = new SimulationRng(_rng, SimulationGuaranteedChance);

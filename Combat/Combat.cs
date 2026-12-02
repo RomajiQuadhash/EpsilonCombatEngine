@@ -73,8 +73,41 @@ namespace Combat
             return TerminationType.DefeatedKO;
         }
         /// <summary>
+        /// The slots whose enemy dying wins the fight.
+        /// </summary>
+        private readonly HashSet<int> _deathWins = [];
+        /// <summary>
+        /// Says whether the enemy in a slot dying wins the fight for the players, as well as the usual way of knocking out every enemy.
+        /// It is for a fight that is won by killing one of them, such as enemies that revive each other faster than they can all be knocked out.
+        /// It belongs to the slot, so whoever is in it counts. A player in that slot is never counted: a player dying loses the fight, and that comes first.
+        /// Only a combatant that can be killed can die, so it means nothing for one that can't.
+        /// </summary>
+        /// <param name="slot">The slot</param>
+        /// <param name="wins">True for its death to win the fight, false for it not to</param>
+        public void SetDeathWins(int slot, bool wins = true)
+        {
+            if (wins)
+            {
+                _deathWins.Add(slot);
+            }
+            else
+            {
+                _deathWins.Remove(slot);
+            }
+            //What doing nothing leads to can change with it
+            ForgetForecast();
+        }
+        /// <summary>
+        /// True if the enemy in a slot dying wins the fight. See SetDeathWins.
+        /// </summary>
+        public bool DeathWins(int slot)
+        {
+            return _deathWins.Contains(slot);
+        }
+        /// <summary>
         /// Says whether the players have won as things are right now. They have if they haven't lost, no player is bleeding,
-        /// and every enemy is knocked out or dead. A revive that is still to come for an enemy doesn't hold the fight open.
+        /// and either every enemy is knocked out or dead, or an enemy whose death wins the fight (SetDeathWins) is dead.
+        /// A revive that is still to come for an enemy doesn't hold the fight open.
         /// </summary>
         /// <returns>Victory if the fight is won. Null if it isn't, which includes a combat with no enemies in it</returns>
         public TerminationType? WinDue()
@@ -82,6 +115,10 @@ namespace Combat
             if (LossDue() is not null || Players.Any(player => player.IsBleeding))
             {
                 return null;
+            }
+            if (Enemies.Any(enemy => enemy.IsDead && _deathWins.Contains(enemy.UUID)))
+            {
+                return TerminationType.Victory;
             }
             bool anyEnemy = false;
             foreach (Combatant<T> enemy in Enemies)
@@ -399,13 +436,30 @@ namespace Combat
                     wentDownAt.TryAdd(change.Combatant.UUID, change.Time);
                 }
             }
+            //Health lost and gained, read off each health meter every time something occurs. The meter and not Health, which shows 0 for anyone down
+            Dictionary<int, (int Last, int Damage, int Healing)> healthFlow = Combatants.ToDictionary(c => c.UUID, c => (c.HealthMeter.CurrentValue, 0, 0));
+            void NoteHealth()
+            {
+                foreach (Combatant<T> combatant in Combatants)
+                {
+                    int now = combatant.HealthMeter.CurrentValue;
+                    (int last, int damage, int healing) = healthFlow.GetValueOrDefault(combatant.UUID, (now, 0, 0));
+                    healthFlow[combatant.UUID] = (now, damage + Math.Max(0, last - now), healing + Math.Max(0, now - last));
+                }
+            }
+            void NoteHealthAfter(OccurredEvent<T> occurred)
+            {
+                NoteHealth();
+            }
             EventOccurred += NoteEvent;
+            EventOccurred += NoteHealthAfter;
             CombatantStateChanged += NoteState;
             try
             {
                 int steps = 0;
                 while (Step() != CombatStepResult.Ended)
                 {
+                    NoteHealth();
                     if (++steps > SimulationStepLimit)
                     {
                         throw new InvalidOperationException($"The simulation didn't end within {SimulationStepLimit} steps");
@@ -415,6 +469,7 @@ namespace Combat
             finally
             {
                 EventOccurred -= NoteEvent;
+                EventOccurred -= NoteHealthAfter;
                 CombatantStateChanged -= NoteState;
             }
             Dictionary<int, CombatantOutcome<T>> combatants = [];
@@ -433,7 +488,8 @@ namespace Combat
                 int slot = combatant.UUID;
                 combatants[slot] = new CombatantOutcome<T>(slot, combatant.IsPlayerControlled, combatant.Health, combatant.HealthMeter.MaxValue, combatant.State,
                     wentDownAt.ContainsKey(slot), wentDownAt.GetValueOrDefault(slot, T.Zero), nextTurnAt.ContainsKey(slot), nextTurnAt.GetValueOrDefault(slot, T.Zero),
-                    guardChanges.TryGetValue(slot, out List<GuardChange<T>>? changes) ? changes : []);
+                    guardChanges.TryGetValue(slot, out List<GuardChange<T>>? changes) ? changes : [],
+                    healthFlow.TryGetValue(slot, out (int Last, int Damage, int Healing) flow) ? flow.Damage : 0, flow.Healing);
             }
             return new Outcome<T>(Timeline.TerminationReason, Clock, combatants, TurnsNoted.ToList(), playerTurns);
         }
@@ -452,6 +508,7 @@ namespace Combat
             }
             combatClone.PlayersCanEscape = PlayersCanEscape;
             combatClone.EnemiesCanEscape = EnemiesCanEscape;
+            combatClone._deathWins.UnionWith(_deathWins);
             CopyEventStateTo(combatClone);
             //A clone is this combat at this moment, so what doing nothing leads to is the same for both
             if (_keptNothing is not null && _keptNothingAt == ForecastStamp)

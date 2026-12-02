@@ -1,0 +1,16 @@
+name: Hex
+description: Cursed: healing can't reach a Cursed fighter, so a regenerating enemy stops regenerating.
+difficulty: 1
+seed: 1
+tuning: initial
+
+You are Wren, against a Troll with 100 health. It Pounds you for 25 every 20,
+and every Pound also starts it healing itself, 60 over 20. That is more
+than your Strikes can take off, so it never goes down, and in the end it
+Pounds you out.
+
+  Hex      Curses an enemy for 70. Healing can't reach a Cursed fighter's
+           health.
+  Strike   15 damage.
+
+How long do you have, and how many Strikes does it take?
