@@ -1,0 +1,19 @@
+name: Head Start
+description: Speed is measured against the fastest: slowing the fastest speeds up everyone else.
+difficulty: 2
+seed: 1
+tuning: initial
+
+Kit, speed 10, against a Wolf with speed 20.
+
+Every windup and delay is stretched by how much slower than the fastest
+fighter you are. The Wolf is the fastest, so its times are as written, and
+Kit's are twice as long.
+
+  Hobble   gives an enemy's Speed a Ratio of -3: a quarter speed
+  Quicken  gives Kit's Speed a Ratio of +1: twice as fast
+  Strike   30 damage. The Wolf has 120 health.
+
+The Wolf's Bite does 35. Kit has 60 health, so two Bites are the end.
+
+Kit needs four Strikes before the Wolf's second Bite.

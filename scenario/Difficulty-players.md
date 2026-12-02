@@ -25,6 +25,7 @@ The ratings are for the standard rules. Under other rules (Options, then Rules) 
 - **Defang** · Two choices that both look right, so read them closely
 - **Discharge** · One move that matters; the rest is simple
 - **Bleeding Out** · One save to make in time
+- **Head Start** · Two moves that look alike, and only one is enough
 
 ### ⭐⭐⭐
 

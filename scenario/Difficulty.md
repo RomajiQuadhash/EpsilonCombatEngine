@@ -25,21 +25,22 @@ The notes on making each harder or easier are worked out from the scenario's num
 | 4 | Defang | 2 | Two statuses that both look right, and the text says which isn't |
 | 4 | Discharge | 2 | One move that matters, early; the rest is simple |
 | 4 | Bleeding Out | 2 | One save to make in time, with room to be a turn slow |
+| 4 | Head Start | 2 | Two moves that look alike, and only one is enough |
 | 4 | Red Harvest | 2 | Battle. AI won 8 of 10; its losses were all early deaths (63, 67) |
-| 12 | Crack the Shell | 3 | Order matters, and an order that looks right isn't |
-| 12 | Out of Step | 3 | One status to place, less obvious than it sounds |
-| 12 | Blindside | 3 | A status to time, and the obvious timing is wrong |
-| 12 | Second Wind | 3 | A revive and an overlap to line up, in the right order |
-| 12 | Shellbacks | 3 | Battle. AI won 7 of 10 |
-| 12 | The Warden | 3 | Battle. AI won 7 of 10, in long fights (239 to 340) |
-| 12 | Phantoms | 3 | Battle. AI won 7 of 10 |
-| 19 | Drag Your Feet | 4 | The move that looks right does nothing |
-| 19 | Phase Out | 4 | Exactly one turn works |
-| 19 | Coven | 4 | Battle. AI won 5 of 10, and it spends MP poorly |
-| 19 | Twin Ogres | 4 | Battle. AI won 5 of 10 |
-| 19 | Siege | 4 | Battle. AI won 5 of 10; its wins were long (347 to 570) |
-| 19 | We Have to Kill Them | 4 | Battle. AI won 7 of 10, but only by finding the Rend window, and losses ran to 440 to 636 |
-| 25 | Swarm | 5 | Battle. AI won 4 of 10, and the imps' health is a knife edge |
+| 13 | Crack the Shell | 3 | Order matters, and an order that looks right isn't |
+| 13 | Out of Step | 3 | One status to place, less obvious than it sounds |
+| 13 | Blindside | 3 | A status to time, and the obvious timing is wrong |
+| 13 | Second Wind | 3 | A revive and an overlap to line up, in the right order |
+| 13 | Shellbacks | 3 | Battle. AI won 7 of 10 |
+| 13 | The Warden | 3 | Battle. AI won 7 of 10, in long fights (239 to 340) |
+| 13 | Phantoms | 3 | Battle. AI won 7 of 10 |
+| 20 | Drag Your Feet | 4 | The move that looks right does nothing |
+| 20 | Phase Out | 4 | Exactly one turn works |
+| 20 | Coven | 4 | Battle. AI won 5 of 10, and it spends MP poorly |
+| 20 | Twin Ogres | 4 | Battle. AI won 5 of 10 |
+| 20 | Siege | 4 | Battle. AI won 5 of 10; its wins were long (347 to 570) |
+| 20 | We Have to Kill Them | 4 | Battle. AI won 7 of 10, but only by finding the Rend window, and losses ran to 440 to 636 |
+| 26 | Swarm | 5 | Battle. AI won 4 of 10, and the imps' health is a knife edge |
 
 ## Examples
 
@@ -76,6 +77,8 @@ The notes on making each harder or easier are worked out from the scenario's num
 **Discharge.** Harder: Charge every 6, so the Drain has to come at once and a second Drain is needed. Easier: as it is.
 
 **Bleeding Out.** Harder: a bigger bleed (power 150), so only Mending on the first turn saves Kai. Easier: a smaller bleed, though too small and Kai survives without help.
+
+**Head Start.** Harder: have the Wolf decide at 16 (firstTurnDelay 16), so Hobble has to be the very first move and Quicken then Hobble is too late. Easier: as it is. Hobble needs a Ratio of -3, not -1: at half speed the Wolf is only level with Kit, which is no better than Quicken.
 
 ## Battles
 
