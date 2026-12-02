@@ -96,7 +96,8 @@ namespace CoreMetrics
         /// </summary>
         public Rational<long> DirectBonusVariance { get; init; } = new(1, 10);
         /// <summary>
-        /// The names of the numbers that are lengths of time. On a whole-number timeline one that isn't a whole number is cut down to one when it is used.
+        /// The names of the numbers that are lengths of time. On a whole-number timeline one that isn't a whole number is rounded to one when it is used:
+        /// down, except SpilloverLeachTime, which RateManagedMeter.LeachTickRate rounds up.
         /// </summary>
         public static IReadOnlyList<string> TimeNames { get; } = [nameof(GuardHealDuration), nameof(SpilloverLeachTime), nameof(StandardDelay), nameof(FirstTurnDelay)];
         /// <summary>

@@ -12,7 +12,7 @@ namespace TestMachine
     /// <param name="Tutorial">The text shown before the fight. Empty for none</param>
     /// <param name="FightPath">The fight's config</param>
     /// <param name="Tuning">
-    /// The ruleset it was made for, which it is played under unless another is picked. Null for none in particular, which is played under "initial".
+    /// The ruleset it was made for, which it is played under unless another is picked: a name, or names joined with + to fuse them. Null for none in particular, which is played under "initial".
     /// An Example names one, since it relies on exact numbers to have its one clean solution
     /// </param>
     /// <param name="Difficulty">How hard it is, from 1 to 5, for the menu. Null for not rated. scenario/Difficulty.md says why each is rated as it is</param>

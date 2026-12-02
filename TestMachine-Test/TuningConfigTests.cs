@@ -30,14 +30,18 @@ public class TuningConfigTests
         Assert.Empty(config.Warnings);
         Assert.Equal(TuningValues.Initial, TuningConfig.Parse("{}").Values);
     }
-    [Fact(DisplayName = "A length of time that isn't a whole number is kept, with a warning that a whole-number timeline cuts it down")]
+    [Fact(DisplayName = "A length of time that isn't a whole number is kept, with a warning of the whole number a whole-number timeline uses: rounded down, or up for the leach time")]
     public void WarnsOfTimesThatArentWhole()
     {
         TuningConfig config = TuningConfig.Parse("""{ "firstTurnDelay": "25/2", "accuracyBonusMax": "5/2" }""");
 
         Assert.Equal(new Rational<long>(25, 2), config.Values.FirstTurnDelay);
         //Only lengths of time are warned about
-        Assert.Contains("firstTurnDelay", Assert.Single(config.Warnings));
+        string warning = Assert.Single(config.Warnings);
+        Assert.Contains("firstTurnDelay", warning);
+        Assert.Contains("uses 12 (rounded down)", warning);
+        //The leach time is rounded up where it is used, so its warning says so
+        Assert.Contains("uses 13 (rounded up)", Assert.Single(TuningConfig.Parse("""{ "spilloverLeachTime": "25/2" }""").Warnings));
     }
     [Fact(DisplayName = "A key that isn't a number a ruleset has, the two constants included, and a number that can't work are refused, saying which")]
     public void RefusesWhatItCantUse()

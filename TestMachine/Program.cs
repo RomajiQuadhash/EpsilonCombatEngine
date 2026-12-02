@@ -24,6 +24,7 @@ namespace TestMachine
     /// It is for the bot that starts the program, so it is only on the command line and not on the options screen.
     /// The settings start from TestMachine.defaults.json, if there is one, and the command line changes them for that run (--int picks the whole-number timeline).
     /// --tuning name plays under a ruleset from the "tuning" folder in place of each scenario's own. Rulesets are for testing variants.
+    /// Names joined with + (--tuning guard-brittle+bleed-deep) fuse rulesets that change different numbers into one.
     /// Every option can also be changed from the menu, so the program can be started by double-clicking it, with no arguments at all.
     /// Claude written, Romaji approved
     /// </remarks>
@@ -33,7 +34,7 @@ namespace TestMachine
         {
             string? path = args.FirstOrDefault(arg => !arg.StartsWith("--") && !int.TryParse(arg, out _));
             Rulesets rulesets = Rulesets.Find();
-            PlaySettings settings = PlaySettings.FromDefaultsAndArguments(args, rulesets.Names, out string? defaultsProblem);
+            PlaySettings settings = PlaySettings.FromDefaultsAndArguments(args, rulesets, out string? defaultsProblem);
             if (defaultsProblem is not null)
             {
                 Console.WriteLine(defaultsProblem);

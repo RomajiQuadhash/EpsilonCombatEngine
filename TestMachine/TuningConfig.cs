@@ -9,6 +9,7 @@ namespace TestMachine
     /// <summary>
     /// A ruleset read from JSON: a set of the numbers that tune how battles feel (TuningValues), kept in a file so variants can be tried without a build.
     /// A file only says what it changes. Everything it leaves out is the initial number.
+    /// Rulesets that change different numbers can be fused into one that makes all their changes.
     /// Being able to choose a ruleset is for testing. The final version is meant to hardwire one in.
     /// </summary>
     /// <remarks>
@@ -22,16 +23,27 @@ namespace TestMachine
     internal sealed class TuningConfig
     {
         /// <summary>
-        /// The numbers the file comes to.
+        /// The numbers the ruleset comes to.
         /// </summary>
         public TuningValues Values { get; }
         /// <summary>
-        /// Things in the file that work but may not do what was meant: a length of time that isn't a whole number, which a whole-number timeline cuts down.
+        /// The numbers the ruleset sets, by their keys in the file. The rest of Values is the initial numbers. Fusing reads it to know what each ruleset changes.
+        /// </summary>
+        public IReadOnlyDictionary<string, Rational<long>> Sets { get; }
+        /// <summary>
+        /// Things in the ruleset that work but may not do what was meant: a length of time that isn't a whole number, which a whole-number timeline rounds to one.
         /// </summary>
         public IReadOnlyList<string> Warnings { get; }
-        private TuningConfig(TuningValues values, IReadOnlyList<string> warnings)
+        /// <summary>
+        /// Every number a ruleset can set, by its key: each Rational property of TuningValues that can be set, with a small first letter.
+        /// </summary>
+        private static readonly IReadOnlyDictionary<string, PropertyInfo> Numbers = typeof(TuningValues).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.PropertyType == typeof(Rational<long>) && property.CanWrite)
+            .ToDictionary(property => char.ToLowerInvariant(property.Name[0]) + property.Name[1..]);
+        private TuningConfig(TuningValues values, IReadOnlyDictionary<string, Rational<long>> sets, IReadOnlyList<string> warnings)
         {
             Values = values;
+            Sets = sets;
             Warnings = warnings;
         }
         /// <summary>
@@ -63,17 +75,12 @@ namespace TestMachine
                 {
                     throw new FormatException("A ruleset is one JSON object of numbers");
                 }
-                //Every number a ruleset can set, by its key. A copy of the initial set is changed one number at a time.
-                Dictionary<string, PropertyInfo> numbers = typeof(TuningValues).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                    .Where(property => property.PropertyType == typeof(Rational<long>) && property.CanWrite)
-                    .ToDictionary(property => char.ToLowerInvariant(property.Name[0]) + property.Name[1..]);
-                TuningValues values = TuningValues.Initial with { };
-                List<string> warnings = [];
+                Dictionary<string, Rational<long>> sets = [];
                 foreach (JsonProperty entry in document.RootElement.EnumerateObject())
                 {
-                    if (!numbers.TryGetValue(entry.Name, out PropertyInfo? number))
+                    if (!Numbers.ContainsKey(entry.Name))
                     {
-                        throw new FormatException($"A ruleset has no number called \"{entry.Name}\". The ones it has are {string.Join(", ", numbers.Keys)}");
+                        throw new FormatException($"A ruleset has no number called \"{entry.Name}\". The ones it has are {string.Join(", ", Numbers.Keys)}");
                     }
                     string text = entry.Value.ValueKind switch
                     {
@@ -81,21 +88,78 @@ namespace TestMachine
                         JsonValueKind.String => entry.Value.GetString()!,
                         _ => throw new FormatException($"\"{entry.Name}\" has to be a number or a fraction in a string, and is {entry.Value.GetRawText()}"),
                     };
-                    Rational<long> value = CombatConfig.ParseExact(text)
+                    sets[entry.Name] = CombatConfig.ParseExact(text)
                         ?? throw new FormatException($"\"{entry.Name}\" has to be a number or a fraction such as \"7/10\", and is {entry.Value.GetRawText()}");
-                    number.SetValue(values, value);
-                    if (TuningValues.TimeNames.Contains(number.Name) && value.Denominator != 1)
-                    {
-                        warnings.Add($"\"{entry.Name}\" is {value}, which isn't a whole number: on a whole-number timeline it is cut down to one");
-                    }
                 }
-                IReadOnlyList<string> problems = values.Problems();
-                if (problems.Count > 0)
-                {
-                    throw new FormatException($"The ruleset has numbers that can't work: {string.Join("; ", problems)}");
-                }
-                return new TuningConfig(values, warnings);
+                return Build(sets, "The ruleset has");
             }
+        }
+        /// <summary>
+        /// Fuses rulesets into one that makes every change each of them makes.
+        /// Only rulesets that change different numbers can be fused: if two set the same number, one would quietly undo the other, so that is refused,
+        /// even when they set it the same. The same ruleset named twice is refused too, since that is a mistake and not a fusion.
+        /// </summary>
+        /// <param name="parts">The rulesets, each with its name for the messages</param>
+        /// <exception cref="FormatException">If two set the same number, one is named twice, or the numbers together can't work. The message says which</exception>
+        public static TuningConfig Fuse(IReadOnlyList<(string Name, TuningConfig Ruleset)> parts)
+        {
+            List<string> twice = [.. parts.GroupBy(part => part.Name).Where(group => group.Count() > 1).Select(group => group.Key)];
+            if (twice.Count > 0)
+            {
+                throw new FormatException($"{string.Join(" and ", twice)} can't be fused with {(twice.Count == 1 ? "itself" : "themselves")}");
+            }
+            Dictionary<string, Rational<long>> sets = [];
+            Dictionary<string, string> setBy = [];
+            List<string> clashes = [];
+            foreach ((string name, TuningConfig ruleset) in parts)
+            {
+                foreach ((string key, Rational<long> value) in ruleset.Sets)
+                {
+                    if (setBy.TryGetValue(key, out string? first))
+                    {
+                        clashes.Add($"{first} and {name} both set {key}");
+                        continue;
+                    }
+                    setBy[key] = name;
+                    sets[key] = value;
+                }
+            }
+            if (clashes.Count > 0)
+            {
+                throw new FormatException($"Rulesets can only be fused when they change different numbers: {string.Join("; ", clashes)}");
+            }
+            return Build(sets, "Fused, they have");
+        }
+        /// <summary>
+        /// Makes the ruleset that sets these numbers and leaves the rest initial, with a warning for each length of time that isn't whole.
+        /// </summary>
+        /// <param name="sets">The numbers it sets, by key</param>
+        /// <param name="whose">The start of the message if the numbers can't work, saying what has them</param>
+        /// <exception cref="FormatException">If the numbers can't work. The message says why</exception>
+        private static TuningConfig Build(Dictionary<string, Rational<long>> sets, string whose)
+        {
+            //A copy of the initial set is changed one number at a time
+            TuningValues values = TuningValues.Initial with { };
+            List<string> warnings = [];
+            foreach ((string key, Rational<long> value) in sets)
+            {
+                PropertyInfo number = Numbers[key];
+                number.SetValue(values, value);
+                if (TuningValues.TimeNames.Contains(number.Name) && value.Denominator != 1)
+                {
+                    //A whole-number timeline drops what is after the point, except for the leach time, which RateManagedMeter.LeachTickRate rounds up.
+                    //A negative time is refused below, so only times above 0 get here whole
+                    bool up = number.Name == nameof(TuningValues.SpilloverLeachTime);
+                    long down = value.Numerator / value.Denominator;
+                    warnings.Add($"\"{key}\" is {value}, which isn't a whole number, so a whole-number timeline uses {(up ? down + 1 : down)} (rounded {(up ? "up" : "down")})");
+                }
+            }
+            IReadOnlyList<string> problems = values.Problems();
+            if (problems.Count > 0)
+            {
+                throw new FormatException($"{whose} numbers that can't work: {string.Join("; ", problems)}");
+            }
+            return new TuningConfig(values, sets, warnings);
         }
     }
 }

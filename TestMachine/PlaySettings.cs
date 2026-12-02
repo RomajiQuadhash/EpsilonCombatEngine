@@ -31,7 +31,7 @@ namespace TestMachine
         /// </summary>
         public bool Lanes { get; set; }
         /// <summary>
-        /// The ruleset for every fight, in place of each scenario's own. Null to leave it to the scenario, which is "initial" unless it names another. --tuning name
+        /// The ruleset for every fight, in place of each scenario's own, or several joined with + to fuse them. Null to leave it to the scenario, which is "initial" unless it names another. --tuning name
         /// </summary>
         public string? Tuning { get; set; }
         /// <summary>
@@ -43,26 +43,26 @@ namespace TestMachine
         /// </summary>
         public const string DefaultsFileName = "TestMachine.defaults.json";
         /// <summary>
-        /// The rulesets that can be picked, for the options screen.
+        /// The rulesets that can be picked, for the options screen, which reads them to check that a fusion works before it is kept.
         /// </summary>
-        public IReadOnlyList<string> RulesetNames { get; init; } = [Rulesets.InitialName];
+        public required Rulesets Rulesets { get; init; }
         /// <summary>
         /// Reads the settings: TestMachine.defaults.json if there is one, then the command line on top.
         /// A flag on the command line only switches something on, and --int or --double picks the timeline, so the file says how a run starts and a flag changes one run.
         /// </summary>
         /// <param name="args">The command line</param>
-        /// <param name="rulesetNames">The rulesets that can be picked</param>
+        /// <param name="rulesets">The rulesets that can be picked</param>
         /// <param name="problem">What was wrong with the defaults file, if anything. Its settings are then left out</param>
-        public static PlaySettings FromDefaultsAndArguments(string[] args, IReadOnlyList<string> rulesetNames, out string? problem)
+        public static PlaySettings FromDefaultsAndArguments(string[] args, Rulesets rulesets, out string? problem)
         {
-            PlaySettings settings = new() { RulesetNames = rulesetNames };
+            PlaySettings settings = new() { Rulesets = rulesets };
             problem = null;
             if (ScenarioMenu.FindFile(DefaultsFileName) is string path)
             {
                 try
                 {
                     //Read into a copy and only kept if the whole file can be read, so a file with a mistake is left out entirely and not halfway
-                    PlaySettings read = new() { RulesetNames = rulesetNames };
+                    PlaySettings read = new() { Rulesets = rulesets };
                     read.ReadDefaults(File.ReadAllText(path));
                     settings = read;
                 }
@@ -133,6 +133,45 @@ namespace TestMachine
             return string.Join(", ", parts);
         }
         /// <summary>
+        /// Lists the rulesets and takes one by its number, 0 for each scenario's own, or numbers joined with + to fuse those rulesets.
+        /// A fusion that can't be made is refused here, saying why, so it isn't found out only when a fight starts. Anything else leaves the rules as they were.
+        /// </summary>
+        private void PickRules()
+        {
+            IReadOnlyList<string> names = Rulesets.Names;
+            Console.WriteLine("   0. each scenario's own");
+            for (int i = 0; i < names.Count; i++)
+            {
+                Console.WriteLine($"   {i + 1}. {names[i]}");
+            }
+            DiscordButtons.Offer([("Each scenario's own", "0"), .. names.Select((name, i) => (name, (i + 1).ToString()))]);
+            Console.Write("Rules (a number, or numbers joined with + to fuse them, as in 3+12): ");
+            string? text = ConsoleLine.Read()?.Trim();
+            if (text == "0")
+            {
+                Tuning = null;
+                return;
+            }
+            List<string> picked = [];
+            foreach (string part in (text ?? "").Split(Rulesets.FuseSeparator, StringSplitOptions.TrimEntries))
+            {
+                if (!int.TryParse(part, out int pick) || pick < 1 || pick > names.Count)
+                {
+                    Console.WriteLine($"   \"{part}\" isn't a ruleset's number, so the rules stay as they were.");
+                    return;
+                }
+                picked.Add(names[pick - 1]);
+            }
+            string tuning = string.Join(Rulesets.FuseSeparator, picked);
+            if (Rulesets.Load(tuning, out string? problem) is null)
+            {
+                Console.WriteLine($"   {problem}");
+                Console.WriteLine("   The rules stay as they were.");
+                return;
+            }
+            Tuning = tuning;
+        }
+        /// <summary>
         /// Shows the options and lets them be changed one at a time, until 0 or nothing more to read.
         /// </summary>
         public void Edit()
@@ -184,21 +223,11 @@ namespace TestMachine
                         Console.WriteLine("      Examples have their own; Battles are random unless you set one.");
                         Console.WriteLine("   5. Rules: the tuning numbers fights are played under (how fast Guards heal, how far speed stretches...).");
                         Console.WriteLine("      For testing variants. Examples are made for initial and warn under anything else.");
+                        Console.WriteLine("      Numbers joined with + (3+12) fuse rulesets that change different things into one that makes all their changes.");
                         Console.WriteLine("   6. Lanes: each fighter's timeline as a line of characters at each turn, to see overlaps coming.");
                         break;
                     case "5":
-                        Console.WriteLine("   0. each scenario's own");
-                        for (int i = 0; i < RulesetNames.Count; i++)
-                        {
-                            Console.WriteLine($"   {i + 1}. {RulesetNames[i]}");
-                        }
-                        DiscordButtons.Offer([("Each scenario's own", "0"), .. RulesetNames.Select((name, i) => (name, (i + 1).ToString()))]);
-                        Console.Write("Rules: ");
-                        string? rulesText = ConsoleLine.Read()?.Trim();
-                        if (int.TryParse(rulesText, out int pick) && pick >= 0 && pick <= RulesetNames.Count)
-                        {
-                            Tuning = pick == 0 ? null : RulesetNames[pick - 1];
-                        }
+                        PickRules();
                         break;
                     default:
                         Console.WriteLine("That isn't one of the options.");

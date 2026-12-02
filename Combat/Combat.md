@@ -422,7 +422,7 @@ For testing variants, `BattleTuning` reads whichever `TuningValues` are in use. 
 
 *Why refused and not merely noticed:* a fight half under one ruleset and half under another gives a wrong answer that looks like a right one.
 
-Times in config are exact fractions and are turned into the timeline's kind of number when used. On a whole-number timeline a time that isn't whole is cut down to one, so whole numbers are the safe thing to write.
+Times in config are exact fractions and are turned into the timeline's kind of number when used. On a whole-number timeline a time that isn't whole is rounded down to the whole number below it (7/2 is used as 3), so whole numbers are the safe thing to write.
 
 ## Known limits
 
