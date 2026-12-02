@@ -14,7 +14,7 @@ namespace TestMachine
     /// <remarks>
     /// The file is one object. Its keys are the names of TuningValues' numbers with a small first letter (guardHealDuration, firstTurnDelay),
     /// and each value is an exact number: a whole number, a decimal, or a fraction in a string ("1/2"). It can have // comments and trailing commas, like a fight's config.
-    /// A key that isn't one of those is refused, so a misspelt one doesn't silently do nothing.
+    /// A key that isn't one of those is refused, so a misspelled one doesn't silently do nothing.
     /// It isn't part of a fight's config: a ruleset is the same for every fight played under it, and a fight's config says what is in that one fight.
     /// It is here and not in Combat since choosing the tuning is up to whatever runs the fights, before it builds them: the engine never sets it.
     /// Claude written, Romaji approved

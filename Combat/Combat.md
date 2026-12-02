@@ -76,7 +76,7 @@ A combatant's turn card puts the combatant in the turn holder and halts instant 
 
 *Why on a clone, and not checked one by one:* an action can be refused only because of one before it, such as a second cost that the first left too little for. Trying them in order is what catches that.
 
-This is a last line of defence. What a commander or a player is offered comes from `Candidate.AllFor`, which already leaves out anything that isn't allowed, so a refused turn means something built an action by hand without checking.
+This is a last line of defense. What a commander or a player is offered comes from `Candidate.AllFor`, which already leaves out anything that isn't allowed, so a refused turn means something built an action by hand without checking.
 - **An Unaware combatant can't take a `TakeTimeAction` or an `AwaitArrivalAction`,** and every Option has one of the two. *Why a separate check:* it is still active, since it carries on with what it was doing, so the check every action has lets it through.
 
 ### Who is given a turn

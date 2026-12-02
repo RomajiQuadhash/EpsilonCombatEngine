@@ -34,7 +34,7 @@
     },
     // ---- Phantoms ----
     {
-      // The phantom's defence: out of reach for a while. It decides again before it ends, so it can chain Fades, but each one gives up a turn of attacking.
+      // The phantom's defense: out of reach for a while. It decides again before it ends, so it can chain Fades, but each one gives up a turn of attacking.
       "name": "Fade", "targets": "Self", "windup": 1, "delayAfter": 6, "bias": 20,
       "beats": [ { "onUser": true, "effects": [ { "type": "ApplyStatus", "status": "Intangible", "duration": 12 } ] } ]
     },
