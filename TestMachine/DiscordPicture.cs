@@ -21,6 +21,27 @@ namespace TestMachine
         public const string End = "[/image]";
         private const char Escape = '\u001b';
         /// <summary>
+        /// The ANSI color code for going back to no colors. Like the ones below it is fixed by the ANSI standard, which every terminal follows,
+        /// and it says which color: none of them has anything to do with the times or sizes in what is drawn.
+        /// </summary>
+        private const int NoColors = 0;
+        /// <summary>
+        /// The ANSI color code of the first color, black, for the characters. The other seven follow it: 30 to 37.
+        /// </summary>
+        private const int FirstTextColor = 30;
+        /// <summary>
+        /// The ANSI color code of the first color, black, for what is behind the characters: 40 to 47.
+        /// </summary>
+        private const int FirstBackgroundColor = 40;
+        /// <summary>
+        /// How much higher a bright color's code is than the same color's normal one: 90 to 97 for the characters and 100 to 107 behind them.
+        /// </summary>
+        private const int BrightStep = 60;
+        /// <summary>
+        /// How many colors there are of each kind, normal and bright. A console's colors are numbered the same way: the eight dark ones, then the eight bright.
+        /// </summary>
+        private const int ColorsOfAKind = 8;
+        /// <summary>
         /// Starts a picture, if --discord is on. Every line written until Finish is part of it.
         /// </summary>
         public static void Begin()
@@ -50,7 +71,7 @@ namespace TestMachine
             if (DiscordButtons.On)
             {
                 //Back to no colors first, as below, so a background from before doesn't carry on
-                Console.Write($"{Escape}[0;{Code(text, false)}{(background is ConsoleColor behind ? $";{Code(behind, true)}" : "")}m");
+                Console.Write($"{Escape}[{NoColors};{Code(text, FirstTextColor)}{(background is ConsoleColor behind ? $";{Code(behind, FirstBackgroundColor)}" : "")}m");
                 return;
             }
             //Reset first, so a console with a light background keeps it where none is given
@@ -68,20 +89,22 @@ namespace TestMachine
         {
             if (DiscordButtons.On)
             {
-                Console.Write($"{Escape}[0m");
+                Console.Write($"{Escape}[{NoColors}m");
                 return;
             }
             Console.ResetColor();
         }
         /// <summary>
         /// A console color's ANSI code. The two number their colors differently: a console counts blue, green, red and ANSI red, green, blue,
-        /// so the first and third bits change places. The bright ones are 60 higher.
+        /// so the first and third bits change places.
         /// </summary>
-        private static int Code(ConsoleColor color, bool background)
+        /// <param name="first">FirstTextColor or FirstBackgroundColor, for which of the two the code is to set</param>
+        private static int Code(ConsoleColor color, int first)
         {
             int console = (int)color;
+            bool bright = console >= ColorsOfAKind;
             int ansi = ((console & 1) << 2) | (console & 2) | ((console & 4) >> 2);
-            return (background ? 40 : 30) + ansi + (console >= 8 ? 60 : 0);
+            return first + ansi + (bright ? BrightStep : 0);
         }
     }
 }
