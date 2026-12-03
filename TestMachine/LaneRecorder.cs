@@ -142,20 +142,20 @@ namespace TestMachine
             }
         }
         /// <summary>
-        /// Listens to a simulation and keeps what happens in it, with its times moved on by where the real fight is,
-        /// then runs it to its end, as any forecast runs. It is how the lanes show what is already on its way.
+        /// Listens to a simulation and keeps what happens in it, then runs it to its end, as any forecast runs. It is how the lanes show what is already on its way.
+        /// A simulation's times are counted from when it was made, so everything kept here is how far away it is, with 0 for now,
+        /// while the recorder that keeps the real fight has the fight's own times. LaneFacts brings the two together.
         /// </summary>
         /// <param name="simulation">A clone made for this, which is run and then of no more use</param>
-        /// <param name="now">How long the real fight has been going</param>
-        public void Forecast(Combat<T> simulation, T now)
+        public void Forecast(Combat<T> simulation)
         {
-            Sample(simulation, now);
+            Sample(simulation, T.Zero);
             simulation.EventOccurred += occurred =>
             {
-                NoteEvent(simulation, occurred.Event, now + occurred.Time);
-                Sample(simulation, now + occurred.Time);
+                NoteEvent(simulation, occurred.Event, occurred.Time);
+                Sample(simulation, occurred.Time);
             };
-            simulation.CombatantStateChanged += change => NoteState(change, now + change.Time);
+            simulation.CombatantStateChanged += change => NoteState(change, change.Time);
             simulation.RunToOutcome();
         }
         private void Add(int slot, T time, char mark, int weight)

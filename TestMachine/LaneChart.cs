@@ -22,8 +22,9 @@ namespace TestMachine
     /// One that overlaps another goes below as \===/, so an overlap, which is what Breaks a Guard, shows as one bracket over the other.
     /// A phase cut short by its combatant going down ends in X instead, at the knock out, which is why it ended.
     /// A phase already running now has no start mark, since it started before the timeline does. One that has already ended isn't shown.
-    /// Colors, in a console only: a yellow background while the Guard is Staggered and red while it is Broken, cyan while it has a status, gray while it is down,
-    /// and the damage phases red.
+    /// Colors: a yellow background while the Guard is Staggered and red while it is Broken, cyan while it has a status, gray while it is down,
+    /// and the damage phases red. They show in a console, and with --discord in the picture EpsilonDiscordHolder draws of the times and lanes (DiscordPicture).
+    /// Piped anywhere else, they are lost.
     /// Claude written, Romaji approved.
     /// </remarks>
     /// <typeparam name="T">The numeric type used for the combat's timeline</typeparam>
@@ -53,43 +54,19 @@ namespace TestMachine
             public string Label => Away.ToString(CultureInfo.InvariantCulture);
         }
         /// <summary>
-        /// Draws the lanes of every combatant in a combat.
+        /// Draws the lanes of every combatant.
         /// </summary>
-        /// <param name="combat">The combat, for its combatants and their names</param>
-        /// <param name="past">What has happened in the real fight, for when damage phases already running started</param>
-        /// <param name="future">What a forecast from now says is on its way</param>
-        /// <param name="now">How long the real fight has been going</param>
-        public static void Print(Combat<T> combat, LaneRecorder<T> past, LaneRecorder<T> future, T now)
+        /// <param name="facts">What is on each combatant's timeline</param>
+        public static void Print(LaneFacts<T> facts)
         {
-            double nowAt = TimeDisplay.Of(now);
-            //How far away a moment is, as the stop it falls in: whole time units from now as shown, cut down.
-            //The difference is taken on the timeline and then scaled, not scaled twice and then taken, so a moment a whole number of units away
-            //isn't cut down to the stop before by the rounding of the two scaled times (at a scale of 1/10, 23 from 3 came out as 1.9999999999999998)
-            int StopOf(T time) => (int)Math.Floor(TimeDisplay.Of(time - now));
+            //How far away a moment is, as the stop it falls in: whole time units from now as shown, cut down
+            int StopOf(T time) => LaneFacts<T>.WholeUnitsAway(time);
             //What each lane has from now on, with the stop it falls in
-            Dictionary<int, List<(int Stop, double Time, LaneRecorder<T>.Moment Moment)>> moments = combat.Combatants.ToDictionary(c => c.UUID,
-                c => future.MomentsOf(c.UUID).Where(m => m.Time >= now).Select(m => (StopOf(m.Time), TimeDisplay.Of(m.Time), m)).ToList());
-            //Damage phases still running now or starting later, joined across the two recorders by UUID.
-            //One already running has no start on this timeline. One still running when its combatant goes down ends there, and says so
-            List<(int Slot, int? Start, int? End, bool Downed)> phases = [];
-            foreach (int uuid in past.Phases.Keys.Union(future.Phases.Keys))
-            {
-                past.Phases.TryGetValue(uuid, out LaneRecorder<T>.Phase? before);
-                future.Phases.TryGetValue(uuid, out LaneRecorder<T>.Phase? after);
-                LaneRecorder<T>.Phase any = before ?? after!;
-                LaneRecorder<T>.Phase? startedIn = before is { HasStart: true } ? before : after is { HasStart: true } ? after : null;
-                LaneRecorder<T>.Phase? endedIn = before is { HasEnd: true } ? before : after is { HasEnd: true } ? after : null;
-                //One that has already ended, or ends right now having started before, is over: nothing of it is on this timeline
-                bool startedBefore = startedIn is null || startedIn.Start < now;
-                if (endedIn is not null && (endedIn.End < now || (StopOf(endedIn.End) == 0 && startedBefore)))
-                {
-                    continue;
-                }
-                List<LaneRecorder<T>.Moment> downs = [.. moments[any.Slot].Select(m => m.Moment).Where(m => m.Mark is 'X' or 'D' && (startedIn is null || m.Time >= startedIn.Start))];
-                bool downed = downs.Count > 0 && (endedIn is null || endedIn.End >= downs[0].Time);
-                int? last = downed ? StopOf(downs[0].Time) : endedIn is null ? null : StopOf(endedIn.End);
-                phases.Add((any.Slot, startedBefore ? null : StopOf(startedIn!.Start), last, downed));
-            }
+            Dictionary<int, List<(int Stop, double Time, LaneRecorder<T>.Moment Moment)>> moments = facts.Lanes.ToDictionary(lane => lane.Slot,
+                lane => lane.Moments.Select(m => (StopOf(m.Time), TimeDisplay.Of(m.Time), m)).ToList());
+            //The damage phases, from the stop each starts in to the stop it ends in. One already running has no start, and one nothing ends has no end
+            List<(int Slot, int? Start, int? End, bool Downed)> phases = [.. facts.Lanes.SelectMany(lane => lane.Bars.Select(bar =>
+                (lane.Slot, bar.HasStart ? StopOf(bar.Start) : (int?)null, bar.HasEnd ? StopOf(bar.End) : (int?)null, bar.Downed)))];
             //The stops: now, every moment, and every phase start and end, each as whole time units away
             SortedSet<int> aways = [0];
             foreach ((int stop, double _, LaneRecorder<T>.Moment _) in moments.Values.SelectMany(list => list))
@@ -119,7 +96,7 @@ namespace TestMachine
             }
             foreach (Stop stop in stops)
             {
-                int most = combat.Combatants.Max(c => symbols.TryGetValue((c.UUID, stop.Away), out string? here) ? here.Length : 0);
+                int most = facts.Lanes.Max(lane => symbols.TryGetValue((lane.Slot, stop.Away), out string? here) ? here.Length : 0);
                 //Several things at once in any lane: bracket the stop in every lane and in the times, wide enough for the most and for the label
                 stop.Bracketed = most > 1;
                 stop.BlockWidth = stop.Bracketed ? Math.Max(most, stop.Label.Length) + 2 : 1;
@@ -157,14 +134,17 @@ namespace TestMachine
                 }
             }
             Console.WriteLine("   Timeline (how far away, roughly to scale):");
+            //The times and the lanes are the picture. The words around them stay as text, which can be read at any size
+            DiscordPicture.Begin();
             Console.WriteLine($"   {"",-9} {new string(axis).TrimEnd()}");
-            foreach (Combatant<T> combatant in combat.Combatants)
+            foreach (LaneFacts<T>.Lane lane in facts.Lanes)
             {
                 Console.WriteLine();
-                PrintLane(combat, combatant, stops, width, cut, symbols, [.. phases.Where(p => p.Slot == combatant.UUID)], future, nowAt);
+                PrintLane(lane, stops, width, cut, symbols, [.. phases.Where(p => p.Slot == lane.Slot)]);
             }
+            DiscordPicture.Finish();
             Console.WriteLine();
-            Console.WriteLine("   > turn  * hit  S Staggered  B Broken  X KO  ^ up  small letter: a status starts");
+            Console.WriteLine(LaneFacts<T>.MarksKey);
             Console.WriteLine("   /===\\ and \\===/ damage running on it (one under the other: they overlap), X: ended by a KO");
             Console.WriteLine("   [ ] several at once, in the order they happen");
         }
@@ -199,8 +179,8 @@ namespace TestMachine
         /// <summary>
         /// Draws one combatant: its damage phases above and below, and its lane between them.
         /// </summary>
-        private static void PrintLane(Combat<T> combat, Combatant<T> combatant, List<Stop> stops, int width, bool cut, Dictionary<(int Slot, int Stop), string> symbols,
-            List<(int Slot, int? Start, int? End, bool Downed)> phases, LaneRecorder<T> future, double nowAt)
+        private static void PrintLane(LaneFacts<T>.Lane lane, List<Stop> stops, int width, bool cut, Dictionary<(int Slot, int Stop), string> symbols,
+            List<(int Slot, int? Start, int? End, bool Downed)> phases)
         {
             //Phases to rows: the first free row, top then bottom, then further out. Each phase takes the columns from its start stop to its end stop
             List<List<(int From, int To, bool OpenStart, bool OpenEnd, bool Downed)>> rows = [];
@@ -224,7 +204,7 @@ namespace TestMachine
             {
                 PrintPhaseRow(rows[index], width, true);
             }
-            string name = combat.NameOf(combatant.UUID);
+            string name = lane.Name;
             Console.Write($"   {(name.Length > 9 ? name[..9] : name),-9} ");
             int column = 0;
             for (int i = 0; i < stops.Count; i++)
@@ -233,19 +213,19 @@ namespace TestMachine
                 //The track up to the stop, as it stood then
                 for (; column < stop.Column; column++)
                 {
-                    double at = nowAt + stops[i - 1].Away + (stop.Away - stops[i - 1].Away) * (double)(column - stops[i - 1].Column) / Math.Max(1, stop.Column - stops[i - 1].Column);
-                    LaneRecorder<T>.Standing between = StandingAt(future, combatant.UUID, at);
+                    double at = stops[i - 1].Away + (stop.Away - stops[i - 1].Away) * (double)(column - stops[i - 1].Column) / Math.Max(1, stop.Column - stops[i - 1].Column);
+                    LaneRecorder<T>.Standing between = StandingAt(lane, at);
                     Draw(between.Down ? "_" : "-", between, false);
                 }
                 //As it stands once everything in the stop has happened
-                LaneRecorder<T>.Standing standing = StandingAt(future, combatant.UUID, nowAt + stop.Away + 0.999);
-                symbols.TryGetValue((combatant.UUID, stop.Away), out string? here);
+                LaneRecorder<T>.Standing standing = StandingAt(lane, stop.Away + 0.999);
+                symbols.TryGetValue((lane.Slot, stop.Away), out string? here);
                 char track = standing.Down ? '_' : '-';
                 string block = stop.Bracketed ? "[" + (here ?? "").PadRight(stop.BlockWidth - 2, track) + "]" : here ?? track.ToString();
                 Draw(block, standing, here is not null);
                 column += stop.BlockWidth;
             }
-            Console.ResetColor();
+            DiscordPicture.Unpaint();
             Console.WriteLine(cut ? new string(' ', Math.Max(0, width - 3 - column)) + "..." : "");
             foreach (int index in Enumerable.Range(0, rows.Count).Where(i => i % 2 == 1))
             {
@@ -275,9 +255,9 @@ namespace TestMachine
                 }
             }
             Console.Write($"   {"",-9} ");
-            Console.ForegroundColor = ConsoleColor.Red;
+            DiscordPicture.Paint(ConsoleColor.Red);
             Console.Write(new string(row).TrimEnd());
-            Console.ResetColor();
+            DiscordPicture.Unpaint();
             Console.WriteLine();
         }
         /// <summary>
@@ -290,9 +270,9 @@ namespace TestMachine
         /// <summary>
         /// How a combatant stood at a moment: the last standing noted at or before it, or the first one if none was.
         /// </summary>
-        private static LaneRecorder<T>.Standing StandingAt(LaneRecorder<T> source, int slot, double at)
+        private static LaneRecorder<T>.Standing StandingAt(LaneFacts<T>.Lane lane, double at)
         {
-            IReadOnlyList<(T Time, LaneRecorder<T>.Standing Standing)> standings = source.StandingsOf(slot);
+            IReadOnlyList<(T Time, LaneRecorder<T>.Standing Standing)> standings = lane.Standings;
             LaneRecorder<T>.Standing standing = standings.Count > 0 ? standings[0].Standing : default;
             foreach ((T time, LaneRecorder<T>.Standing each) in standings)
             {
@@ -317,13 +297,13 @@ namespace TestMachine
         }
         private static void Draw(string text, LaneRecorder<T>.Standing standing, bool isMark)
         {
-            //Reset first, so a lane on a console with a light background keeps it where nothing is to be shown
-            Console.ResetColor();
-            if (standing.Guard is GuardState.Staggered or GuardState.Broken)
+            ConsoleColor? background = standing.Guard switch
             {
-                Console.BackgroundColor = standing.Guard == GuardState.Staggered ? ConsoleColor.DarkYellow : ConsoleColor.DarkRed;
-            }
-            Console.ForegroundColor = standing.Down ? ConsoleColor.DarkGray : standing.Status ? ConsoleColor.Cyan : isMark ? ConsoleColor.White : ConsoleColor.Gray;
+                GuardState.Staggered => ConsoleColor.DarkYellow,
+                GuardState.Broken => ConsoleColor.DarkRed,
+                _ => null,
+            };
+            DiscordPicture.Paint(standing.Down ? ConsoleColor.DarkGray : standing.Status ? ConsoleColor.Cyan : isMark ? ConsoleColor.White : ConsoleColor.Gray, background);
             Console.Write(text);
         }
     }
