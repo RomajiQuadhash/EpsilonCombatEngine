@@ -22,8 +22,9 @@ namespace TestMachine
     /// One that overlaps another goes below as \===/, so an overlap, which is what Breaks a Guard, shows as one bracket over the other.
     /// A phase cut short by its combatant going down ends in X instead, at the knock out, which is why it ended.
     /// A phase already running now has no start mark, since it started before the timeline does. One that has already ended isn't shown.
-    /// Colors, in a console only: a yellow background while the Guard is Staggered and red while it is Broken, cyan while it has a status, gray while it is down,
-    /// and the damage phases red.
+    /// Colors: a yellow background while the Guard is Staggered and red while it is Broken, cyan while it has a status, gray while it is down,
+    /// and the damage phases red. They show in a console, and with --discord in the picture EpsilonDiscordHolder draws of the times and lanes (DiscordPicture).
+    /// Piped anywhere else, they are lost.
     /// Claude written, Romaji approved.
     /// </remarks>
     /// <typeparam name="T">The numeric type used for the combat's timeline</typeparam>
@@ -157,12 +158,15 @@ namespace TestMachine
                 }
             }
             Console.WriteLine("   Timeline (how far away, roughly to scale):");
+            //The times and the lanes are the picture. The words around them stay as text, which can be read at any size
+            DiscordPicture.Begin();
             Console.WriteLine($"   {"",-9} {new string(axis).TrimEnd()}");
             foreach (Combatant<T> combatant in combat.Combatants)
             {
                 Console.WriteLine();
                 PrintLane(combat, combatant, stops, width, cut, symbols, [.. phases.Where(p => p.Slot == combatant.UUID)], future, nowAt);
             }
+            DiscordPicture.Finish();
             Console.WriteLine();
             Console.WriteLine("   > turn  * hit  S Staggered  B Broken  X KO  ^ up  small letter: a status starts");
             Console.WriteLine("   /===\\ and \\===/ damage running on it (one under the other: they overlap), X: ended by a KO");
@@ -245,7 +249,7 @@ namespace TestMachine
                 Draw(block, standing, here is not null);
                 column += stop.BlockWidth;
             }
-            Console.ResetColor();
+            DiscordPicture.Unpaint();
             Console.WriteLine(cut ? new string(' ', Math.Max(0, width - 3 - column)) + "..." : "");
             foreach (int index in Enumerable.Range(0, rows.Count).Where(i => i % 2 == 1))
             {
@@ -275,9 +279,9 @@ namespace TestMachine
                 }
             }
             Console.Write($"   {"",-9} ");
-            Console.ForegroundColor = ConsoleColor.Red;
+            DiscordPicture.Paint(ConsoleColor.Red);
             Console.Write(new string(row).TrimEnd());
-            Console.ResetColor();
+            DiscordPicture.Unpaint();
             Console.WriteLine();
         }
         /// <summary>
@@ -317,13 +321,13 @@ namespace TestMachine
         }
         private static void Draw(string text, LaneRecorder<T>.Standing standing, bool isMark)
         {
-            //Reset first, so a lane on a console with a light background keeps it where nothing is to be shown
-            Console.ResetColor();
-            if (standing.Guard is GuardState.Staggered or GuardState.Broken)
+            ConsoleColor? background = standing.Guard switch
             {
-                Console.BackgroundColor = standing.Guard == GuardState.Staggered ? ConsoleColor.DarkYellow : ConsoleColor.DarkRed;
-            }
-            Console.ForegroundColor = standing.Down ? ConsoleColor.DarkGray : standing.Status ? ConsoleColor.Cyan : isMark ? ConsoleColor.White : ConsoleColor.Gray;
+                GuardState.Staggered => ConsoleColor.DarkYellow,
+                GuardState.Broken => ConsoleColor.DarkRed,
+                _ => null,
+            };
+            DiscordPicture.Paint(standing.Down ? ConsoleColor.DarkGray : standing.Status ? ConsoleColor.Cyan : isMark ? ConsoleColor.White : ConsoleColor.Gray, background);
             Console.Write(text);
         }
     }

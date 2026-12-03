@@ -1,10 +1,10 @@
-# TestMachine's buttons for EpsilonDiscordHolder
+# TestMachine's buttons and pictures for EpsilonDiscordHolder
 
-This is for whoever changes EpsilonDiscordHolder so that players press buttons instead of typing numbers. It says what TestMachine writes when it is started with `--discord`, and what the bot is meant to do with it. TestMachine doesn't depend on any of this being done: without the bot's change, the button lines are just text, and typing still works.
+This is for whoever changes EpsilonDiscordHolder so that players press buttons instead of typing numbers, and see the timeline as a picture. It says what TestMachine writes when it is started with `--discord`, and what the bot is meant to do with it. TestMachine doesn't depend on any of this being done: without the bot's change, the button and picture lines are just text, and typing still works.
 
 ## Turning it on
 
-TestMachine writes the buttons only when it is started with `--discord`. It is a command line flag and not one of TestMachine's options, since it is for the program that starts TestMachine, not for a player. In `holder.json`:
+TestMachine writes the buttons and pictures only when it is started with `--discord`. It is a command line flag and not one of TestMachine's options, since it is for the program that starts TestMachine, not for a player. In `holder.json`:
 
 ```json
 "arguments": ["--discord"],
@@ -51,6 +51,34 @@ Right after the button line, TestMachine writes the prompt itself (like `   > ` 
 | "Press Enter" moments (to start a fight, back to the menu, to close) | one button: Start, Back to the menu, or Close, whose key is `.` |
 | A player's turn: what to do | one per choice, then About a choice (`?`), which opens a list of its own: one button per choice, sending its number, and Back (`0`). Picking one describes it and shows its timeline. Typing `?2` does the same at once. Then Timeline (`l`), which draws everyone's timeline as it stands |
 | A player's turn: at whom | one per target, then Preview (`?`), which opens a list of its own: one button per target and Back (`0`). Picking one shows the timeline if the choice were aimed there. Then Back (`0`) |
+| After a timeline, wherever it was drawn | one button: Continue (`.`). Only with `--discord` (below) |
+
+## Pictures
+
+A phone wraps a code block wider than its screen, which breaks the timeline's lanes apart, and the colors a console shows never reach a program that reads the output. So with `--discord` the times and lanes of a timeline are written between two marker lines, with their colors in the text:
+
+```
+   Timeline (how far away, roughly to scale):
+[image:ansi]
+             0  [2 ]        12     [18]
+   ...the lanes...
+[/image]
+
+   > turn  * hit  S Staggered  ...
+```
+
+- **`[image:ansi]`** is a line by itself. The lines after it are a picture: text to draw as an image in a font where every character is the same width, light on a dark background, as a terminal would show it.
+- **`[/image]`** is a line by itself and ends it.
+- **`ansi` is the kind of picture**: text whose colors are ANSI escape codes. Only the color codes are used: `ESC[0m` for no colors, `ESC[0;37m` and the like to set them (30 to 37 and 90 to 97 for the characters, 40 to 47 and 100 to 107 for what is behind them). Another kind can be added later under another name. The bot posts a kind it doesn't know as text.
+- **The bot posts the image under the text that came before it**, in the same message, and starts a new message with what comes after.
+- **The legend is not in the picture.** It stays text, so it can be read at any size. So does the line above the lanes.
+- **Neither marker holds `|`**, so neither can be taken for a button line.
+
+`DiscordPicture` writes the markers and the colors. Without `--discord` it sets the colors on the console as before and writes no markers.
+
+### Continue after a timeline
+
+In Discord, whatever is written after the timeline goes under it, and the list of choices is long enough to push the picture out of sight. So with `--discord`, after a timeline and its legend TestMachine offers one button, Continue (`.`), and waits for any line before it writes anything more. This is so wherever a timeline is drawn: from Timeline (`l`), from About a choice or Preview, and at the start of each turn when lanes are switched on in the options.
 
 ## Discord's limits to plan for
 
