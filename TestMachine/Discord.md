@@ -69,7 +69,7 @@ A phone wraps a code block wider than its screen, which breaks the timeline's la
 
 - **`[image:ansi]`** is a line by itself. The lines after it are a picture: text to draw as an image in a font where every character is the same width, light on a dark background, as a terminal would show it.
 - **`[/image]`** is a line by itself and ends it.
-- **`ansi` is the kind of picture**: text whose colors are ANSI escape codes. Only the color codes are used: `ESC[0m` for no colors, `ESC[0;37m` and the like to set them (30 to 37 and 90 to 97 for the characters, 40 to 47 and 100 to 107 for what is behind them). Another kind can be added later under another name. The bot posts a kind it doesn't know as text.
+- **`ansi` is the kind of picture** (the other, `lanes`, is under "The timeline as a list" below): text whose colors are ANSI escape codes. Only the color codes are used: `ESC[0m` for no colors, `ESC[0;37m` and the like to set them (30 to 37 and 90 to 97 for the characters, 40 to 47 and 100 to 107 for what is behind them). Another kind can be added later under another name. The bot posts a kind it doesn't know as text.
 - **The bot posts the image under the text that came before it**, in the same message, and starts a new message with what comes after.
 - **The legend is not in the picture.** It stays text, so it can be read at any size. So does the line above the lanes.
 - **Neither marker holds `|`**, so neither can be taken for a button line.
@@ -79,6 +79,47 @@ A phone wraps a code block wider than its screen, which breaks the timeline's la
 ### Continue after a timeline
 
 In Discord, whatever is written after the timeline goes under it, and the list of choices is long enough to push the picture out of sight. So with `--discord`, after a timeline and its legend TestMachine offers one button, Continue (`.`), and waits for any line before it writes anything more. This is so wherever a timeline is drawn: from Timeline (`l`), from About a choice or Preview, and at the start of each turn when lanes are switched on in the options.
+
+## The timeline as a list: `--describe`
+
+`--describe` is a second flag, for a program that draws the timeline its own way. With it, wherever a timeline would be drawn in characters, TestMachine writes a list of what is on it, and then a key. It works with or without `--discord`, and the list can be read as it is:
+
+```
+   Timeline, as a list (how far away each thing is, 0 is now, a..b is from a to b):
+   lane Ana
+     mark 18 X
+     mark 18 *
+     faint 18..
+   lane Brute
+     mark 2 S
+     mark 2 *
+     band 2..13 yellow
+     bar 2..12 red
+
+   > turn  * hit  S Staggered  B Broken  X KO  ^ up  small letter: a status starts
+   yellow band: Guard Staggered   red band: Guard Broken   cyan: has a status   faint: down
+   red bar: damage running on it (two side by side: they overlap), cut, drawn ending in an X: ended by a KO
+```
+
+With `--discord` too, the list is between `[image:lanes]` and `[/image]`, and EpsilonDiscordHolder lays it out and draws it. The header and the key stay outside, as text. The Continue after it is the same.
+
+The words are about a chart and not about a fight, so the bot needs to know nothing of fights:
+
+| line | what it is | what TestMachine uses it for |
+|---|---|---|
+| `lane Brute` | a lane, by name. The lines after it, until the next lane, are on it | a combatant |
+| `mark 2 S` | a mark at a moment | a turn, a hit, a Stagger, a Break, going down, coming back, a status starting |
+| `band 2..13 yellow` | a color behind a stretch of the lane | `yellow` while the Guard is Staggered, `red` while it is Broken |
+| `tint 5..9 cyan` | the lane itself in a color | `cyan` while it has a status |
+| `faint 18..` | the lane faint | while it is down |
+| `bar 2..12 red` | something running beside a stretch of the lane | a damage phase. `bar 2..18 red cut` is one cut short by a knock out, which the bot draws ending in an X |
+
+- **A moment is how far away it is**, as times are shown, with 0 for now: a whole number where it is one, and up to three places after the point on a floating point timeline.
+- **A stretch is `from..to`.** With nothing before the dots it began before now. With nothing after them, nothing forecast ends it.
+- **Marks at the same moment are in the order they happen**, most important first where they happen together.
+- **A new mark or color is a change here alone.** A new kind of line is a change in the bot too, and its README lists the ones it reads. It posts a list it can't read as text.
+
+`LaneFacts` works out what is on the timeline, once. `LaneChart` draws it in characters and `LaneDescription` lists it, so the two can't disagree about what is there.
 
 ## Discord's limits to plan for
 

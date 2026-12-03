@@ -65,6 +65,8 @@ dotnet run --project TestMachine -- path/to/your-fight.json
 
 `TestMachine.defaults.json`, at the repository's root, is what every run starts with: the timeline, whether the AI plays your side, lanes, a seed, and the ruleset for scenarios that name none (`current`, from `tuning/current.json`, which starts out the same as `initial` and is the one to edit when trying numbers out). A flag changes one run; `--int` picks the whole-number timeline when the file says `double`.
 
+`--describe` writes the timeline as a list of what is on each fighter's lane and how far away each thing is, and not as a chart in characters. It is for a program that draws the timeline its own way, and EpsilonDiscordHolder does. Like `--discord` it isn't on the options screen.
+
 `--discord` writes a line of `[name|key]` buttons wherever the program waits for input, for EpsilonDiscordHolder to turn into Discord buttons. It is only for the bot, so it isn't on the options screen. `TestMachine/Discord.md` describes the format for whoever changes the bot.
 
 `--tuning hard` plays under the ruleset in `tuning/hard.json` instead of the numbers the engine was made with (`initial`). Rulesets are for testing variants only: the final version is meant to hardwire one in. Examples are made for `initial` and warn when played under anything else.

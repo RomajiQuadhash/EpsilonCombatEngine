@@ -251,7 +251,7 @@ namespace TestMachine
         }
         /// <summary>
         /// Draws every combatant's lane: what has happened so far, and what a forecast of doing nothing says is already on its way.
-        /// With --discord it then waits for the player to continue.
+        /// With --describe it is written as a list of what is on each lane and not drawn. With --discord it then waits for the player to continue.
         /// </summary>
         /// <param name="simulationBase">The combat as it is now, which is cloned for the forecast and not changed</param>
         /// <param name="actions">Actions to take first, to see the lanes as they would be with them, the way a game would preview a choice. Null for doing nothing</param>
@@ -263,8 +263,16 @@ namespace TestMachine
             {
                 simulation.TryCommitTogether(actions, out _);
             }
-            future.Forecast(simulation, Now);
-            LaneChart<T>.Print(simulationBase, Lanes, future, Now);
+            future.Forecast(simulation);
+            LaneFacts<T> facts = LaneFacts<T>.Gather(simulationBase, Lanes, future, Now);
+            if (LaneDescription.On)
+            {
+                LaneDescription.Write(facts);
+            }
+            else
+            {
+                LaneChart<T>.Print(facts);
+            }
             if (DiscordButtons.On)
             {
                 //In Discord whatever is written next goes under the picture and pushes it up out of sight, so nothing is until the player says so

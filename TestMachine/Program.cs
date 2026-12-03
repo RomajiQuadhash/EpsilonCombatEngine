@@ -13,7 +13,7 @@ namespace TestMachine
     /// It is not a game, and nothing should depend on it: a game talks to Combat.
     /// </summary>
     /// <remarks>
-    /// Usage: TestMachine [scenario folder or config.json] [--auto] [--seed N] [--exact] [--int|--double] [--tuning name] [--time-scale k] [--lanes] [--discord]
+    /// Usage: TestMachine [scenario folder or config.json] [--auto] [--seed N] [--exact] [--int|--double] [--tuning name] [--time-scale k] [--lanes] [--discord] [--describe]
     /// With no path it shows the menu of scenarios found in the "scenario" folder, or plays fight.json next to the program if there is no such folder.
     /// A scenario folder holds fight.json and about.txt (see Scenario). A config file inside a scenario folder is played as that scenario.
     /// --auto lets an AI play the players too. --seed N plays with that seed in place of the scenario's own or a random one.
@@ -23,6 +23,8 @@ namespace TestMachine
     /// --lanes draws every combatant's timeline as a lane at the start of each turn.
     /// --discord writes a line of [name|key] buttons wherever the program waits for input, for EpsilonDiscordHolder (see DiscordButtons and Discord.md).
     /// It is for the bot that starts the program, so it is only on the command line and not on the options screen.
+    /// --describe writes a timeline as a list of what is on each combatant's lane, with how far away each thing is, and not as a chart in characters.
+    /// It is for a program that draws the timeline its own way (see LaneDescription). It too is only on the command line.
     /// The settings start from TestMachine.defaults.json, if there is one, and the command line changes them for that run (--int picks the whole-number timeline).
     /// --tuning name plays under a ruleset from the "tuning" folder in place of each scenario's own. Rulesets are for testing variants.
     /// Names joined with + (--tuning guard-brittle+bleed-deep) fuse rulesets that change different numbers into one.
@@ -42,6 +44,7 @@ namespace TestMachine
                 Console.WriteLine(defaultsProblem);
             }
             DiscordButtons.On = args.Contains("--discord");
+            LaneDescription.On = args.Contains("--describe");
             try
             {
                 if (path is not null)

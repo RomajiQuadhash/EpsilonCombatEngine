@@ -11,10 +11,9 @@ namespace TestMachine
     internal static class DiscordPicture
     {
         /// <summary>
-        /// The line before a picture's lines. What follows the colon is how the lines are to be read: as text with ANSI colors.
-        /// It has no | in it, so it can't be taken for a line of buttons.
+        /// The kind of picture whose lines are text with ANSI colors, to be drawn as a terminal would show them.
         /// </summary>
-        public const string Start = "[image:ansi]";
+        public const string Ansi = "ansi";
         /// <summary>
         /// The line after a picture's lines.
         /// </summary>
@@ -44,11 +43,12 @@ namespace TestMachine
         /// <summary>
         /// Starts a picture, if --discord is on. Every line written until Finish is part of it.
         /// </summary>
-        public static void Begin()
+        public static void Begin(string kind = Ansi)
         {
             if (DiscordButtons.On)
             {
-                Console.WriteLine(Start);
+                //No | in it, so it can't be taken for a line of buttons
+                Console.WriteLine($"[image:{kind}]");
             }
         }
         /// <summary>
