@@ -61,4 +61,4 @@ The ratings are for the standard rules. Under other rules (Options, then Rules) 
 
 - **Twin Ogres** · The AI won 4 of 10
 - **Swarm** · The AI won 4 of 10, and small things swing it
-- **Siege** · The AI won 3 of 10, and its wins were long
+- **Siege** · The AI won 4 of 10, and its wins were long

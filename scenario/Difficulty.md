@@ -41,7 +41,7 @@ The notes on making each harder or easier are worked out from the scenario's num
 | 21 | Coven | 4 | Battle. AI won 5 of 10, and it spends MP poorly |
 | 25 | Twin Ogres | 5 | Battle. AI won 4 of 10 |
 | 25 | Swarm | 5 | Battle. AI won 4 of 10, and the imps' health is a knife edge |
-| 25 | Siege | 5 | Battle. AI won 3 of 10; its wins were long (247 to 447) |
+| 25 | Siege | 5 | Battle. AI won 4 of 10; its wins were long (233 to 495) |
 
 ## Examples
 
@@ -97,7 +97,7 @@ The notes on making each harder or easier are worked out from the scenario's num
 
 **Twin Ogres.** Harder: bring the Ogres to the same start (firstTurnDelay 30 for both), so they land together from the first Club. Easier: start them further apart, or give Freeze or Daze a longer duration. `speed-matters-more` makes Hobble stronger and so the fight easier.
 
-**Siege.** Harder: Charge faster (every 8, from every 10), or a thicker Guard. Easier: cheaper Sap, or `guard-brittle` and `guard-heal-slow`, which make the Bastion's Guard of 30 breakable. Under the `hard` ruleset the AI lost all 5 seeds it was tried on.
+**Siege.** Harder: Charge faster (every 8, from every 10), or a thicker Guard. Easier: cheaper Sap, or `guard-brittle` and `guard-heal-slow`, which make the Bastion's Guard of 30 breakable. Under the `hard` ruleset the AI won 2 of the 5 seeds it was tried on. The Bastion's first turn is at 25, not 24: at 24 its second turn and its sixth Charge fell together at 60, and which came first decided whether Cataclysm fired at 60 or a turn later. The int and double timelines broke that tie in opposite ways, so the fight was much harder on int (99 wins of 200 against 142). At 25 both play alike (88 and 82).
 
 **We Have to Kill Them.** Harder: quicker Raise Kin, or Rend's bleed shorter. Easier: a longer Rend, or `bleed-shallow`, under which a bleed kills sooner. `speed-slow-recovery` slows the cultists' raises.
 
@@ -105,10 +105,10 @@ The notes on making each harder or easier are worked out from the scenario's num
 
 ## The rulesets against the Battles
 
-Every ruleset in `tuning/` was run against every Battle with `--auto --seed 1`. All 360 fights ended. One seed is one fight, so this shows which rulesets change a fight at all, not how much. On seed 1, under the default rules, the AI wins Shellbacks, Coven, Twin Ogres, Phantoms and Clockwork, and loses the other five.
+Every ruleset in `tuning/` was run against every Battle with `--auto --seed 1`. All 360 fights ended. One seed is one fight, so this shows which rulesets change a fight at all, not how much. On seed 1, under the default rules, the AI wins Shellbacks, Coven, Twin Ogres, Phantoms, Clockwork and Siege, and loses the other four. Siege was rerun on its own after its Bastion's first turn moved from 24 to 25.
 
-- **`speed-quick-start` turns all five losses into wins, and Twin Ogres into a loss.** Battles stagger their enemies with `firstTurnDelay`, which a ruleset doesn't change, while the heroes use the default first turn. Cutting it from 30 to 10 lets the heroes act long before any enemy. `speed-slow-start` does the reverse: it turns four of the five wins (all but Phantoms) into losses. A Battle meant to be played under either should give the heroes a `firstTurnDelay` too.
-- **The hit-quality rulesets (`hits-*`) and the mixes change the most endings,** since every roll's size changes. `hits-flat-crits` changes seven of the ten.
+- **`speed-quick-start` turns all four losses into wins, and Twin Ogres into a loss.** Battles stagger their enemies with `firstTurnDelay`, which a ruleset doesn't change, while the heroes use the default first turn. Cutting it from 30 to 10 lets the heroes act long before any enemy. `speed-slow-start` does the reverse: it turns five of the six wins (all but Phantoms) into losses. A Battle meant to be played under either should give the heroes a `firstTurnDelay` too.
+- **The hit-quality rulesets (`hits-*`) and the mixes change the most endings,** since every roll's size changes. `hits-flat-crits` changes six of the ten.
 - **We Have to Kill Them is the closest fight on this seed:** eleven rulesets turn it into a win, from `hard` and `leach-off` to most of the `hits-*` and mixes.
 - **Sturdier Guards (`guard-sturdy`, `guard-iron`, `mix-turtle`) turn Shellbacks into a loss,** since its beetles have Guards of 18 and the heroes have to Break them.
 - **Slower Guard healing (`guard-heal-slow`, `guard-heal-very-slow`) changes only Clockwork, into a loss** (and so does `mix-brawl`, which heals slowly too). The automatons have no Guard, so slower healing only keeps the heroes' Guards low.

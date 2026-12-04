@@ -69,8 +69,9 @@
     { "name": "Cleo", "player": true, "ai": "PLAYER", "health": 100, "speed": 12, "defense": 9, "guard": 8, "attack": 12, "precision": 12, "evasion": 11,
       "mp": { "initial": 6, "max": 12, "gain": 1, "every": 5 },
       "choices": [ "Jab", "Strike", "Expose", "Sap", "Wait" ] },
+    // First turn at 25, not 24: at 24 its second turn and its sixth Charge both fell at 60, and the int and double timelines put them in opposite orders.
     { "name": "Bastion", "health": 380, "speed": 9, "defense": 12, "guard": 30, "attack": 12, "precision": 10, "evasion": 7,
-      "charge": { "initial": 0, "max": 6, "gain": 1, "every": 10 }, "firstTurnDelay": 24,
+      "charge": { "initial": 0, "max": 6, "gain": 1, "every": 10 }, "firstTurnDelay": 25,
       "choices": [ "Slam", "Cataclysm", "Wait" ] },
     { "name": "Archer", "health": 70, "speed": 12, "defense": 8, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 34,
       "choices": [ "Volley" ] },
