@@ -36,7 +36,7 @@ dotnet run --project TestMachine -- path/to/scenario.json --auto --seed 1
 - `--double` plays on a floating point timeline (`double`) and not a whole-number one (`int`). Ticks and rounding fall differently, so check an Example on both: it should end the same way on each, even if a few points or moments apart.
 - With no path it shows a menu of the scenarios in `scenario/`. A path can be a scenario folder or a config file.
 
-The last lines say how the fight ended (`Victory`, `DefeatedKO`, `Killed`, `Escape`, or `NoEvents` when nothing is left to happen) and when. To judge a scenario, run it with `--auto` on several seeds and compare the endings and their times. One seed is one fight, not the scenario's balance.
+The last lines say how the fight ended (`Victory`, `DefeatedKO`, `Killed`, `Escape`, or `NoEvents` when nothing is left to happen) and when. To judge a scenario, run it with `--auto` on several seeds and compare the endings and their times. One seed is one fight, not the scenario's balance. `python tools/run-battles.py scenario/Battle/08-siege --seeds 1-50` does that and adds up the endings; the top of the file says what else it does (both timelines, rulesets, a changed copy beside the original, counting lines of the log).
 
 Run the tests after any code change, one project at a time. `dotnet test` doesn't work here:
 

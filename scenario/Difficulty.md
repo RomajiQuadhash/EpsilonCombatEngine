@@ -9,7 +9,7 @@ The menu shows each scenario's difficulty as stars from 1 to 5, from the `diffic
 
 **Every rating is under the initial rules.** A ruleset changes the numbers the ratings rest on, so under another one a scenario can be harder or easier than its stars say, and an Example can lose its winning line. That includes `current`, which a Battle that names no ruleset is played under by default (`rules` in `TestMachine.defaults.json`). The end of this file shows which rulesets change the Battles' endings.
 
-The notes on making each harder or easier are worked out from the scenario's numbers, and haven't been played. Before using one on an Example, check it still has one winning line and a losing one, by piping in the picks as `CLAUDE.md` describes. The Swarm's imp health counts, Siege under `hard` and the rulesets' results at the end are from runs. Every run here is on the engine where a Stagger holds the Guard at 0 until the hit that caused it ends; the counts from before that are gone.
+The notes on making each harder or easier are worked out from the scenario's numbers, and haven't been played. Before using one on an Example, check it still has one winning line and a losing one, by piping in the picks as `CLAUDE.md` describes. The counts can be made again with `python tools/run-battles.py` (seeds 1 to 10, int, by default). The Swarm's imp health counts, Siege under `hard` and the rulesets' results at the end are from runs. Every run here is on the engine where a Stagger holds the Guard at 0 until the hit that caused it ends; the counts from before that are gone.
 
 ## Ranking
 
