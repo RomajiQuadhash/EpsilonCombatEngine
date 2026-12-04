@@ -1,0 +1,17 @@
+name: Mire
+description: A bog hag who drags your feet, and two gators that keep coming. Choose your attacks by your speed.
+difficulty: 3
+
+The Hag's Mire sinks all of you: half your Speed for a while, and Mires
+add up, so two make you a third as fast. They end when she is down. Snap
+and Gnash, her gators, Chomp and keep Chomping.
+
+Speed stretches windups and the delays after them, but never the time an
+attack itself takes. Strike, Jab and Mend are quick, mostly windup and
+delay. Barrage and Chant are long, almost all their own time. Each choice
+shows when your next turn would come, at your speed as it is. A long
+attack also ties you up while it runs.
+
+Fenn and Ivo can Strike, Barrage (three hits, one after another) or Jab.
+Pip can Mend one of you, or Chant to heal all of you slowly, both for MP,
+or Jab.

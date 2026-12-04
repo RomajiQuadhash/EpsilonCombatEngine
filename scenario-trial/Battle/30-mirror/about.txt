@@ -1,0 +1,13 @@
+name: Mirror
+description: Two duelists against their exact doubles. Only your choices and the rolls differ.
+difficulty: 3
+
+Mat and Nero are Tam and Oren in every number: health, stats, choices, even
+when they first move. Whatever you can do to them, they can do to you.
+
+Tam's Lunge is light but sure: against an equal Evasion it always hits
+Directly, and a Direct hit adds instant damage that no Guard stops. Feint
+halves a foe's Evasion for a while. Parry doubles Tam's own.
+
+Oren's Haymaker hits far harder, but it can miss, and a Barely hit deals less.
+Jab is quick and light. Brace raises Oren's Defense for a while.

@@ -1,0 +1,87 @@
+// The Abbess: a healer behind two heavy knights. Kill the healer first, or outpace her.
+// The Abbess has little health but is hard to hit, and her healing undoes most of what the heroes do to the knights.
+// The knights are Guarded and hit hard, so ignoring them while chasing her costs health too.
+// The trade-off: Wren's Pin is the sure way to reach the Abbess, and it is slow; the quick attacks miss her often.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Instant and very accurate: the answer to an evasive target, at the cost of a long windup.
+      "name": "Pin", "targets": "OneOpponent", "windup": 7, "delayAfter": 7, "accuracy": "17/10",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 26 } ] } ]
+    },
+    {
+      "name": "Arrow", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 16 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 5,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 6, "delayAfter": 8, "bias": 40,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 50 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 },
+    // ---- The Abbey ----
+    {
+      // Healing over time on every ally at once, so it mends a knight that is already being hit.
+      "name": "Vigil", "targets": "AllAllies", "windup": 3, "ownTime": 10, "delayAfter": 5, "bias": 6,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 30, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Benison", "targets": "OneAlly", "windup": 2, "delayAfter": 5, "bias": 2,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantHeal", "amount": 35 } ] } ]
+    },
+    {
+      // She raises a fallen knight, so a knight knocked out while she stands is not out for long.
+      "name": "Lift", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 5, "delayAfter": 6, "bias": 40,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 60 } ] } ]
+    },
+    {
+      "name": "Rebuke", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 10 } ] } ]
+    },
+    {
+      "name": "Smite", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Bash", "targets": "OneOpponent", "windup": 2, "ownTime": 4, "delayAfter": 4, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 16, "duration": 4, "ticks": 2 } ] } ]
+    }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Wren", "player": true, "ai": "PLAYER", "health": 100, "speed": 12, "defense": 9, "guard": 8, "attack": 11, "precision": 13, "evasion": 11,
+      "choices": [ "Pin", "Arrow", "Wait" ] },
+    { "name": "Dagny", "player": true, "ai": "PLAYER", "health": 140, "speed": 11, "defense": 12, "guard": 14, "attack": 12, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Jab", "Wait" ] },
+    { "name": "Osk", "player": true, "ai": "PLAYER", "health": 110, "speed": 10, "defense": 10, "guard": 10, "attack": 10, "precision": 10, "evasion": 10,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Mend", "Raise", "Jab", "Wait" ] },
+    // Fragile but hard to hit, and the reason the knights don't stay down
+    { "name": "Abbess", "health": 80, "speed": 11, "defense": 9, "attack": 9, "precision": 10, "evasion": 16, "firstTurnDelay": 26,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 4 },
+      "choices": [ "Vigil", "Benison", "Lift", "Rebuke" ] },
+    { "name": "Templar", "health": 150, "speed": 10, "defense": 12, "guard": 16, "attack": 11, "precision": 10, "evasion": 8,
+      "choices": [ "Smite", "Bash" ] },
+    { "name": "Paladin", "health": 140, "speed": 10, "defense": 12, "guard": 16, "attack": 11, "precision": 10, "evasion": 8, "firstTurnDelay": 36,
+      "choices": [ "Smite", "Bash" ] }
+  ]
+}

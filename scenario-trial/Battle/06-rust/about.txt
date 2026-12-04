@@ -1,0 +1,15 @@
+name: Rust
+description: Mites that Corrode your Guards, and a Crusher that Hardens its own.
+difficulty: 3
+
+Your Guards are thick, and a mite's nibble is too light to Stagger one. But a
+mite can Corrode a Guard first, and then every hit chips it three times as hard:
+two nibbles running at once Break it, and the Crusher's Maul lands in full. The
+Crusher has a Guard of its own, and it can Harden it.
+
+A Guard's strength is one number that every buff and debuff on it adds to, so
+one can undo another. Tamsin can Oil a hero's Guard, which cancels a Corrode,
+and she Hammers hard enough to Stagger the Crusher alone, unless it has
+Hardened. Dax Picks quickly and can Etch the Crusher's Guard to make it easier
+to chip. Juno's Arc strikes every enemy at once and ignores the Crusher's Guard,
+and she can Mend, but both cost MP.

@@ -1,0 +1,75 @@
+// Lightning Rod: the Dynamo drinks lightning. Every Shock that hits it adds 3 to its Charge, and at a full 8 it can Overload on everyone.
+// The Dynamo's Guard is thick, so blades only do well when two overlap to Break it; Shock is instant and ignores the Guard, which is why it is tempting.
+// The idea: your easiest damage feeds the enemy's meter. Ground drains the Charge again, at a cost in MP and a turn.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // Instant, so the Guard has no say. On the Dynamo it also gives it 3 Charge; on the Sparks it is just damage.
+      "name": "Shock", "targets": "OneOpponent", "windup": 3, "delayAfter": 6, "accuracy": "19/20",
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 36 }, { "type": "ChangeMeter", "meter": "Charge", "amount": 3 } ] } ]
+    },
+    {
+      // Takes 3 Charge off its target. Its worth is an Overload that doesn't come, past what a forecast sees, so the AI is given a bias for it.
+      "name": "Ground", "targets": "OneOpponent", "windup": 2, "delayAfter": 6, "accuracy": "9/10", "bias": 10,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "ChangeMeter", "meter": "Charge", "amount": -3 } ] } ]
+    },
+    {
+      // Chip 30 x 12 / 10 = 36 Staggers the Dynamo's Guard of 35 by itself, so a Jab started during it Breaks it.
+      "name": "Cleave", "targets": "OneOpponent", "windup": 4, "ownTime": 10, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 35, "duration": 6, "ticks": 3 } ] } ]
+    },
+    // ---- The Dynamo ----
+    {
+      "name": "Arc", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 7, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 50, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Opened by a full Charge, and spends it. A blast that only meets Defense, then a surge that Staggers every Guard.
+      "name": "Overload", "targets": "AllOpponents", "windup": 10, "ownTime": 6, "delayAfter": 10, "accuracy": "19/20",
+      "requirements": [ { "meter": "Charge", "min": 8 } ],
+      "costs": [ { "meter": "Charge", "amount": 8 } ],
+      "beats": [
+        { "effects": [ { "type": "InstantDamage", "power": 50 } ] },
+        { "offset": 1, "effects": [ { "type": "DamageOverTime", "power": 100, "duration": 6, "ticks": 3 } ] }
+      ]
+    },
+    // ---- Sparks ----
+    {
+      "name": "Zap", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 12 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Vale", "player": true, "ai": "PLAYER", "health": 100, "speed": 12, "defense": 9, "guard": 8, "attack": 12, "precision": 12, "evasion": 11,
+      "mp": { "initial": 8, "max": 14, "gain": 1, "every": 5 },
+      "choices": [ "Shock", "Ground", "Jab", "Wait" ] },
+    { "name": "Hask", "player": true, "ai": "PLAYER", "health": 150, "speed": 10, "defense": 12, "guard": 14, "attack": 12, "precision": 10, "evasion": 9,
+      "choices": [ "Cleave", "Jab", "Wait" ] },
+    { "name": "Nell", "player": true, "ai": "PLAYER", "health": 115, "speed": 11, "defense": 10, "guard": 10, "attack": 10, "precision": 11, "evasion": 10,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Mend", "Shock", "Ground", "Jab", "Wait" ] },
+    { "name": "Dynamo", "health": 560, "speed": 9, "defense": 12, "guard": 35, "attack": 12, "precision": 10, "evasion": 7, "firstTurnDelay": 24,
+      "charge": { "initial": 0, "max": 8, "gain": 1, "every": 12 },
+      "choices": [ "Arc", "Overload" ] },
+    { "name": "Spark", "health": 60, "speed": 13, "defense": 8, "attack": 10, "precision": 12, "evasion": 13, "firstTurnDelay": 30,
+      "choices": [ "Zap" ] },
+    { "name": "Flicker", "health": 60, "speed": 13, "defense": 8, "attack": 10, "precision": 12, "evasion": 13, "firstTurnDelay": 36,
+      "choices": [ "Zap" ] }
+  ]
+}

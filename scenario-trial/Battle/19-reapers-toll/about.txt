@@ -1,0 +1,14 @@
+name: Reaper's Toll
+description: A Reaper whose Harvest makes every hero bleed at once. One death loses.
+difficulty: 2
+
+Every hero here can die. The Reaper's Harvest cuts all of you at once and
+makes you bleed: a bleeding hero's health can fall below 0, and a tenth of
+their maximum below 0 they die. One death loses the fight.
+
+The Harvest takes a full Charge, so it comes round on a rhythm, and the
+Reaper takes a long time winding it up. Its Wisp chips at you in between.
+
+Mara's Sanctuary makes one ally Intangible for a while, and no damage reaches
+them, not even a bleed. She can also Mend. Dov's Brace makes everyone harder
+to hurt for a while. Ket hits hardest.

@@ -1,0 +1,15 @@
+name: Carrion
+description: Ghouls that feed on the fallen. A hero knocked out can still be killed.
+difficulty: 3
+
+Every hero here can die, and one death loses the fight. Being knocked out
+doesn't keep a hero safe: a ghoul's Feast makes a fallen hero bleed from 0,
+and a tenth of their maximum below 0 they die. The Gravewight hits hardest.
+
+Bringing a hero back starts their health fresh, which ends any bleed on them.
+
+Tamsin's Raise brings a fallen hero back, slowly and for a lot of MP. Her
+Shroud makes a fallen hero Intangible for a while, so no damage reaches them,
+quickly and cheaply, but it doesn't bring them back. She can also Mend.
+Ivo's Rouse brings a hero back for nothing, more slowly still and with less
+health. Rook hits hardest.

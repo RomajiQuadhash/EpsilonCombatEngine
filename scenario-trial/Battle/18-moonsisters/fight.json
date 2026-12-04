@@ -1,0 +1,68 @@
+// Moonsisters: two sisters who raise each other, quickly and for free. One knocked out alone is soon back.
+// The fight is won when both are down at once, since a raise that is still to come doesn't hold the fight open.
+// The trade-off: wearing both down evenly and finishing them close together, against putting all the damage on one.
+// Cyra's Bind Pauses a sister, which holds her raise as well as her attacks, and buys a window.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      "name": "Execute", "targets": "OneOpponent", "windup": 9, "delayAfter": 8, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 40 } ] } ]
+    },
+    {
+      // Hits both sisters at once, for finishing them together.
+      "name": "Sweep", "targets": "AllOpponents", "windup": 5, "ownTime": 6, "delayAfter": 7, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 16, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // A Paused sister's turn and raise are held, and carry on afterwards. Its worth is in what it holds back, hence the bias.
+      "name": "Bind", "targets": "OneOpponent", "windup": 2, "delayAfter": 6, "accuracy": "4/5", "bias": 12,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Paused", "duration": 12 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 36, "duration": 8, "ticks": 4 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 3 },
+    // ---- The sisters ----
+    {
+      // Free and quick, so one sister knocked out alone is back within a turn.
+      "name": "Recall", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 3, "delayAfter": 5, "bias": 60,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 74 } ] } ]
+    },
+    {
+      "name": "Moonbeam", "targets": "OneOpponent", "windup": 3, "delayAfter": 6, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 22 } ] } ]
+    },
+    {
+      "name": "Tide", "targets": "AllOpponents", "windup": 6, "ownTime": 8, "delayAfter": 7, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 20, "duration": 8, "ticks": 4 } ] } ]
+    }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Hale", "player": true, "ai": "PLAYER", "health": 135, "speed": 10, "defense": 12, "guard": 12, "attack": 12, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Execute", "Wait" ] },
+    { "name": "Brisk", "player": true, "ai": "PLAYER", "health": 105, "speed": 13, "defense": 10, "guard": 10, "attack": 11, "precision": 11, "evasion": 12,
+      "choices": [ "Jab", "Sweep", "Wait" ] },
+    { "name": "Cyra", "player": true, "ai": "PLAYER", "health": 100, "speed": 11, "defense": 9, "guard": 8, "attack": 10, "precision": 12, "evasion": 10,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 5 },
+      "choices": [ "Bind", "Mend", "Jab", "Wait" ] },
+    { "name": "Ione", "health": 130, "speed": 11, "defense": 10, "guard": 10, "attack": 11, "precision": 11, "evasion": 10, "firstTurnDelay": 27,
+      "choices": [ "Recall", "Moonbeam", "Tide" ] },
+    { "name": "Ysolde", "health": 130, "speed": 11, "defense": 10, "guard": 10, "attack": 11, "precision": 11, "evasion": 10, "firstTurnDelay": 33,
+      "choices": [ "Recall", "Moonbeam", "Tide" ] }
+  ]
+}

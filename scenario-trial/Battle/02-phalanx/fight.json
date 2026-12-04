@@ -1,0 +1,83 @@
+// Phalanx: three Guarded spearmen who shield each other, and a standard-bearer who shields them all.
+// Every Guard here can be Broken by a lined-up pair of hits, but the enemies keep raising each other's GuardStrength,
+// which shrinks every chip, so a pair that would have Broken a Guard a moment ago now barely dents it.
+// The trade-off: the Signifer has no Guard and is the source of the worst of it, but going for it leaves three spears free,
+// and the spearmen can still shield each other without it.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // Chip 30 × 10 / 10 = 30 Staggers a spearman's Guard (24) on its own. Under a Cover (strength ×3) it chips only 10, and under Lock Shields (×2) 15.
+      "name": "Hew", "targets": "OneOpponent", "windup": 4, "ownTime": 10, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      // Chips every spearman by 20 at once: not a Stagger alone, but it sets all three up.
+      "name": "Cleave", "targets": "AllOpponents", "windup": 6, "ownTime": 6, "delayAfter": 8, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Small and quick, chip 20. The second source that Breaks a Staggered Guard.
+      "name": "Dart", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 8, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Halves a target's GuardStrength. Ratios add, so it takes back one step of a shield and leaves the rest.
+      "name": "Sunder", "targets": "OneOpponent", "windup": 2, "delayAfter": 4, "accuracy": "9/10", "bias": 6,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": -1, "duration": 30 } ] } ]
+    },
+    {
+      // Instant damage on everyone. It ignores every Guard and every shield, but costs MP.
+      "name": "Volley", "targets": "AllOpponents", "windup": 5, "delayAfter": 7, "accuracy": "17/20",
+      "costs": [ { "meter": "MP", "amount": 4 } ],
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 14 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 32, "duration": 6, "ticks": 3 } ] } ]
+    },
+    // ---- The phalanx ----
+    {
+      "name": "Spear", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 24, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // A spearman raises its shield over a neighbor: that one's GuardStrength is tripled for a while, so hits chip it a third as hard.
+      // Its worth doesn't show in damage, so the AI is given a bias, kept small so the spearmen still fight.
+      "name": "Cover", "targets": "OneAlly", "windup": 1, "delayAfter": 6, "bias": 5,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": 2, "duration": 18, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      // The standard: every ally's GuardStrength doubled while it lasts, ended early if the Signifer goes down.
+      "name": "Lock Shields", "targets": "AllAllies", "windup": 3, "delayAfter": 8, "bias": 10,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": 1, "duration": 30, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      "name": "Sling", "targets": "OneOpponent", "windup": 3, "delayAfter": 5, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 10 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "phalanx": { "temperature": 15, "preservation": 1.2 }
+  },
+  "combatants": [
+    { "name": "Rook", "player": true, "ai": "PLAYER", "health": 140, "speed": 10, "defense": 11, "guard": 12, "attack": 10, "precision": 10, "evasion": 9,
+      "choices": [ "Hew", "Cleave", "Wait" ] },
+    { "name": "Wren", "player": true, "ai": "PLAYER", "health": 100, "speed": 14, "defense": 9, "guard": 8, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 26,
+      "choices": [ "Dart", "Sunder", "Hew", "Wait" ] },
+    { "name": "Ash", "player": true, "ai": "PLAYER", "health": 95, "speed": 12, "defense": 9, "guard": 8, "attack": 10, "precision": 11, "evasion": 10,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 7 },
+      "choices": [ "Volley", "Mend", "Dart", "Wait" ] },
+    { "name": "Hoplite", "health": 110, "speed": 10, "defense": 10, "guard": 24, "attack": 11, "precision": 10, "evasion": 8, "ai": "phalanx",
+      "choices": [ "Spear", "Cover" ] },
+    { "name": "Aspis", "health": 110, "speed": 10, "defense": 10, "guard": 24, "attack": 11, "precision": 10, "evasion": 8, "ai": "phalanx", "firstTurnDelay": 34,
+      "choices": [ "Spear", "Cover" ] },
+    { "name": "Dory", "health": 110, "speed": 10, "defense": 10, "guard": 24, "attack": 11, "precision": 10, "evasion": 8, "ai": "phalanx", "firstTurnDelay": 38,
+      "choices": [ "Spear", "Cover" ] },
+    { "name": "Signifer", "health": 85, "speed": 12, "defense": 12, "attack": 10, "precision": 11, "evasion": 13, "ai": "phalanx", "firstTurnDelay": 22,
+      "choices": [ "Lock Shields", "Sling" ] }
+  ]
+}

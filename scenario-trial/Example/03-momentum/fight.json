@@ -1,0 +1,39 @@
+// Momentum: a requirement only checks a meter, and a cost takes from it. Finisher requires 2 Progression and costs nothing,
+// so once two Jabs have built the Progression, every Finisher after that is allowed.
+// Wren gets five moves (landing at 33, 39, 45, 51 and 57) before the Doom at 60, and the Ogre has 220 health.
+// Jab, Jab, Finisher, Finisher, Finisher deals 10 + 10 + 70 + 70 + 70 = 230 and wins at 57.
+// Heavy every time deals 200. Building again after each Finisher, as if it had spent the Progression, deals 110 by the Doom.
+{
+  "choices": [
+    {
+      // Adds 1 to Wren's own Progression as well as hitting
+      "name": "Jab", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [
+        { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 10 } ] },
+        { "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Progression", "amount": 1 } ] }
+      ]
+    },
+    {
+      "name": "Heavy", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 40 } ] } ]
+    },
+    {
+      // A requirement and no cost: it needs 2 Progression and leaves it where it is
+      "name": "Finisher", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "requirements": [ { "meter": "Progression", "min": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 70 } ] } ]
+    },
+    {
+      "name": "Doom", "targets": "OneOpponent", "windup": 32, "delayAfter": 60,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the Ogre does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Wren", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "progression": { "initial": 0, "max": 2 },
+      "choices": [ "Jab", "Heavy", "Finisher" ] },
+    // Decides at 28, before Wren, so the Doom shows under "Coming up" at Wren's first turn
+    { "name": "Ogre", "health": 220, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 28, "choices": [ "Doom" ] }
+  ]
+}

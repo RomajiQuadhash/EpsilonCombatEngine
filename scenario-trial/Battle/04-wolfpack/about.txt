@@ -1,0 +1,14 @@
+name: Wolfpack
+description: Four quick wolves whose bites overlap to Break your Guards. Keep them up.
+difficulty: 4
+
+This time the Guards are yours, and they are thick: while a hero's Guard is up,
+a bite does a third of its damage. But one bite Staggers it, and a second bite
+that starts while the first is still running Breaks it. A hero with a Broken
+Guard takes every bite in full. The wolves are quick, and with four of them a
+new bite is nearly always starting while another is still running.
+
+Garth can Brace one hero, so that no single bite Staggers them any more,
+or raise a Bulwark that hardens every Guard for a shorter while, and he can
+Shove. Nim's Hamstring slows a wolf so that it bites less often, and her
+Arrows land at once. Odo Sweeps the whole pack or Mauls one wolf.

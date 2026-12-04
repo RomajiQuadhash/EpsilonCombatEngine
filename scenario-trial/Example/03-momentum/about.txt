@@ -1,0 +1,19 @@
+name: Momentum
+description: Requirements: a choice that needs a meter checks it, and takes nothing from it.
+difficulty: 2
+seed: 1
+tuning: initial
+
+You are Wren. The Ogre has 220 health, and its Doom lands at 60 and knocks
+you out. You will get five moves in before then.
+
+Your Progression starts at 0 and goes up to 2. A choice can need a meter:
+  a cost         takes that much from it, and is refused if there isn't enough
+  a requirement  only checks the meter is in range, and takes nothing
+
+  Jab        10 damage, and adds 1 to your Progression
+  Heavy      40 damage
+  Finisher   70 damage. Requires 2 Progression, and has no cost. It is
+             only in your list of choices while it is allowed.
+
+Jabs look like a waste of a move. Five Heavies are 200. Is there more?

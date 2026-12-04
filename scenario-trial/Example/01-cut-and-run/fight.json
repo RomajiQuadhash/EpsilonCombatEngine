@@ -1,0 +1,35 @@
+// Cut and Run: an Escape ends the fight when it lands, but only if the escaper is still able to act then.
+// The Trapper's Net lands on Wren at 40 and Pauses her until 50. The Hunter's Spear lands at 66 and knocks her out.
+// Both have 300 health, so there is no winning by force: the way out is to get away.
+// Escape at 30 lands at 42, while Wren is Paused, so it does nothing, and the Pause holds her next turn back to 56: Escape then lands at 68, too late.
+// Escape at 36 (after one Strike) lands at 48, still Paused, and her next turn is 62. Too late again.
+// Strike, Strike: the second Strike's turn would come at 42, and the Pause holds it to 52. Escape at 52 lands at 64, after the Pause and before the Spear.
+{
+  "choices": [
+    {
+      // Ends the fight as an escape when it lands, if Wren is able to act then
+      "name": "Escape", "kind": "Escape", "targets": "Self", "windup": 12, "delayAfter": 4
+    },
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      // A Paused fighter can't act: its turn waits, and so would anything that needs it to be able to act
+      "name": "Net", "targets": "OneOpponent", "windup": 12, "delayAfter": 60,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ApplyStatus", "status": "Paused", "duration": 10 } ] } ]
+    },
+    {
+      "name": "Spear", "targets": "OneOpponent", "windup": 37, "delayAfter": 60,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemies do the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Wren", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "choices": [ "Escape", "Strike" ] },
+    // Both decide before Wren, so the Net and the Spear both show under "Coming up" at her first turn
+    { "name": "Trapper", "health": 300, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 28, "choices": [ "Net" ] },
+    { "name": "Hunter", "health": 300, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 29, "choices": [ "Spear" ] }
+  ]
+}

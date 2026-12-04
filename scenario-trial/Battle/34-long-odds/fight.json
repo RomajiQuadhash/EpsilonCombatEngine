@@ -1,0 +1,56 @@
+// Long Odds: two brutes whose Crush takes over a third of Wren's health, two together Break a Guard, and against Wren it misses more often than it lands.
+// The heroes' defense here is the odds: Duck doubles Wren's own Evasion, and Trip halves one brute's Precision,
+// so a Crush that would land three times in five lands once in five, and mostly Barely.
+// The brutes fight the odds too: Grab is weak but sure, and halves its target's Evasion for the next Crush.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      "name": "Flurry", "targets": "OneOpponent", "windup": 2, "ownTime": 4, "delayAfter": 4,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 20, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Doubles Wren's Evasion for a while. Its worth is a Crush that misses, which the AI can't see from damage.
+      "name": "Duck", "targets": "Self", "windup": 1, "delayAfter": 3, "bias": 16,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Evasion", "ratioChange": 1, "duration": 14 } ] } ]
+    },
+    {
+      "name": "Hew", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Halves one brute's Precision for a while: every swing it takes on anyone is less likely to land, and to land well.
+      "name": "Trip", "targets": "OneOpponent", "windup": 2, "delayAfter": 4, "accuracy": "6/5", "bias": 16,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "Precision", "ratioChange": -1, "duration": 22 } ] } ]
+    },
+    // ---- Brutes ----
+    {
+      // Huge and wild. Its accuracy is low, so Precision and Evasion decide how often it lands.
+      "name": "Crush", "targets": "OneOpponent", "windup": 6, "ownTime": 6, "delayAfter": 6, "accuracy": "3/4", "missAnimation": "Whiff", "missAnimationTime": 3,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 72, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Weak but sure, and halves the target's Evasion for the next Crush.
+      "name": "Grab", "targets": "OneOpponent", "windup": 2, "ownTime": 3, "delayAfter": 4, "accuracy": "3/2", "bias": 8,
+      "beats": [ { "effects": [
+        { "type": "DamageOverTime", "power": 8, "duration": 3, "ticks": 1 },
+        { "type": "ChangeStat", "stat": "Evasion", "ratioChange": -1, "duration": 14 }
+      ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "brutes": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Wren", "player": true, "ai": "PLAYER", "health": 150, "speed": 13, "defense": 10, "guard": 8, "attack": 11, "precision": 12, "evasion": 15,
+      "choices": [ "Flurry", "Duck", "Wait" ] },
+    { "name": "Bas", "player": true, "ai": "PLAYER", "health": 200, "speed": 10, "defense": 12, "guard": 12, "attack": 13, "precision": 11, "evasion": 8,
+      "choices": [ "Hew", "Trip", "Flurry", "Wait" ] },
+    { "name": "Gorr", "ai": "brutes", "health": 210, "speed": 9, "defense": 11, "guard": 12, "attack": 14, "precision": 9, "evasion": 10, "firstTurnDelay": 24,
+      "choices": [ "Crush", "Grab" ] },
+    { "name": "Mauler", "ai": "brutes", "health": 210, "speed": 9, "defense": 11, "guard": 12, "attack": 14, "precision": 9, "evasion": 10, "firstTurnDelay": 32,
+      "choices": [ "Crush", "Grab" ] }
+  ]
+}

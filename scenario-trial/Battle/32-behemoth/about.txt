@@ -1,0 +1,14 @@
+name: Behemoth
+description: Four heroes against one beast that sheds its skin twice, and gets worse each time.
+difficulty: 4
+
+The Behemoth is slow at first, behind a thick hide and a Guard. Its Charge
+climbs on its own, and when there is enough it can Molt: it is Intangible
+while it sheds, so nothing lands on it, and it comes out hitting harder and
+faster, with a softer hide. Later it can Frenzy: Intangible again, a Guard
+that is harder to chip, and from then on Cataclysm, on all of you at once.
+
+Hugo's Strike wears it down, and Shield Wall raises everyone's Defense for a
+while. Pia's Pierce is instant, so the Guard has no say in it, and Sunder
+makes the Guard easy to chip. Zed is fast: Strike, or a Jab started while
+another attack is running. Mae can Mend or Raise, for MP.

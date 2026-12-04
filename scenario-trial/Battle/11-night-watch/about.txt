@@ -1,0 +1,15 @@
+name: Night Watch
+description: Four sleeping sentries who wake one after another. Get to each before it wakes.
+difficulty: 4
+
+Rook, Sable, Thorn and Wick are asleep at their posts. Each wakes at its
+own first turn, one after another, and does nothing at all until then.
+Once awake, each swings a heavy Halberd, and can sound the Alarm, which
+makes every sentry hit harder for a while.
+
+Look under "Coming up" and at each sentry's turn to see when it wakes.
+
+Dax can Strike. Nia can Lull a sentry for MP: while it lasts, a turn that
+comes is lost, and the sentry acts again only when the Lull wears off.
+A Lull that wears off before the turn would have come does nothing.
+Oro can Strike, or Mend one of you for MP. All three can Jab.

@@ -1,0 +1,18 @@
+name: Cut and Run
+description: Escape: getting away only works if you are free to move when it lands.
+difficulty: 2
+seed: 1
+tuning: initial
+
+You are Wren, and this is not a fight you can win. The Trapper and the Hunter
+have 300 health each. The Trapper's Net is on its way, and the Hunter's Spear
+after it will knock you out. Look under "Coming up" for when each lands.
+
+  Escape   ends the fight when it lands, 12 after you choose it, and you
+           get away. Only if you are still able to act at that moment.
+  Strike   30 damage.
+
+The Net Pauses you for 10. A Paused fighter can't act, and its next turn
+waits until the Pause is over, then comes with the time it had left.
+
+The obvious thing is to run at once. Can you get away before the Spear?

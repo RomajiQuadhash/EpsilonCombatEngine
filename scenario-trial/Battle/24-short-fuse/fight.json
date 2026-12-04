@@ -1,0 +1,103 @@
+// Short Fuse: the heroes' Vibe decides what they can do. Rage (below 0) opens the heavy blows, Focus (above 0) opens healing and aimed shots.
+// A Goader keeps pushing every hero toward Rage, which feeds the brawler and starves the healer and the archer.
+// The idea: moods as a resource. Each move shifts its user's Vibe, so a hero's next options depend on the one before.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // Kai's everyday blow. It stokes his Rage a little.
+      "name": "Rush", "targets": "OneOpponent", "windup": 3, "ownTime": 8, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [
+        { "effects": [ { "type": "DamageOverTime", "power": 24, "duration": 8, "ticks": 4 } ] },
+        { "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Vibe", "amount": "-1/4" } ] }
+      ]
+    },
+    {
+      // Only in deep Rage, and it burns the Rage off.
+      "name": "Frenzy", "targets": "OneOpponent", "windup": 4, "ownTime": 10, "delayAfter": 7, "accuracy": "9/10",
+      "requirements": [ { "meter": "Vibe", "max": "-1/2" } ],
+      "beats": [
+        { "effects": [ { "type": "DamageOverTime", "power": 70, "duration": 10, "ticks": 5 } ] },
+        { "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Vibe", "amount": "3/4" } ] }
+      ]
+    },
+    {
+      // A turn spent calming down. The worth is in what it opens next, so the AI is given a bias for it.
+      "name": "Breathe", "targets": "Self", "windup": 1, "delayAfter": 5, "bias": 6,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Vibe", "amount": "1/2" } ] } ]
+    },
+    {
+      // Only in Focus. Healing someone else is calming, so it doesn't cost Lio his Focus.
+      "name": "Soothe", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 5,
+      "requirements": [ { "meter": "Vibe", "min": 0 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Calms an ally: lifts their Vibe toward Focus.
+      "name": "Hum", "targets": "OneAlly", "windup": 2, "delayAfter": 5, "bias": 8,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeMeter", "meter": "Vibe", "amount": "1/2" } ] } ]
+    },
+    {
+      "name": "Swat", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [
+        { "effects": [ { "type": "InstantDamage", "power": 10 } ] },
+        { "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Vibe", "amount": "-1/4" } ] }
+      ]
+    },
+    {
+      // A steady shot that settles the archer, nudging her toward Focus.
+      "name": "Shoot", "targets": "OneOpponent", "windup": 3, "delayAfter": 6, "accuracy": "17/20",
+      "beats": [
+        { "effects": [ { "type": "InstantDamage", "power": 16 } ] },
+        { "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Vibe", "amount": "1/4" } ] }
+      ]
+    },
+    {
+      // Only in deep Focus. An accuracy of 2 makes every hit Direct.
+      "name": "Pierce", "targets": "OneOpponent", "windup": 5, "delayAfter": 7, "accuracy": 2,
+      "requirements": [ { "meter": "Vibe", "min": "1/2" } ],
+      "beats": [
+        { "effects": [ { "type": "InstantDamage", "power": 42 } ] },
+        { "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Vibe", "amount": "-1/2" } ] }
+      ]
+    },
+    // ---- The Goader ----
+    {
+      // Pushes every hero toward Rage. The bias makes the Goader prefer it to its weak Jeer.
+      "name": "Taunt", "targets": "AllOpponents", "windup": 3, "delayAfter": 8, "accuracy": "19/20", "bias": 30,
+      "beats": [ { "effects": [ { "type": "ChangeMeter", "meter": "Vibe", "amount": "-1/2" } ] } ]
+    },
+    {
+      "name": "Jeer", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 10 } ] } ]
+    },
+    // ---- The Brute ----
+    {
+      "name": "Crush", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 7, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 70, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Sweep", "targets": "AllOpponents", "windup": 8, "ownTime": 6, "delayAfter": 9, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 6, "ticks": 3 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Kai", "player": true, "ai": "PLAYER", "health": 140, "speed": 11, "defense": 11, "guard": 12, "attack": 12, "precision": 10, "evasion": 9,
+      "vibe": -0.25,
+      "choices": [ "Rush", "Frenzy", "Breathe", "Wait" ] },
+    { "name": "Lio", "player": true, "ai": "PLAYER", "health": 110, "speed": 10, "defense": 10, "guard": 10, "attack": 9, "precision": 10, "evasion": 10,
+      "vibe": 0.5,
+      "choices": [ "Soothe", "Hum", "Swat", "Breathe", "Wait" ] },
+    { "name": "Ena", "player": true, "ai": "PLAYER", "health": 100, "speed": 12, "defense": 9, "guard": 8, "attack": 12, "precision": 12, "evasion": 12,
+      "vibe": 0.25,
+      "choices": [ "Shoot", "Pierce", "Breathe", "Wait" ] },
+    { "name": "Ogg", "health": 520, "speed": 9, "defense": 12, "guard": 22, "attack": 12, "precision": 10, "evasion": 7, "firstTurnDelay": 26,
+      "choices": [ "Crush", "Sweep" ] },
+    { "name": "Goader", "health": 130, "speed": 12, "defense": 9, "attack": 10, "precision": 12, "evasion": 14, "firstTurnDelay": 22,
+      "choices": [ "Taunt", "Jeer" ] }
+  ]
+}

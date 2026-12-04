@@ -1,0 +1,36 @@
+// Slow Hands: Kit has speed 5 and the Golem 15, so Kit's windups and delays are stretched to three times as long. Own time isn't stretched at all.
+// Haymaker is all windup and delay (6, then 2): for Kit it lands 18 after it is chosen, and the next turn comes 24 after.
+// Flurry is nearly all own time (windup 1, own time 12, delay 1): for Kit its four beats land at 3, 7, 11 and 15, and the next turn comes 18 after.
+// Kit's first turn is at 6. Flurry, Flurry finishes the Golem's 120 health at 39, before the Crush at 41.
+// Haymaker, Haymaker would land its second at 48, Flurry then Haymaker at 42, Haymaker then Flurry at 45. All too late.
+{
+  "choices": [
+    {
+      "name": "Haymaker", "targets": "OneOpponent", "windup": 6, "delayAfter": 2,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 60 } ] } ]
+    },
+    {
+      // Four beats spread over its own time, which speed doesn't stretch
+      "name": "Flurry", "targets": "OneOpponent", "windup": 1, "ownTime": 12, "delayAfter": 1,
+      "beats": [
+        { "offset": 0, "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 15 } ] },
+        { "offset": 4, "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 15 } ] },
+        { "offset": 8, "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 15 } ] },
+        { "offset": 12, "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 15 } ] }
+      ]
+    },
+    {
+      "name": "Crush", "targets": "OneOpponent", "windup": 37, "delayAfter": 60,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the Golem does the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    // A First Turn Delay of 2, stretched by three, puts Kit's first turn at 6
+    { "name": "Kit", "player": true, "ai": "PLAYER", "health": 100, "speed": 5, "attack": 10, "defense": 10, "firstTurnDelay": 2,
+      "choices": [ "Haymaker", "Flurry" ] },
+    // The fastest, so its times are as written: it decides at 4 and the Crush lands at 41
+    { "name": "Golem", "health": 120, "speed": 15, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 4, "choices": [ "Crush" ] }
+  ]
+}

@@ -1,0 +1,23 @@
+name: Slow Hands
+description: Speed stretches windup and delay, but never an attack's own time.
+difficulty: 2
+seed: 1
+tuning: initial
+
+You are Kit, speed 5, against a Golem with speed 15. Its Crush is on its way
+and will knock you out. The Golem has 120 health.
+
+Every choice takes time in three parts, and speed only touches two of them:
+  windup     stretched by how much slower than the fastest you are
+  own time   how long it runs once started. Speed never changes it.
+  delay      stretched, like the windup
+
+The Golem is three times as fast as you, so your windups and delays take
+three times as long as written.
+
+  Haymaker   60 damage. Windup 6, delay 2.
+  Flurry     four blows of 15, spread over its own time of 12.
+             Windup 1, delay 1.
+
+As written, the Haymaker deals its 60 sooner. How do you finish the
+Golem before the Crush?

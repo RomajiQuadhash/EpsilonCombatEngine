@@ -1,0 +1,75 @@
+// The Pilgrim: protect a fragile ally who takes no turns and can die.
+// Nell walks with the heroes but doesn't fight (ai NULL). She can be killed, and her death loses the fight.
+// The brigands' knives make her bleed, and two cuts on her at once are enough to kill her.
+// The trade-off: every turn spent covering Nell (Shelter, Mend, Staunch) is a turn not spent thinning the brigands,
+// and the heroes can't cover her forever.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      "name": "Execute", "targets": "OneOpponent", "windup": 9, "delayAfter": 8, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 40 } ] } ]
+    },
+    {
+      // Damage can't reach an Intangible ally, a bleed included, so a cut that lands inside it is wasted.
+      // Its worth is in what it stops, which the AI can't see, hence the bias.
+      "name": "Shelter", "targets": "OneAlly", "windup": 1, "delayAfter": 6, "bias": 25,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ApplyStatus", "status": "Intangible", "duration": 12 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 5,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Staunch", "targets": "OneAlly", "windup": 1, "delayAfter": 5, "bias": 2,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantHeal", "amount": 30 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 },
+    // ---- Brigands ----
+    {
+      // A bleed: on Nell, who can die, it can take her below 0 and kill her. On the heroes it is only damage.
+      "name": "Knife", "targets": "OneOpponent", "windup": 4, "ownTime": 10, "delayAfter": 6, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "Bleed", "power": 32, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Club", "targets": "OneOpponent", "windup": 3, "ownTime": 6, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 22, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Volley", "targets": "AllOpponents", "windup": 7, "delayAfter": 8, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 14 } ] } ]
+    }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Kesh", "player": true, "ai": "PLAYER", "health": 140, "speed": 10, "defense": 12, "guard": 14, "attack": 10, "precision": 10, "evasion": 9,
+      "mp": { "initial": 6, "max": 9, "gain": 1, "every": 6 },
+      "choices": [ "Strike", "Shelter", "Wait" ] },
+    { "name": "Ilse", "player": true, "ai": "PLAYER", "health": 100, "speed": 11, "defense": 9, "guard": 8, "attack": 9, "precision": 10, "evasion": 10,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Mend", "Staunch", "Jab", "Wait" ] },
+    { "name": "Varo", "player": true, "ai": "PLAYER", "health": 115, "speed": 12, "defense": 10, "guard": 10, "attack": 12, "precision": 11, "evasion": 11,
+      "choices": [ "Strike", "Execute", "Jab", "Wait" ] },
+    // Nell takes no turns. She can be killed, and her death loses the fight.
+    { "name": "Nell", "player": true, "ai": "NULL", "canBeKilled": true, "health": 70, "speed": 10, "defense": 9, "evasion": 9 },
+    { "name": "Cutthroat", "health": 100, "speed": 12, "defense": 10, "guard": 8, "attack": 10, "precision": 11, "evasion": 11, "firstTurnDelay": 28,
+      "choices": [ "Knife", "Club" ] },
+    { "name": "Footpad", "health": 95, "speed": 11, "defense": 10, "guard": 8, "attack": 10, "precision": 11, "evasion": 11, "firstTurnDelay": 34,
+      "choices": [ "Knife", "Club" ] },
+    { "name": "Bowman", "health": 90, "speed": 11, "defense": 9, "guard": 6, "attack": 10, "precision": 12, "evasion": 10,
+      "choices": [ "Volley", "Club" ] }
+  ]
+}

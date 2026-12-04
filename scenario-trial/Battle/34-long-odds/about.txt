@@ -1,0 +1,14 @@
+name: Long Odds
+description: Two brutes whose Crushes could end you, if they land. Make sure they don't.
+difficulty: 4
+
+Gorr and Mauler swing Crush, which takes over a third of Wren's health, and two
+landing together Break a Guard and take far more. It is wild, though: against
+Wren it misses more often than it lands, and a Barely hit deals less. Against
+Bas, who is slow on his feet, it lands more often.
+
+Wren's Flurry is quick and light, and Duck doubles her Evasion for a while.
+Bas's Hew hits hard. Trip halves one brute's Precision for a while, so its
+swings at anyone land less often, and less well.
+
+A brute's Grab is weak but sure, and halves its target's Evasion for a while.

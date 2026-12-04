@@ -1,0 +1,13 @@
+name: Cave-In
+description: Trapped with a Colossus you aren't meant to beat. Dig your way out.
+difficulty: 3
+
+The way back is blocked and the Colossus is between you and everything
+else. It has more health than you can hope to take off, but Pip can dig.
+
+Each Dig adds to the tunnel (Pip's Progression). At 5, Pip can Flee and
+take everyone out, if Pip is still standing when it is time to go. The
+Colossus's Stomp shakes the whole cave and fills part of the tunnel back in.
+
+Rook hits hard with Hew and can Daze the Colossus with MP, so that the
+next turn it should have had is lost. Sela Mends and can Raise the fallen.

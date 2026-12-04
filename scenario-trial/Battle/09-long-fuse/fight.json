@@ -1,0 +1,78 @@
+// Long Fuse: two chanters whose Dirge takes a long time to wind up and then hits every hero at once.
+// A windup is fixed when it is chosen, and the Dirge shows under "Coming up" the moment it is, so the heroes always see it coming.
+// There are three answers, and each costs something:
+// - knock the chanter out before it lands (an attack whose user is down in its windup is abandoned), which means everyone hitting the same one;
+// - Freeze it: Paused holds the Dirge in the air and it carries on afterwards with the time it had left, so it lands later, but it still lands;
+// - Ward everyone for the moment it lands: Intangible for a short while, so it has to be timed from "Coming up".
+// The Keeper stands in the way, and can Shelter a chanter the same way, for the moment the heroes' blows land.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 32, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Quick and instant: the way to finish a chanter just before its Dirge lands
+      "name": "Lunge", "targets": "OneOpponent", "windup": 1, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 20 } ] } ]
+    },
+    {
+      // Paused: the chanter's Dirge and its next turn wait for as long as this lasts, and carry on afterwards.
+      // Its worth is a Dirge that lands later, which the AI can't see from damage alone, hence the bias.
+      "name": "Freeze", "targets": "OneOpponent", "windup": 2, "delayAfter": 6, "accuracy": "17/20", "bias": 15,
+      "costs": [ { "meter": "MP", "amount": 4 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Paused", "duration": 14 } ] } ]
+    },
+    {
+      // Every hero Intangible for a short while: instant damage then does nothing. Only worth it timed for the moment a Dirge lands.
+      "name": "Ward", "targets": "AllAllies", "windup": 2, "delayAfter": 6, "bias": 10,
+      "costs": [ { "meter": "MP", "amount": 4 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ApplyStatus", "status": "Intangible", "duration": 5 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // The chanters' big spell. A long windup, then instant damage to every hero, which no Guard answers to.
+      "name": "Dirge", "targets": "AllOpponents", "windup": 28, "delayAfter": 8,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 62 } ] } ]
+    },
+    {
+      "name": "Prick", "targets": "OneOpponent", "windup": 2, "ownTime": 4, "delayAfter": 4, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 14, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      "name": "Bash", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // The Keeper makes a chanter Intangible for a short while: the heroes' blows that land then do nothing
+      "name": "Shelter", "targets": "OneAlly", "windup": 1, "delayAfter": 8, "bias": 8,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ApplyStatus", "status": "Intangible", "duration": 6 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "foe": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Kade", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 11, "guard": 15, "attack": 11, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Lunge", "Wait" ] },
+    { "name": "Ise", "player": true, "ai": "PLAYER", "health": 100, "speed": 11, "defense": 9, "guard": 12, "attack": 10, "precision": 11, "evasion": 11,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Freeze", "Lunge", "Wait" ] },
+    { "name": "Tam", "player": true, "ai": "PLAYER", "health": 110, "speed": 10, "defense": 10, "guard": 12, "attack": 9, "precision": 10, "evasion": 10,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Ward", "Mend", "Strike", "Wait" ] },
+    // The chanters start their Dirges early, ten apart
+    { "name": "Ulla", "health": 110, "speed": 10, "defense": 9, "attack": 10, "precision": 10, "evasion": 9, "ai": "foe", "firstTurnDelay": 12,
+      "choices": [ "Dirge", "Prick" ] },
+    { "name": "Vey", "health": 110, "speed": 10, "defense": 9, "attack": 10, "precision": 10, "evasion": 9, "ai": "foe", "firstTurnDelay": 22,
+      "choices": [ "Dirge", "Prick" ] },
+    { "name": "Keeper", "health": 170, "speed": 9, "defense": 12, "guard": 15, "attack": 10, "precision": 10, "evasion": 8, "ai": "foe", "firstTurnDelay": 30,
+      "choices": [ "Bash", "Shelter" ] }
+  ]
+}

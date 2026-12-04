@@ -1,0 +1,70 @@
+// Tempo Thief: a fight over who is fastest, with speed changing hands.
+// Siphon takes a third off its target's Speed and adds half to its user's, for a while. Siphons add up, on both ends.
+// Speed is measured against the fastest, so every Siphon the Thief lands does two things to the heroes: they are slower,
+// and the fastest is faster, so every hero windup and delay stretches (up to three times as written, MaxDelayMagnitude).
+// The Thief can also Quicken a Thrall. Pell can Siphon back, and Sol can Rally the whole party, so the heroes can win the race back,
+// or ignore it and hit as hard as they can while slow.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // A light hit that takes the target's Speed down to two thirds and puts the user's up by half, for a while.
+      // Its worth is time, which the AI can't see from damage alone, hence the bias.
+      "name": "Siphon", "targets": "OneOpponent", "windup": 2, "ownTime": 4, "delayAfter": 5, "accuracy": "9/10", "bias": 12,
+      "beats": [ { "effects": [
+        { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 },
+        { "type": "ChangeStat", "stat": "Speed", "ratioChange": "-1/2", "duration": 30 }
+      ] },
+      // The user's half is a beat of its own on the user, which never rolls, so the user gains it even when the hit misses.
+      // Config can't make one beat depend on another's roll.
+      { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": "1/2", "duration": 30, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      // Half again every hero's Speed for a while. Its worth is time, hence the bias.
+      "name": "Rally", "targets": "AllAllies", "windup": 2, "delayAfter": 6, "bias": 14,
+      "costs": [ { "meter": "MP", "amount": 4 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": "1/2", "duration": 30 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // The Thief puts half again on a Thrall's Speed for a while
+      "name": "Quicken", "targets": "OneAlly", "windup": 2, "delayAfter": 5, "bias": 10,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": "1/2", "duration": 30, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      "name": "Hack", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 36, "duration": 8, "ticks": 4 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "foe": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Bram", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 11, "guard": 15, "attack": 11, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Jab", "Wait" ] },
+    { "name": "Pell", "player": true, "ai": "PLAYER", "health": 105, "speed": 10, "defense": 10, "guard": 12, "attack": 10, "precision": 11, "evasion": 11,
+      "choices": [ "Siphon", "Jab", "Wait" ] },
+    { "name": "Sol", "player": true, "ai": "PLAYER", "health": 108, "speed": 10, "defense": 9, "guard": 12, "attack": 9, "precision": 10, "evasion": 10,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Rally", "Mend", "Jab", "Wait" ] },
+    { "name": "Thief", "health": 150, "speed": 10, "defense": 10, "attack": 10, "precision": 11, "evasion": 11, "ai": "foe", "firstTurnDelay": 20,
+      "choices": [ "Siphon", "Quicken", "Hack" ] },
+    { "name": "Grub", "health": 130, "speed": 10, "defense": 11, "attack": 10, "precision": 10, "evasion": 8, "ai": "foe", "firstTurnDelay": 28,
+      "choices": [ "Hack" ] },
+    { "name": "Mott", "health": 130, "speed": 10, "defense": 11, "attack": 10, "precision": 10, "evasion": 8, "ai": "foe", "firstTurnDelay": 33,
+      "choices": [ "Hack" ] }
+  ]
+}

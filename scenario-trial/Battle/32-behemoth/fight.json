@@ -1,0 +1,112 @@
+// Behemoth: four heroes against one boss that changes as the fight goes on.
+// The phases are done with meters, statuses and buffs, since config has no phase of its own:
+// - Charge rises by itself (1 every 5). Molt needs Charge 10 and Progression 0, Frenzy needs Charge 24 and Progression 1.
+// - Molt and Frenzy each make the Behemoth Intangible for a short while (it sheds its skin, and nothing lands on it),
+//   give it buffs that last the rest of the fight, and add 1 to Progression, which unlocks the next phase's attacks.
+// - Phase 1 is slow and Guarded behind a thick hide. Phase 2 hits harder and is faster, but its hide is softer.
+//   Phase 3 adds Cataclysm, on everyone at once.
+// The fight is a race: the more of its health comes off in phase 1, when it is weakest in attack, the shorter phase 3 is.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 10, "delayAfter": 6, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      // Quick and light: the one to start while a Strike is running, to Break a Staggered Guard.
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Instant: the Guard has no say in it.
+      "name": "Pierce", "targets": "OneOpponent", "windup": 5, "delayAfter": 6,
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 30 } ] } ]
+    },
+    {
+      // Halves the Guard's strength, so a single Jab can Stagger it.
+      "name": "Sunder", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "bias": 12,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": -1, "duration": 30 } ] } ]
+    },
+    {
+      // Half again the Defense of every hero for a while: worth most just before a Cataclysm.
+      "name": "Shield Wall", "targets": "AllAllies", "windup": 2, "delayAfter": 6, "bias": 16,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Defense", "ratioChange": "1/2", "duration": 24 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 6, "delayAfter": 8, "bias": 40,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 50 } ] } ]
+    },
+    // ---- The Behemoth ----
+    {
+      "name": "Stomp", "targets": "AllOpponents", "windup": 6, "ownTime": 6, "delayAfter": 8, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 22, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Phase 1 only.
+      "name": "Gore", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "requirements": [ { "meter": "Progression", "max": 0 } ],
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 36, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Phase 1 to 2. Intangible while it sheds its skin, then harder hitting and faster for good, with a third off its Defense.
+      "name": "Molt", "targets": "Self", "windup": 2, "delayAfter": 6, "bias": 80,
+      "requirements": [ { "meter": "Progression", "max": 0 }, { "meter": "Charge", "min": 10 } ],
+      "beats": [ { "onUser": true, "effects": [
+        { "type": "ApplyStatus", "status": "Intangible", "duration": 10 },
+        { "type": "ChangeStat", "stat": "Attack", "ratioChange": "1/2", "duration": 1000 },
+        { "type": "ChangeStat", "stat": "Speed", "ratioChange": "1/2", "duration": 1000 },
+        { "type": "ChangeStat", "stat": "Defense", "ratioChange": "-1/2", "duration": 1000 },
+        { "type": "ChangeMeter", "meter": "Progression", "amount": 1 }
+      ] } ]
+    },
+    {
+      // Phase 2 and 3: the Gore's heavier, quicker cousin.
+      "name": "Thrash", "targets": "OneOpponent", "windup": 4, "ownTime": 6, "delayAfter": 5, "accuracy": "9/10",
+      "requirements": [ { "meter": "Progression", "min": 1 } ],
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Phase 2 to 3. Intangible again, and its Guard grows harder to chip.
+      "name": "Frenzy", "targets": "Self", "windup": 2, "delayAfter": 6, "bias": 80,
+      "requirements": [ { "meter": "Progression", "min": 1, "max": 1 }, { "meter": "Charge", "min": 24 } ],
+      "beats": [ { "onUser": true, "effects": [
+        { "type": "ApplyStatus", "status": "Intangible", "duration": 10 },
+        { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": 1, "duration": 1000 },
+        { "type": "ChangeMeter", "meter": "Progression", "amount": 1 }
+      ] } ]
+    },
+    {
+      // Phase 3 only: on everyone at once.
+      "name": "Cataclysm", "targets": "AllOpponents", "windup": 8, "ownTime": 6, "delayAfter": 10, "accuracy": "9/10",
+      "requirements": [ { "meter": "Progression", "min": 2 } ],
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 50, "duration": 6, "ticks": 3 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "behemoth": { "temperature": 12, "preservation": 0.7 }
+  },
+  "combatants": [
+    { "name": "Hugo", "player": true, "ai": "PLAYER", "health": 160, "speed": 10, "defense": 13, "guard": 14, "attack": 12, "precision": 10, "evasion": 8,
+      "choices": [ "Strike", "Shield Wall", "Jab", "Wait" ] },
+    { "name": "Pia", "player": true, "ai": "PLAYER", "health": 100, "speed": 12, "defense": 9, "guard": 8, "attack": 12, "precision": 13, "evasion": 11,
+      "choices": [ "Pierce", "Sunder", "Jab", "Wait" ] },
+    { "name": "Zed", "player": true, "ai": "PLAYER", "health": 110, "speed": 14, "defense": 10, "guard": 8, "attack": 11, "precision": 12, "evasion": 12,
+      "choices": [ "Strike", "Jab", "Wait" ] },
+    { "name": "Mae", "player": true, "ai": "PLAYER", "health": 100, "speed": 11, "defense": 10, "guard": 8, "attack": 9, "precision": 10, "evasion": 10,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Mend", "Raise", "Jab", "Wait" ] },
+    // Charge is its clock: it never spends it, Molt and Frenzy only check it
+    { "name": "Behemoth", "ai": "behemoth", "health": 740, "speed": 10, "defense": 13, "guard": 22, "attack": 14, "precision": 11, "evasion": 8,
+      "charge": { "initial": 0, "max": 40, "gain": 1, "every": 5 }, "progression": { "initial": 0, "max": 2 }, "firstTurnDelay": 24,
+      "choices": [ "Stomp", "Gore", "Molt", "Thrash", "Frenzy", "Cataclysm" ] }
+  ]
+}

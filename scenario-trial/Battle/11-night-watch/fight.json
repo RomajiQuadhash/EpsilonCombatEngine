@@ -1,0 +1,62 @@
+// Night Watch: four sentries who wake one after another. Each has a first turn far off (firstTurnDelay), staggered,
+// and does nothing at all until then, so the heroes can fall on each while it still sleeps. Once awake they hit hard.
+// Lull makes a sentry Unaware: if its turn comes while Unaware, the turn is gone and it gets one only when Unaware ends.
+// Lulled before its waking moment and lasting past it, a sentry sleeps on until the Lull wears off. Lulled too early, it does nothing.
+// So the heroes choose between racing the wake-ups and buying time on the next sentry to wake, and when.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Unaware: a turn that comes while it lasts is lost, and the next comes when it ends. Does nothing if it ends before the turn would have come.
+      // Its worth is time, which the AI can't see from damage alone, hence the bias.
+      "name": "Lull", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10", "bias": 10,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Unaware", "duration": 25 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Halberd", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 45, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // A sentry that is awake shouts for the others: a little more Attack for every sentry, for a while
+      "name": "Alarm", "targets": "AllAllies", "windup": 2, "delayAfter": 6, "bias": 6,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Attack", "ratioChange": "1/4", "duration": 40, "endsWhenUserDown": true } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "foe": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Dax", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 11, "guard": 15, "attack": 11, "precision": 10, "evasion": 9, "firstTurnDelay": 4,
+      "choices": [ "Strike", "Jab", "Wait" ] },
+    { "name": "Nia", "player": true, "ai": "PLAYER", "health": 100, "speed": 10, "defense": 9, "guard": 12, "attack": 10, "precision": 11, "evasion": 11, "firstTurnDelay": 6,
+      "mp": { "initial": 9, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Lull", "Jab", "Wait" ] },
+    { "name": "Oro", "player": true, "ai": "PLAYER", "health": 120, "speed": 10, "defense": 10, "guard": 13, "attack": 10, "precision": 10, "evasion": 10, "firstTurnDelay": 8,
+      "mp": { "initial": 6, "max": 10, "gain": 1, "every": 8 },
+      "choices": [ "Strike", "Mend", "Jab", "Wait" ] },
+    // Asleep until their first turn, each later than the last
+    { "name": "Rook", "health": 155, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 8, "ai": "foe", "firstTurnDelay": 25,
+      "choices": [ "Halberd", "Alarm" ] },
+    { "name": "Sable", "health": 155, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 8, "ai": "foe", "firstTurnDelay": 55,
+      "choices": [ "Halberd", "Alarm" ] },
+    { "name": "Thorn", "health": 155, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 8, "ai": "foe", "firstTurnDelay": 85,
+      "choices": [ "Halberd", "Alarm" ] },
+    { "name": "Wick", "health": 155, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 8, "ai": "foe", "firstTurnDelay": 115,
+      "choices": [ "Halberd", "Alarm" ] }
+  ]
+}

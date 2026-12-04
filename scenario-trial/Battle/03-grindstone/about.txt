@@ -1,0 +1,17 @@
+name: Grindstone
+description: A stone golem no single blow can Stagger, and attacks that wear on it slowly.
+difficulty: 4
+
+The Grindstone's Guard is thick, and none of you hits hard enough to Stagger it
+alone. But whatever an attack chips off a Guard stays off for as long as that
+attack runs, and only heals back slowly after it ends. Chips from attacks that
+started turns apart can still add up, and a Guard that is Broken stays Broken
+for as long as it heals more slowly than you chip it.
+
+Mott's Rasp and Pell's Gnaw are long and slow, and keep their chips on for a
+long while. Mott's Bash and Pell's Needle hit harder for their time, but their
+chips are gone almost at once. Sabe's Etch barely scratches, but lingers longest
+of all, and she can Mend with what MP she has.
+
+The Grindstone Rolls over one of you or Grinds all three, and it can Pin a hero
+in place: a Pinned hero's attacks stop until the Pin wears off.

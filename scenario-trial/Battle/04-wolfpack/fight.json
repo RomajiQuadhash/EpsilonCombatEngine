@@ -1,0 +1,73 @@
+// Wolfpack: this time the Guards are on the heroes. Each hero's Guard cuts a bite to a third,
+// but one bite Staggers it, and a second bite that starts while the first is still running Breaks it,
+// and then every bite on that hero lands in full. Four wolves, quick and Guardless, keep starting bites
+// while others are still running, on whoever they pick.
+// The trade-off: Garth can Brace a hero so that bites chip a third as much and one alone no longer Staggers,
+// Nim can slow a wolf so that it bites less often, and Odo deals the damage. Every turn spent
+// keeping a Guard up is a turn not spent thinning the pack.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // GuardStrength tripled on one hero: a bite chips 11 and not 33, so it takes two running at once to Stagger, and a third to Break.
+      "name": "Brace", "targets": "OneAlly", "windup": 1, "delayAfter": 5, "bias": 14,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": 2, "duration": 24 } ] } ]
+    },
+    {
+      // Every hero's GuardStrength doubled, for less time.
+      "name": "Bulwark", "targets": "AllAllies", "windup": 3, "delayAfter": 7, "bias": 18,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": 1, "duration": 18 } ] } ]
+    },
+    {
+      "name": "Shove", "targets": "OneOpponent", "windup": 3, "ownTime": 8, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 24, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // A light wound that also halves the wolf's Speed, so its windups and waits stretch and it bites less often.
+      "name": "Hamstring", "targets": "OneOpponent", "windup": 2, "ownTime": 6, "delayAfter": 4, "accuracy": "9/10", "bias": 6,
+      "beats": [ { "effects": [
+        { "type": "DamageOverTime", "power": 12, "duration": 6, "ticks": 3 },
+        { "type": "ChangeStat", "stat": "Speed", "ratioChange": -1, "duration": 30 }
+      ] } ]
+    },
+    {
+      "name": "Arrow", "targets": "OneOpponent", "windup": 3, "delayAfter": 4, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 18 } ] } ]
+    },
+    {
+      "name": "Sweep", "targets": "AllOpponents", "windup": 5, "ownTime": 6, "delayAfter": 7, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 16, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Maul", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 8, "ticks": 4 } ] } ]
+    },
+    // ---- The pack ----
+    {
+      // Chip 20 × 10 / 6 = 33: one bite Staggers a hero's Guard (20), and the next one to start while it runs Breaks it.
+      "name": "Bite", "targets": "OneOpponent", "windup": 2, "ownTime": 6, "delayAfter": 4, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 20, "duration": 6, "ticks": 3 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "pack": { "temperature": 12 }
+  },
+  "combatants": [
+    { "name": "Garth", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 11, "guard": 22, "attack": 10, "precision": 10, "evasion": 8,
+      "choices": [ "Brace", "Bulwark", "Shove", "Wait" ] },
+    { "name": "Nim", "player": true, "ai": "PLAYER", "health": 95, "speed": 13, "defense": 9, "guard": 18, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 26,
+      "choices": [ "Hamstring", "Arrow", "Wait" ] },
+    { "name": "Odo", "player": true, "ai": "PLAYER", "health": 115, "speed": 11, "defense": 10, "guard": 20, "attack": 11, "precision": 10, "evasion": 9,
+      "choices": [ "Sweep", "Maul", "Wait" ] },
+    { "name": "Fang", "health": 70, "speed": 14, "defense": 9, "attack": 10, "precision": 11, "evasion": 12, "ai": "pack", "firstTurnDelay": 24,
+      "choices": [ "Bite" ] },
+    { "name": "Ruff", "health": 70, "speed": 14, "defense": 9, "attack": 10, "precision": 11, "evasion": 12, "ai": "pack", "firstTurnDelay": 27,
+      "choices": [ "Bite" ] },
+    { "name": "Scar", "health": 70, "speed": 13, "defense": 9, "attack": 10, "precision": 11, "evasion": 12, "ai": "pack", "firstTurnDelay": 31,
+      "choices": [ "Bite" ] },
+    { "name": "Gray", "health": 72, "speed": 12, "defense": 9, "attack": 11, "precision": 11, "evasion": 11, "ai": "pack", "firstTurnDelay": 34,
+      "choices": [ "Bite" ] }
+  ]
+}

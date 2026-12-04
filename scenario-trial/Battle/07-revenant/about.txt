@@ -1,0 +1,16 @@
+name: Revenant
+description: A thick-Guarded knight that Fades out of reach, and a Shade that chills at once.
+difficulty: 5
+
+The Revenant's Guard is thick, and none of your hits Staggers it alone. Every so
+often it Fades: while it is Intangible nothing you do can hurt it, and an attack
+that starts on it then doesn't touch its Guard either. It only chips the Guard
+when the Revenant comes back, as if it had just started. Whatever an attack would
+have dealt during the Fade is lost.
+
+The Shade beside it has no Guard, but its Chill lands all at once, so your own
+Guards don't help against it.
+
+Corin's Lance is long and his Smite heavy. Ivo's Thorn is quick, and his Snare
+long and light. Mira's Dawn ignores the Guard, but not a Fade, and she can Mend;
+both cost MP.

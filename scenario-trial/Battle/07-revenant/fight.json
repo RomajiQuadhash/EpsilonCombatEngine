@@ -1,0 +1,80 @@
+// Revenant: a knight behind a thick Guard who keeps Fading out of reach.
+// While it is Intangible, damage can't touch it, and a source of damage that starts then doesn't chip its Guard yet:
+// it chips when Intangible ends, as if it had just started. So every attack that is still running when the Revenant
+// comes back chips its Guard at that same moment, and two of them are a Stagger and a Break at once.
+// The trade-off: whatever an attack deals while the Revenant is Intangible is lost, so only long attacks that outlast
+// the Fade gain from it, and they lose the part that ran during it. The short ones are better kept for when it is solid.
+// The Shade beside it keeps up the pressure with instant damage, which the heroes' Guards do nothing against.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // Long: chip 48 × 10 / 16 = 30, short of the Revenant's Guard (40) alone. Long enough to outlast a Fade.
+      "name": "Lance", "targets": "OneOpponent", "windup": 3, "ownTime": 16, "delayAfter": 4, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 48, "duration": 16, "ticks": 8 } ] } ]
+    },
+    {
+      // Heavy: chip 30 × 10 / 8 = 37, a whisker short of the Guard alone.
+      "name": "Smite", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Quick, chip 30: a Stagger with any partner, or a Break on a Staggered Guard.
+      "name": "Thorn", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Long and light, chip 20 for 20.
+      "name": "Snare", "targets": "OneOpponent", "windup": 2, "ownTime": 20, "delayAfter": 4, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 20, "ticks": 5 } ] } ]
+    },
+    {
+      // Instant, so it ignores the Guard, but against an Intangible Revenant it does nothing.
+      "name": "Dawn", "targets": "OneOpponent", "windup": 4, "delayAfter": 5, "accuracy": "9/10",
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 20 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 32, "duration": 6, "ticks": 3 } ] } ]
+    },
+    // ---- The Revenant ----
+    {
+      "name": "Reap", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 48, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Wail", "targets": "AllOpponents", "windup": 6, "ownTime": 8, "delayAfter": 6, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 26, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Out of reach for a while. Its worth only shows in damage it doesn't take, which a forecast sees poorly, so the AI is given a bias.
+      "name": "Fade", "targets": "Self", "windup": 1, "delayAfter": 6, "bias": 20,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ApplyStatus", "status": "Intangible", "duration": 12 } ] } ]
+    },
+    // ---- The Shade ----
+    {
+      // Instant, so the heroes' Guards don't help against it.
+      "name": "Chill", "targets": "OneOpponent", "windup": 3, "delayAfter": 5, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 18 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Corin", "player": true, "ai": "PLAYER", "health": 140, "speed": 10, "defense": 11, "guard": 12, "attack": 10, "precision": 10, "evasion": 9,
+      "choices": [ "Lance", "Smite", "Wait" ] },
+    { "name": "Ivo", "player": true, "ai": "PLAYER", "health": 100, "speed": 13, "defense": 9, "guard": 8, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 26,
+      "choices": [ "Thorn", "Snare", "Wait" ] },
+    { "name": "Mira", "player": true, "ai": "PLAYER", "health": 95, "speed": 12, "defense": 9, "guard": 8, "attack": 10, "precision": 11, "evasion": 10,
+      "mp": { "initial": 9, "max": 12, "gain": 1, "every": 7 },
+      "choices": [ "Dawn", "Mend", "Thorn", "Wait" ] },
+    { "name": "Revenant", "health": 480, "speed": 11, "defense": 10, "guard": 40, "attack": 14, "precision": 10, "evasion": 7, "firstTurnDelay": 22,
+      "choices": [ "Reap", "Wail", "Fade" ] },
+    { "name": "Shade", "health": 110, "speed": 13, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "firstTurnDelay": 28,
+      "choices": [ "Chill" ] }
+  ]
+}

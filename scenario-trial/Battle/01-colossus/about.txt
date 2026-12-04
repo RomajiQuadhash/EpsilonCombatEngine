@@ -1,0 +1,15 @@
+name: Colossus
+description: One giant behind a Guard too thick for any one hit to Stagger.
+difficulty: 2
+
+The Colossus stands alone, but its Guard cuts your damage over time to a fifth.
+No single hit of yours chips enough to Stagger it: two have to be running on it
+at once, and a Guard only Breaks when one more attack starts while it is
+Staggered. A Broken Colossus takes your damage over time in full.
+
+Haldor's Hammer is the heaviest hit. Kit's Prick is small and quick, and can
+start almost whenever it is needed. Isla's Spark ignores the Guard altogether,
+and she can Mend, but both draw on the same small pool of MP.
+
+The Colossus Stomps on all of you at once, and its Fist lands hard on whoever
+is already reeling.

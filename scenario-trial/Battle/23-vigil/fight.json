@@ -1,0 +1,84 @@
+// Vigil: a doom clock fed from three places. The Hierophant's Progression is the clock, and at 7 it can call down Nightfall on everyone.
+// Two Cantors feed the clock from the side, so killing them slows it, and the heroes can wind it back with Unwind, at a cost in MP.
+// The idea: the clock isn't on the enemy who fires it. Each turn decides between winding it back, cutting off a feeder, or racing the Hierophant.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // Chip 28 x 11 / 10 = 30.8 Staggers the Hierophant's Guard of 20 by itself, so a Jab started during it Breaks it.
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 10, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 28, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Takes 2 off the target's Progression. Only the Hierophant has any, so on a Cantor it is wasted.
+      // Its worth is a Nightfall that doesn't come, past what a forecast sees, so the AI is given a bias for it.
+      "name": "Unwind", "targets": "OneOpponent", "windup": 3, "delayAfter": 6, "accuracy": "9/10", "bias": 24,
+      "costs": [ { "meter": "MP", "amount": 4 } ],
+      "beats": [ { "effects": [ { "type": "ChangeMeter", "meter": "Progression", "amount": -2 } ] } ]
+    },
+    {
+      "name": "Spark", "targets": "OneOpponent", "windup": 4, "delayAfter": 6, "accuracy": "19/20",
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 26 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 35, "duration": 6, "ticks": 3 } ] } ]
+    },
+    // ---- The Hierophant ----
+    {
+      "name": "Smite", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 7, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 45, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // One step of the clock by its own hand.
+      "name": "Toll", "targets": "Self", "windup": 2, "delayAfter": 6, "bias": 40,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Progression", "amount": 1 } ] } ]
+    },
+    {
+      // Opened by a full clock, and spends it. Its long windup is the last chance to finish the Hierophant first.
+      "name": "Nightfall", "targets": "AllOpponents", "windup": 12, "ownTime": 6, "delayAfter": 10, "accuracy": "19/20",
+      "requirements": [ { "meter": "Progression", "min": 7 } ],
+      "beats": [
+        { "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Progression", "amount": -7 } ] },
+        { "effects": [ { "type": "InstantDamage", "power": 50 }, { "type": "DamageOverTime", "power": 90, "duration": 6, "ticks": 3 } ] }
+      ]
+    },
+    // ---- Cantors ----
+    {
+      // Adds 1 to every ally's Progression, which only the Hierophant has.
+      "name": "Chant", "targets": "AllAllies", "windup": 3, "delayAfter": 9, "bias": 45,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeMeter", "meter": "Progression", "amount": 1 } ] } ]
+    },
+    {
+      "name": "Lash", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 10 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Ilse", "player": true, "ai": "PLAYER", "health": 130, "speed": 11, "defense": 11, "guard": 12, "attack": 11, "precision": 11, "evasion": 10,
+      "choices": [ "Strike", "Jab", "Wait" ] },
+    { "name": "Corvin", "player": true, "ai": "PLAYER", "health": 100, "speed": 12, "defense": 9, "guard": 8, "attack": 12, "precision": 12, "evasion": 11,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Unwind", "Spark", "Jab", "Wait" ] },
+    { "name": "Hale", "player": true, "ai": "PLAYER", "health": 115, "speed": 10, "defense": 10, "guard": 10, "attack": 10, "precision": 10, "evasion": 10,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 7 },
+      "choices": [ "Mend", "Unwind", "Strike", "Wait" ] },
+    { "name": "Hierophant", "health": 420, "speed": 9, "defense": 11, "guard": 20, "attack": 12, "precision": 10, "evasion": 8, "firstTurnDelay": 24,
+      "progression": { "initial": 0, "max": 7 },
+      "choices": [ "Smite", "Toll", "Nightfall" ] },
+    { "name": "Cantor", "health": 110, "speed": 11, "defense": 8, "attack": 10, "precision": 11, "evasion": 11, "firstTurnDelay": 30,
+      "choices": [ "Chant", "Lash" ] },
+    { "name": "Psalter", "health": 110, "speed": 11, "defense": 8, "attack": 10, "precision": 11, "evasion": 11, "firstTurnDelay": 38,
+      "choices": [ "Chant", "Lash" ] }
+  ]
+}

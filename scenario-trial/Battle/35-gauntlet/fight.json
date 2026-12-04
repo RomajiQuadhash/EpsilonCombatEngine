@@ -1,0 +1,116 @@
+// Gauntlet: the finale, with most of the engine's mechanics in one fight, each on a different enemy.
+// - Hask is a Guarded knight: Break his Guard with overlapping hits, or go around him.
+// - Morva is a witch who builds MP for Doom (instant, so no Guard helps) and Hexes heroes (Cursed: no healing reaches them).
+//   She can be killed, and killing her wins: the others flee. Only a bleed kills, so Rae's Rend is the way, if it isn't undone by a knock out first.
+//   Hush (Silence) stops her spending MP for a while.
+// - Flick is a wisp with far more Evasion than the heroes have Precision, who Fades (Intangible) and Saps a hero's MP.
+//   Tov's Mark halves its Evasion, and his Aimed Shot's accuracy of 2 makes most of his hits Direct.
+// No single answer covers all three, and MP is short.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // A bleed: while it lasts the target's health can fall below 0, and a tenth of its maximum below 0 a killable one dies.
+      // Only Morva can be killed, and her death wins, which the AI can't see coming from damage, hence the bias.
+      "name": "Rend", "targets": "OneOpponent", "windup": 4, "ownTime": 12, "delayAfter": 6, "accuracy": "9/10", "bias": 6,
+      "beats": [ { "effects": [ { "type": "Bleed", "power": 44, "duration": 12, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 3, "delayAfter": 3,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 3, "ticks": 1 } ] } ]
+    },
+    {
+      // Accuracy 2: at equal Precision and Evasion it always hits Directly, and the Direct bonus is instant, past any Guard.
+      "name": "Aimed Shot", "targets": "OneOpponent", "windup": 5, "ownTime": 4, "delayAfter": 5, "accuracy": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 24, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Halves the target's Evasion for a while: Flick becomes hittable.
+      "name": "Mark", "targets": "OneOpponent", "windup": 2, "delayAfter": 4, "accuracy": "8/5", "bias": 14,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "Evasion", "ratioChange": -1, "duration": 30 } ] } ]
+    },
+    {
+      // Silence: the target can't spend MP while it lasts, so no Doom and no Hex. A Doom already wound up still lands.
+      "name": "Hush", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10", "bias": 16,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Silence", "duration": 30, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 6, "delayAfter": 8, "bias": 40,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 50 } ] } ]
+    },
+    // ---- Hask ----
+    {
+      "name": "Cleave", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 38, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Half again the Defense of every enemy for a while.
+      "name": "Rally", "targets": "AllAllies", "windup": 2, "delayAfter": 6, "bias": 8,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Defense", "ratioChange": "1/2", "duration": 20, "endsWhenUserDown": true } ] } ]
+    },
+    // ---- Morva ----
+    {
+      // Instant, so no Guard helps.
+      "name": "Doom", "targets": "OneOpponent", "windup": 9, "delayAfter": 8, "accuracy": "19/20",
+      "costs": [ { "meter": "MP", "amount": 6 } ],
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 66 } ] } ]
+    },
+    {
+      // Cursed: no healing reaches the target while it lasts.
+      "name": "Hex", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10", "bias": 6,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Cursed", "duration": 24, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      "name": "Zap", "targets": "OneOpponent", "windup": 3, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 10 } ] } ]
+    },
+    // ---- Flick ----
+    {
+      // Intangible for a short while: nothing that lands then does any damage.
+      "name": "Fade", "targets": "Self", "windup": 1, "delayAfter": 4, "bias": 10,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ApplyStatus", "status": "Intangible", "duration": 8 } ] } ]
+    },
+    {
+      // Takes MP from a hero: what Nell needs for Hush, Mend and Raise.
+      "name": "Sap", "targets": "OneOpponent", "windup": 2, "ownTime": 4, "delayAfter": 4, "accuracy": "9/10", "bias": 6,
+      "beats": [ { "effects": [
+        { "type": "DamageOverTime", "power": 10, "duration": 4, "ticks": 2 },
+        { "type": "ChangeMeter", "meter": "MP", "amount": -3 }
+      ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "gauntlet": { "temperature": 14 }
+  },
+  "combatants": [
+    { "name": "Rae", "player": true, "ai": "PLAYER", "health": 140, "speed": 11, "defense": 11, "guard": 12, "attack": 12, "precision": 11, "evasion": 10,
+      "choices": [ "Strike", "Rend", "Jab", "Wait" ] },
+    { "name": "Tov", "player": true, "ai": "PLAYER", "health": 110, "speed": 12, "defense": 9, "guard": 8, "attack": 11, "precision": 13, "evasion": 12,
+      "choices": [ "Aimed Shot", "Mark", "Jab", "Wait" ] },
+    { "name": "Nell", "player": true, "ai": "PLAYER", "health": 100, "speed": 11, "defense": 10, "guard": 8, "attack": 9, "precision": 11, "evasion": 11,
+      "mp": { "initial": 7, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Hush", "Mend", "Raise", "Jab", "Wait" ] },
+    { "name": "Hask", "ai": "gauntlet", "health": 270, "speed": 10, "defense": 12, "guard": 20, "attack": 13, "precision": 10, "evasion": 8, "firstTurnDelay": 24,
+      "choices": [ "Cleave", "Rally" ] },
+    // Her death wins. She starts with two thirds of the MP for a Doom
+    { "name": "Morva", "canBeKilled": true, "deathWins": true, "ai": "gauntlet", "health": 120, "speed": 11, "defense": 10, "attack": 11, "precision": 11, "evasion": 11, "firstTurnDelay": 32,
+      "mp": { "initial": 4, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Doom", "Hex", "Zap" ] },
+    { "name": "Flick", "ai": "gauntlet", "health": 100, "speed": 14, "defense": 9, "attack": 10, "precision": 12, "evasion": 22, "firstTurnDelay": 28,
+      "choices": [ "Fade", "Sap" ] }
+  ]
+}

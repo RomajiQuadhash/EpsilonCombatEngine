@@ -1,0 +1,14 @@
+name: Blur
+description: Three dancers too quick to hit cleanly. Close the gap before you swing.
+difficulty: 3
+
+Sylph, Jinx and Flit have far more Evasion than any of you has Precision.
+Swing at one as you are and you hit about half the time or less, and most of
+those hits are Barely ones, which deal less.
+
+Kade can Mark a dancer, halving its Evasion for a while. Rook's Smash hits
+hardest but is easy to see coming; his Net lowers every dancer's Evasion a
+little at once. Lune can Focus an ally, doubling their Precision, or Mend
+them, and both cost MP. Jab is quick and light.
+
+A dancer can Sidestep to get some of its Evasion back.

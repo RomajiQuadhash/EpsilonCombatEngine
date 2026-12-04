@@ -1,0 +1,83 @@
+// Rust: a tug of war over GuardStrength, on both sides.
+// The mites' nibbles are too light to Stagger a hero's Guard, until a mite Corrodes it: a third of the GuardStrength,
+// so every chip is three times as big, and two nibbles overlapping Break it. Then the Crusher's Maul lands in full.
+// The heroes can Oil a Guard to undo a Corrode (ratios add, so +2 and -2 cancel), and Etch the Crusher's Guard
+// to make it easier to Break, while the Crusher Hardens its own.
+// The trade-off: every Oil and Etch is a turn not spent on damage, and the mites Corrode faster than one hero can Oil.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // GuardStrength tripled on one hero. Against a Corrode it puts that Guard back to as it was.
+      "name": "Oil", "targets": "OneAlly", "windup": 1, "delayAfter": 4, "bias": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": 2, "duration": 24 } ] } ]
+    },
+    {
+      // Chip 30 × 10 / 10 = 30 Staggers the Crusher's Guard (30) on its own, unless it has Hardened.
+      "name": "Hammer", "targets": "OneOpponent", "windup": 4, "ownTime": 10, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      // Halves the target's GuardStrength. On a Hardened Crusher it takes back half of the Harden.
+      "name": "Etch", "targets": "OneOpponent", "windup": 2, "delayAfter": 4, "accuracy": "9/10", "bias": 2,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": -1, "duration": 30 } ] } ]
+    },
+    {
+      // Small and quick, chip 25: the second source that Breaks a Staggered Guard.
+      "name": "Pick", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 10, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Instant on everyone: it ignores the Crusher's Guard, and catches the mites, which have none.
+      "name": "Arc", "targets": "AllOpponents", "windup": 5, "delayAfter": 6, "accuracy": "17/20",
+      "costs": [ { "meter": "MP", "amount": 4 } ],
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 14 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 32, "duration": 6, "ticks": 3 } ] } ]
+    },
+    // ---- The Crusher ----
+    {
+      // Chip 40 × 12 / 8 = 60 Staggers any hero's Guard alone. It needs a nibble behind it to Break one, or a Guard already Broken.
+      "name": "Maul", "targets": "OneOpponent", "windup": 6, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Triples its own GuardStrength, so Hammer alone no longer Staggers it.
+      "name": "Harden", "targets": "Self", "windup": 1, "delayAfter": 6, "bias": 6,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": 2, "duration": 24 } ] } ]
+    },
+    // ---- The mites ----
+    {
+      // Chip 10 × 10 / 5 = 20, short of a hero's Guard (22 to 24). Against a Corroded hero it is 60.
+      "name": "Nibble", "targets": "OneOpponent", "windup": 2, "ownTime": 5, "delayAfter": 3, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 10, "duration": 5, "ticks": 5 } ] } ]
+    },
+    {
+      // A third of a hero's GuardStrength, for a while. The AI is given a bias, since its worth only shows in later bites.
+      "name": "Corrode", "targets": "OneOpponent", "windup": 2, "delayAfter": 4, "accuracy": "17/20", "bias": 8,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "GuardStrength", "ratioChange": -2, "duration": 20 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Tamsin", "player": true, "ai": "PLAYER", "health": 135, "speed": 10, "defense": 11, "guard": 24, "attack": 10, "precision": 10, "evasion": 9,
+      "choices": [ "Hammer", "Oil", "Wait" ] },
+    { "name": "Dax", "player": true, "ai": "PLAYER", "health": 100, "speed": 13, "defense": 9, "guard": 22, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 26,
+      "choices": [ "Pick", "Etch", "Wait" ] },
+    { "name": "Juno", "player": true, "ai": "PLAYER", "health": 95, "speed": 12, "defense": 9, "guard": 22, "attack": 10, "precision": 11, "evasion": 10,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 7 },
+      "choices": [ "Arc", "Mend", "Pick", "Wait" ] },
+    { "name": "Crusher", "health": 230, "speed": 10, "defense": 10, "guard": 30, "attack": 12, "precision": 10, "evasion": 6, "firstTurnDelay": 26,
+      "choices": [ "Maul", "Harden" ] },
+    { "name": "Rustmite", "health": 100, "speed": 14, "defense": 9, "attack": 10, "precision": 11, "evasion": 13, "firstTurnDelay": 22,
+      "choices": [ "Nibble", "Corrode" ] },
+    { "name": "Flake", "health": 100, "speed": 14, "defense": 9, "attack": 10, "precision": 11, "evasion": 13, "firstTurnDelay": 25,
+      "choices": [ "Nibble", "Corrode" ] }
+  ]
+}

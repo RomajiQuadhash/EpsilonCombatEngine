@@ -1,0 +1,87 @@
+// Gag Order: two sides of spellcasters, both living on MP, and both able to Silence. A Silenced combatant can't spend MP at all.
+// The heroes' Gag costs no MP, so it still works while they are Silenced themselves. The Muzzler's Hush does the same for the enemy.
+// The idea: a Silence duel. Whoever keeps the other side's casters quiet gets to cast; the free attacks are weak on both sides.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      "name": "Flare", "targets": "AllOpponents", "windup": 6, "ownTime": 8, "delayAfter": 8, "accuracy": "9/10",
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 36, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Bolt", "targets": "OneOpponent", "windup": 4, "delayAfter": 6, "accuracy": "19/20",
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 34 } ] } ]
+    },
+    {
+      // Silences one enemy for a while, and costs no MP. Ends early if the user goes down.
+      // What it stops is spells to come, past what a forecast sees, so the AI is given a bias for it.
+      "name": "Gag", "targets": "OneOpponent", "windup": 2, "delayAfter": 6, "accuracy": "4/5", "bias": 14,
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Silence", "duration": 30, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 6, "delayAfter": 8, "bias": 40,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 40 } ] } ]
+    },
+    {
+      "name": "Stab", "targets": "OneOpponent", "windup": 2, "ownTime": 4, "delayAfter": 4, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 14, "duration": 4, "ticks": 2 } ] } ]
+    },
+    // ---- Enemy casters ----
+    {
+      "name": "Hellfire", "targets": "AllOpponents", "windup": 7, "ownTime": 8, "delayAfter": 9, "accuracy": "9/10",
+      "costs": [ { "meter": "MP", "amount": 6 } ],
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Sear", "targets": "OneOpponent", "windup": 4, "delayAfter": 6, "accuracy": "9/10",
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 26 } ] } ]
+    },
+    {
+      // Heals all the enemies together.
+      "name": "Balm", "targets": "AllAllies", "windup": 4, "ownTime": 6, "delayAfter": 8, "bias": 6,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 35, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // The Muzzler's answer to Gag: Silence on one hero, free of MP.
+      "name": "Hush", "targets": "OneOpponent", "windup": 2, "delayAfter": 7, "accuracy": "4/5", "bias": 14,
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Silence", "duration": 30, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      "name": "Rap", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 9 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Tess", "player": true, "ai": "PLAYER", "health": 100, "speed": 12, "defense": 9, "guard": 8, "attack": 12, "precision": 12, "evasion": 11,
+      "mp": { "initial": 10, "max": 16, "gain": 1, "every": 4 },
+      "choices": [ "Flare", "Bolt", "Stab", "Wait" ] },
+    { "name": "Orin", "player": true, "ai": "PLAYER", "health": 120, "speed": 10, "defense": 11, "guard": 12, "attack": 10, "precision": 10, "evasion": 10,
+      "mp": { "initial": 8, "max": 14, "gain": 1, "every": 5 },
+      "choices": [ "Mend", "Raise", "Gag", "Stab", "Wait" ] },
+    { "name": "Vex", "player": true, "ai": "PLAYER", "health": 110, "speed": 13, "defense": 10, "guard": 10, "attack": 11, "precision": 12, "evasion": 13,
+      "choices": [ "Gag", "Stab", "Wait" ] },
+    { "name": "Pyre", "health": 130, "speed": 11, "defense": 9, "guard": 10, "attack": 11, "precision": 11, "evasion": 10, "firstTurnDelay": 22,
+      "mp": { "initial": 6, "max": 16, "gain": 1, "every": 5 },
+      "choices": [ "Hellfire", "Sear", "Rap" ] },
+    { "name": "Cinder", "health": 130, "speed": 11, "defense": 9, "guard": 10, "attack": 11, "precision": 11, "evasion": 10, "firstTurnDelay": 30,
+      "mp": { "initial": 6, "max": 16, "gain": 1, "every": 5 },
+      "choices": [ "Hellfire", "Sear", "Rap" ] },
+    { "name": "Muzzler", "health": 140, "speed": 10, "defense": 10, "guard": 10, "attack": 10, "precision": 10, "evasion": 10, "firstTurnDelay": 26,
+      "mp": { "initial": 10, "max": 16, "gain": 1, "every": 5 },
+      "choices": [ "Balm", "Hush", "Rap" ] }
+  ]
+}

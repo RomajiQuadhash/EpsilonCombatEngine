@@ -1,0 +1,40 @@
+// Stay Down: the Lich's death wins the fight (deathWins), but a knock out doesn't: the Acolyte Raises it again within a few moments.
+// Only a combatant that canBeKilled can die, and only a bleed takes health below 0, down to a tenth of the maximum (-10 for the Lich), where it dies.
+// So Gash has to be running when the Strikes take the Lich past 0. Gash first, then two Strikes, kills it at 45.
+// Strike, Gash, Strike, Strike and Strike, Strike, Gash, Strike win too: the Gash lands before the Lich goes down.
+// Three Strikes first knock it out at 45, the Acolyte Raises it at 48 with full health, and a Gash after that kills it only at 63, after the Doom at 56.
+// The Gargoyle and the Acolyte have far too much health to knock out in time.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 40 } ] } ]
+    },
+    {
+      // A bleed lets the target's health go below 0 while it lasts, and reaching a tenth of its maximum below 0 kills
+      "name": "Gash", "targets": "OneOpponent", "windup": 3, "delayAfter": 3,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Bleed", "power": 60, "duration": 20, "ticks": 10 } ] } ]
+    },
+    {
+      // Only works on a knocked out ally. A dead one stays dead.
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 2, "delayAfter": 4,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 100 } ] } ]
+    },
+    // What the Acolyte does while there is nobody to Raise, so it is never long before it notices
+    { "name": "Pray", "kind": "Wait", "targets": "Self", "delayAfter": 2 },
+    {
+      "name": "Doom", "targets": "OneOpponent", "windup": 28, "delayAfter": 60,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 200 } ] } ]
+    }
+  ],
+  // Always takes the best choice, so the enemies do the same thing every time
+  "ai": { "exact": { "temperature": 0 } },
+  "combatants": [
+    { "name": "Wren", "player": true, "ai": "PLAYER", "health": 100, "attack": 10, "defense": 10, "choices": [ "Strike", "Gash" ] },
+    // Takes no turns. It is only there to be killed.
+    { "name": "Lich", "canBeKilled": true, "deathWins": true, "health": 100, "attack": 10, "defense": 10, "ai": "NULL" },
+    { "name": "Acolyte", "health": 400, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 40, "choices": [ "Raise", "Pray" ] },
+    // Decides at 28, before Wren, so the Doom shows under "Coming up" at Wren's first turn
+    { "name": "Gargoyle", "health": 400, "attack": 10, "defense": 10, "ai": "exact", "firstTurnDelay": 28, "choices": [ "Doom" ] }
+  ]
+}

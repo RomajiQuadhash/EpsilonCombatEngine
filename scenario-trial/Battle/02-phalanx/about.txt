@@ -1,0 +1,14 @@
+name: Phalanx
+description: Three Guarded spearmen who shield each other, and a standard-bearer who shields them all.
+difficulty: 3
+
+Three spearmen hold the line, each behind a Guard. Any one of them can Cover a
+neighbor with its shield, which makes that one's Guard far harder to chip. Behind
+them the Signifer raises the standard and Locks Shields, hardening every Guard
+in the line at once. The Signifer has no Guard of its own, and a shield it or a
+spearman raised falls when the one who raised it goes down.
+
+Rook's Hew is heavy enough to Stagger a spearman alone, unless it is shielded,
+and his Cleave chips all of them at once. Wren is quick: her Dart Breaks a
+Staggered Guard, and Sunder strips back a shield. Ash's Volley strikes the whole
+line straight through every Guard, and she can Mend, but both cost MP.

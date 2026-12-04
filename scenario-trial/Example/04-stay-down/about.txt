@@ -1,0 +1,22 @@
+name: Stay Down
+description: Death: a bleed can kill what a knock out only puts down for a moment.
+difficulty: 2
+seed: 1
+tuning: initial
+
+You are Wren. The Gargoyle's Doom lands at 56 and knocks you out, and the
+Gargoyle and the Acolyte have 400 health each. But the Lich is what holds
+them here: if the Lich dies, you win at once.
+
+The Lich has 100 health, and it can be killed. Knock it out, though, and the
+Acolyte Raises it a moment later with all its health back. A Raise only
+works on a fighter that is knocked out, not one that is dead.
+
+  A knock out comes when health reaches 0. Health only goes below 0 while
+  a bleed is running, down to a tenth of the maximum (-10 for the Lich),
+  and reaching that kills.
+
+  Strike   40 damage.
+  Gash     a bleed: 60 damage over 20.
+
+Three Strikes take the Lich's 100. What does that get you?

@@ -1,0 +1,16 @@
+name: Stone and Smoke
+description: A thin-skinned Stone behind a thick Guard, and a Smoke with no Guard at all.
+difficulty: 3
+
+Two things bar the pass. The Stone's hide is thin, but its Guard is thick: while
+it is up, damage over time does a fifth of what it should. Instant damage only
+ever meets a Defense, so the Guard has no say in it. The Smoke has no Guard, and
+damage over time works on it as well as anything.
+
+Their attacks are the same split. The Stone Slams, damage over time that your own
+Guards cut down. The Smoke Chokes and Smothers, all at once, and your Guards do
+nothing against that.
+
+Brann Cleaves hard enough to Stagger the Stone alone, and Jabs. Vey's Bolt and
+Flare are instant, and cost MP; her Singe is free. Lark Jabs quickly, and can
+Mend with the little MP she has.

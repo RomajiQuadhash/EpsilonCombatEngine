@@ -1,0 +1,13 @@
+name: Vigil
+description: A doom clock that three enemies wind together. Stop it, or end them before it strikes.
+difficulty: 2
+
+The Hierophant's clock (its Progression) climbs with every Toll it rings,
+and each Chant from its two Cantors adds to it as well. When it reaches 7,
+the Hierophant can call down Nightfall on all of you, and few survive it.
+The long windup before it lands is your last warning.
+
+Corvin and Hale can Unwind the clock by 2, for MP. Corvin also has Spark,
+which ignores Guards, and Hale can Mend. Ilse fights with Strike and Jab,
+which Break a Guard when they overlap. The Cantors are frail, but every
+turn spent on them is a turn the Hierophant isn't being hit.

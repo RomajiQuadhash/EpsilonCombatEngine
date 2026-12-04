@@ -1,0 +1,14 @@
+name: Dry Well
+description: MP that only one hero makes, and two leeches that drink it. Keep the spells flowing.
+difficulty: 4
+
+A Hulk with a thick Guard, and two quick leeches whose Siphon bites away
+3 MP at a time.
+
+Wren casts Bolt, which ignores Guards, and Blaze, which hits every enemy,
+but her MP never comes back on its own. Moss is the only one whose MP
+refills, and Pour hands 4 of it to an ally for 3 of his own. He can also
+Mend. Brock fights with blades; Strike and Jab overlapping can Break a
+Guard, and he keeps a little MP for one heavy Cleave.
+
+Every point the leeches drink is a spell that never gets cast.

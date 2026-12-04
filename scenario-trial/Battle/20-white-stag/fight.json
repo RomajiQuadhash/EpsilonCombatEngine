@@ -1,0 +1,76 @@
+// The White Stag: a hunt. The Stag can be killed, and its death wins the fight (deathWins), whatever its wolves are doing.
+// Only a bleed kills: knocked out the usual way the Stag is only down, and the wolves would all have to follow it.
+// The Stag mends itself over and over, which keeps it away from the line a bleed has to take it past.
+// The trade-off: Sefa's Hex Curses the Stag so its mending counts for nothing, Lio's Barb makes it bleed, and both have to
+// be on it together while the wolves are tearing at the heroes. Fighting the wolves first is the long way round.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // The only way to kill. A bleeding Stag's health can go below 0, and it dies a tenth of its maximum below 0.
+      "name": "Barb", "targets": "OneOpponent", "windup": 3, "ownTime": 10, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "Bleed", "power": 34, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Shot", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 18 } ] } ]
+    },
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Healing can't reach a Cursed target. On the Stag it stops the mending that keeps it out of a bleed's reach.
+      "name": "Hex", "targets": "OneOpponent", "windup": 2, "delayAfter": 5, "accuracy": "17/20", "bias": 12,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Cursed", "duration": 18 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 5,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 },
+    // ---- The hunt ----
+    {
+      // The Stag mends itself over a long time. It decides again before this ends, so it can keep it going.
+      "name": "Bloom", "targets": "Self", "windup": 1, "ownTime": 16, "delayAfter": 4, "bias": 10,
+      "beats": [ { "onUser": true, "effects": [ { "type": "HealOverTime", "amount": 50, "duration": 16, "ticks": 8 } ] } ]
+    },
+    {
+      "name": "Gore", "targets": "OneOpponent", "windup": 4, "ownTime": 6, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 26, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Maul", "targets": "OneOpponent", "windup": 3, "ownTime": 6, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 22, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Snap", "targets": "OneOpponent", "windup": 1, "delayAfter": 4, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 12 } ] } ]
+    }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Lio", "player": true, "ai": "PLAYER", "health": 105, "speed": 12, "defense": 10, "guard": 10, "attack": 11, "precision": 12, "evasion": 11,
+      "choices": [ "Barb", "Shot", "Wait" ] },
+    { "name": "Sefa", "player": true, "ai": "PLAYER", "health": 100, "speed": 11, "defense": 9, "guard": 8, "attack": 10, "precision": 12, "evasion": 10,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 5 },
+      "choices": [ "Hex", "Mend", "Jab", "Wait" ] },
+    { "name": "Gunnar", "player": true, "ai": "PLAYER", "health": 145, "speed": 10, "defense": 12, "guard": 14, "attack": 12, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Jab", "Wait" ] },
+    // Its death wins the hunt
+    { "name": "Stag", "canBeKilled": true, "deathWins": true, "health": 110, "speed": 12, "defense": 11, "guard": 10, "attack": 10, "precision": 10, "evasion": 12, "firstTurnDelay": 24,
+      "choices": [ "Bloom", "Gore" ] },
+    { "name": "Fang", "health": 125, "speed": 11, "defense": 11, "guard": 12, "attack": 11, "precision": 11, "evasion": 10, "firstTurnDelay": 30,
+      "choices": [ "Maul", "Snap" ] },
+    { "name": "Ash", "health": 125, "speed": 11, "defense": 11, "guard": 12, "attack": 11, "precision": 11, "evasion": 10, "firstTurnDelay": 35,
+      "choices": [ "Maul", "Snap" ] }
+  ]
+}

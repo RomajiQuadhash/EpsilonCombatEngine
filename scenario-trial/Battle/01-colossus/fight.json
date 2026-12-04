@@ -1,0 +1,56 @@
+// Colossus: one huge foe behind a Guard so thick that it cuts damage over time to a fifth.
+// No hero's hit chips enough to Stagger it alone: it takes two hits running at once (their chips add up),
+// and then a third that starts while the Stagger is held to Break it. A Broken Colossus takes five times the damage over time.
+// The trade-off: a Break needs all three heroes lined up on it, and every turn spent lining up is a turn not spent healing or hitting.
+// Spark ignores the Guard and is the steady way through, but MP runs dry long before the Colossus does.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // The heavy hit. Chip 30 × 10 / 10 = 30: three quarters of the Colossus's Guard (40), so it needs a partner to Stagger it.
+      "name": "Hammer", "targets": "OneOpponent", "windup": 5, "ownTime": 10, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      // Small and quick. Chip 10 × 10 / 4 = 25, so it finishes a Stagger that Hammer started, or Breaks a Staggered Guard.
+      "name": "Prick", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 10, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Instant damage only meets Defense, so it goes through the Guard as if it weren't there.
+      "name": "Spark", "targets": "OneOpponent", "windup": 4, "delayAfter": 6, "accuracy": "9/10",
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 18 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 35, "duration": 6, "ticks": 3 } ] } ]
+    },
+    // ---- The Colossus ----
+    {
+      "name": "Fist", "targets": "OneOpponent", "windup": 4, "ownTime": 6, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Hits everyone. Its chip Staggers the heroes' Guards, so a Fist that starts while it runs Breaks one.
+      "name": "Stomp", "targets": "AllOpponents", "windup": 6, "ownTime": 8, "delayAfter": 6, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Haldor", "player": true, "ai": "PLAYER", "health": 140, "speed": 10, "defense": 11, "guard": 12, "attack": 10, "precision": 10, "evasion": 9,
+      "choices": [ "Hammer", "Prick", "Wait" ] },
+    { "name": "Kit", "player": true, "ai": "PLAYER", "health": 100, "speed": 14, "defense": 9, "guard": 8, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 26,
+      "choices": [ "Prick", "Hammer", "Wait" ] },
+    { "name": "Isla", "player": true, "ai": "PLAYER", "health": 95, "speed": 12, "defense": 9, "guard": 8, "attack": 10, "precision": 11, "evasion": 10,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 9 },
+      "choices": [ "Spark", "Mend", "Prick", "Wait" ] },
+    { "name": "Colossus", "health": 560, "speed": 12, "defense": 10, "guard": 40, "attack": 14, "precision": 10, "evasion": 6, "firstTurnDelay": 24,
+      "choices": [ "Fist", "Stomp" ] }
+  ]
+}

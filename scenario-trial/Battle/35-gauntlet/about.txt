@@ -1,0 +1,14 @@
+name: Gauntlet
+description: A knight, a witch and a wisp, each a different problem. Kill the witch and it's over.
+difficulty: 4
+
+Hask is a knight behind a thick Guard, and Rally hardens all three of them for
+a while. Morva builds MP for Doom, which takes half a hero's health or more at once,
+and Hexes heroes so no healing reaches them. Flick is hard to hit, Fades out of
+reach for moments at a time, and Saps your MP.
+
+Morva can be killed, and if she dies the others flee. Only a bleed kills: Rae's
+Rend makes its target bleed, and while it bleeds its health can fall below 0.
+Rae also has Strike and Jab. Tov's Aimed Shot almost always hits Directly, and
+Mark halves a foe's Evasion for a while. Nell can Hush a foe (no MP spent while
+it lasts), Mend, or Raise, all for MP.

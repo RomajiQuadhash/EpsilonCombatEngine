@@ -1,0 +1,13 @@
+name: The Abbess
+description: Two heavy knights and the healer who keeps them standing.
+difficulty: 4
+
+The Templar and the Paladin are Guarded, hit hard and take a lot of hitting.
+Behind them the Abbess mends every wound they take, and she lifts a fallen
+knight back to his feet while she has the MP for it.
+
+She has little health, but she is hard to hit. Quick attacks often miss her.
+
+Wren's Pin is slow to aim and almost never misses; her Arrow is quick and less
+sure. Dagny strikes hardest, and her Strike can break a knight's Guard if it
+overlaps another hit. Osk mends over time and can raise a fallen ally.

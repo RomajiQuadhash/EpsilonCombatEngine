@@ -1,0 +1,17 @@
+name: Hold Fast
+description: A monolith too strong to trade blows with, and three heroes who can each Bind it.
+difficulty: 5
+
+The Monolith Stomps one of you or Quakes all of you, and either hurts far
+more than you can take for long. It has a lot of health and a Guard.
+
+Hale, Juno and Lark can each Bind it: Paused for 10. While Paused, its
+turn and anything it has in the air wait, and carry on afterwards for the
+time they had left. It still takes damage all the while.
+
+A Bind that lands while it is still Paused does nothing, and no one of you
+can Bind again soon enough to hold it alone. Every Bind is also a turn not
+spent hitting.
+
+Hale and Juno can Strike. Lark can Mend one of you for MP. All three can
+Jab.

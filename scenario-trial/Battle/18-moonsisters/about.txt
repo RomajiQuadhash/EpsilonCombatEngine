@@ -1,0 +1,12 @@
+name: Moonsisters
+description: Two sisters who raise each other for free. Both have to be down at once.
+difficulty: 5
+
+Ione and Ysolde raise each other. It costs them nothing and takes them little
+time, so a sister knocked out on her own is soon back on her feet. The fight
+is won when both are down at the same moment.
+
+Hale hits hardest, with a Strike over time or an Execute all at once after a
+long windup. Brisk is quick, and his Sweep catches both sisters together.
+Cyra's Bind Pauses a sister: her turns and anything she was winding up wait
+until it ends. Cyra can also Mend.

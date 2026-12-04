@@ -1,0 +1,12 @@
+name: Lightning Rod
+description: A Guarded Dynamo that drinks lightning. Your best spell feeds it.
+difficulty: 5
+
+The Dynamo's Guard is thick, two Sparks flit around it, and its Charge
+creeps up by itself. When the Charge is full the Dynamo can Overload,
+hitting all of you at once.
+
+Shock is instant damage that ignores the Guard, but every Shock that hits
+the Dynamo adds 3 to its Charge. Ground drains 3 Charge for MP. Vale and
+Nell can both Shock and Ground, and Nell can Mend. Hask has Cleave and Jab,
+and two attacks that overlap Break a Guard.

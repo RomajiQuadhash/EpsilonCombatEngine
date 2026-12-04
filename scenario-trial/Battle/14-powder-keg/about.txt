@@ -1,0 +1,17 @@
+name: Powder Keg
+description: A keg with a lit fuse, two sappers guarding it, and a deadline you can push back.
+difficulty: 2
+
+The Keg does one thing: on its first turn it Blasts, and nobody stands
+after that. Its turn is under "Coming up" from the start. Speed doesn't
+move it once it is there.
+
+The Keg is tough and has a Guard. Spade and Fuse, the sappers, Pick at
+whoever comes near.
+
+Rue can Freeze a foe for MP: while it lasts, its turn waits, and comes
+afterwards with the time it had left. Rue can also Smother a foe for MP:
+a turn that comes while it lasts is lost, and the next comes only when it
+wears off, but if it wears off first it does nothing. Bix can Rally all of
+you, half again your Speed for a while, for MP. Odo and Bix can Strike.
+All three can Jab.

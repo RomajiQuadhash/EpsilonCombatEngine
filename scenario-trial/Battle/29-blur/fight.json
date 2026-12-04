@@ -1,0 +1,79 @@
+// Blur: three fencers whose Evasion is far above the heroes' Precision.
+// Unbuffed, a hero hits a dancer a little over half the time, and most of those hits are Barely ones, since a hit's quality is rolled from half the hit rate.
+// The heroes can close the gap from either side: Mark halves one dancer's Evasion, Focus doubles one hero's Precision, Net lowers every dancer's Evasion a little.
+// Every turn spent closing the gap is a turn not spent hitting, and the dancers can Sidestep to open it again.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      "name": "Shot", "targets": "OneOpponent", "windup": 3, "ownTime": 6, "delayAfter": 5, "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 26, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Halves one dancer's Evasion. Its own accuracy is high, so it lands even on an unmarked dancer most of the time.
+      // Its worth is every hit that lands on that dancer afterwards, which the AI can't see from damage, hence the bias.
+      "name": "Mark", "targets": "OneOpponent", "windup": 2, "delayAfter": 4, "accuracy": "8/5", "bias": 28,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "Evasion", "ratioChange": -1, "duration": 30 } ] } ]
+    },
+    {
+      // Heavy and wide open: a dancer sees it coming. Worth swinging at a Marked one.
+      "name": "Smash", "targets": "OneOpponent", "windup": 5, "ownTime": 6, "delayAfter": 7, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 46, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // A weighted net over all three: a third off each dancer's Evasion. Each dancer rolls on its own.
+      "name": "Net", "targets": "AllOpponents", "windup": 4, "delayAfter": 6, "accuracy": "6/5", "bias": 24,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "Evasion", "ratioChange": "-1/2", "duration": 24 } ] } ]
+    },
+    {
+      // Doubles an ally's Precision, which makes their hits land and land well.
+      "name": "Focus", "targets": "OneAlly", "windup": 2, "delayAfter": 4, "bias": 26,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Precision", "ratioChange": 1, "duration": 30 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 34, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 3, "delayAfter": 3,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 3, "ticks": 1 } ] } ]
+    },
+    // ---- Dancers ----
+    {
+      "name": "Riposte", "targets": "OneOpponent", "windup": 2, "ownTime": 4, "delayAfter": 4, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 16, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      "name": "Lunge", "targets": "OneOpponent", "windup": 4, "ownTime": 6, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 26, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Half again its Evasion for a while, which undoes a Net or most of a Mark.
+      "name": "Sidestep", "targets": "Self", "windup": 1, "delayAfter": 4, "bias": 8,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Evasion", "ratioChange": "1/2", "duration": 18 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "troupe": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Kade", "player": true, "ai": "PLAYER", "health": 110, "speed": 12, "defense": 10, "guard": 8, "attack": 11, "precision": 13, "evasion": 11,
+      "choices": [ "Shot", "Mark", "Jab", "Wait" ] },
+    { "name": "Rook", "player": true, "ai": "PLAYER", "health": 150, "speed": 10, "defense": 12, "guard": 12, "attack": 12, "precision": 10, "evasion": 8,
+      "choices": [ "Smash", "Net", "Jab", "Wait" ] },
+    { "name": "Lune", "player": true, "ai": "PLAYER", "health": 100, "speed": 11, "defense": 9, "guard": 8, "attack": 10, "precision": 12, "evasion": 11,
+      "mp": { "initial": 6, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Focus", "Mend", "Shot", "Wait" ] },
+    // Evasion 22 against Precision 10 to 13 is the whole fight
+    { "name": "Sylph", "health": 75, "speed": 13, "defense": 9, "attack": 10, "precision": 11, "evasion": 22, "ai": "troupe", "firstTurnDelay": 26,
+      "choices": [ "Riposte", "Lunge", "Sidestep" ] },
+    { "name": "Jinx", "health": 75, "speed": 13, "defense": 9, "attack": 10, "precision": 11, "evasion": 22, "ai": "troupe", "firstTurnDelay": 31,
+      "choices": [ "Riposte", "Lunge", "Sidestep" ] },
+    { "name": "Flit", "health": 75, "speed": 13, "defense": 9, "attack": 10, "precision": 11, "evasion": 22, "ai": "troupe", "firstTurnDelay": 36,
+      "choices": [ "Riposte", "Lunge", "Sidestep" ] }
+  ]
+}

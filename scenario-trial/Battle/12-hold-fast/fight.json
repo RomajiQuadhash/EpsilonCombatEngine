@@ -1,0 +1,52 @@
+// Hold Fast: a monolith that hits far too hard to trade blows with, and three heroes who can each Bind it.
+// Bind makes it Paused for 10: its turn and anything it has in the air wait, and carry on afterwards for the time they had left.
+// A status doesn't stack, so a Bind that lands while it is still Paused is refused and wasted. No hero can Bind often enough alone
+// (a Bind takes 17 to come round), so to keep it held the heroes have to take turns: each Bind landing just after the last runs out.
+// Every gap lets its held turn run on, and every Bind is a turn not spent hitting. Paused doesn't protect it, so it takes damage all the while.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Paused for 10. Refused if it is already Paused, so it has to land after the last one ends.
+      // Its worth is time, which the AI can't see from damage alone, hence the bias.
+      "name": "Bind", "targets": "OneOpponent", "windup": 2, "delayAfter": 15, "accuracy": "9/10", "bias": 10,
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Paused", "duration": 10 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Stomp", "targets": "OneOpponent", "windup": 6, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 125, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Quake", "targets": "AllOpponents", "windup": 10, "ownTime": 8, "delayAfter": 8, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 80, "duration": 8, "ticks": 4 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "foe": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Hale", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 11, "guard": 15, "attack": 11, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Bind", "Jab", "Wait" ] },
+    { "name": "Juno", "player": true, "ai": "PLAYER", "health": 110, "speed": 10, "defense": 10, "guard": 12, "attack": 10, "precision": 11, "evasion": 11,
+      "choices": [ "Strike", "Bind", "Jab", "Wait" ] },
+    { "name": "Lark", "player": true, "ai": "PLAYER", "health": 100, "speed": 10, "defense": 9, "guard": 12, "attack": 9, "precision": 11, "evasion": 10,
+      "mp": { "initial": 6, "max": 10, "gain": 1, "every": 8 },
+      "choices": [ "Bind", "Mend", "Jab", "Wait" ] },
+    { "name": "Monolith", "health": 420, "speed": 10, "defense": 11, "guard": 20, "attack": 11, "precision": 10, "evasion": 7, "ai": "foe", "firstTurnDelay": 20,
+      "choices": [ "Stomp", "Quake" ] }
+  ]
+}

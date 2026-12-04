@@ -1,0 +1,83 @@
+// Banishing: the clock is on the heroes' side. Mira's Progression is a rite, and at 5 she can Banish the Revenant, whose death wins the fight.
+// The Revenant is far too tough to wear down, and its Wail breaks Mira's concentration (2 off her Progression). Its two Ghouls hit hard.
+// The idea: a hero meter to build and protect. Every turn Mira chants is a turn she doesn't fight, and the others have to keep her up and the Ghouls busy.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      // One step of the rite. Its worth only shows when Banish opens, past what a forecast sees, so the AI is given a bias for it.
+      "name": "Chant", "targets": "Self", "windup": 2, "ownTime": 6, "delayAfter": 4, "bias": 24,
+      "beats": [ { "offset": 6, "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Progression", "amount": 1 } ] } ]
+    },
+    {
+      // Only with the rite complete, and it spends it. It can't miss.
+      // A light bleed opens the Revenant to death, then a blow far past its health (2400 x 10 / 14) takes it below the bleed's floor, which kills it.
+      "name": "Banish", "targets": "OneOpponent", "windup": 8, "delayAfter": 8, "bias": 30,
+      "requirements": [ { "meter": "Progression", "min": 5 } ],
+      "beats": [
+        { "onUser": true, "effects": [ { "type": "ChangeMeter", "meter": "Progression", "amount": -5 } ] },
+        { "rollsToHit": false, "effects": [ { "type": "Bleed", "power": 10, "duration": 10, "ticks": 5 } ] },
+        { "offset": 1, "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 2400 } ] }
+      ]
+    },
+    {
+      "name": "Smite", "targets": "OneOpponent", "windup": 3, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 14 } ] } ]
+    },
+    {
+      // Chip 30 x 12 / 10 = 36 against a Ghoul's Guard of 15: it Staggers by itself.
+      "name": "Hack", "targets": "OneOpponent", "windup": 4, "ownTime": 10, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 35, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 6, "delayAfter": 8, "bias": 40,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 40 } ] } ]
+    },
+    // ---- The Revenant ----
+    {
+      // A small hit that takes 2 off its target's Progression. Only Mira has any.
+      // The bias stands for the rite it undoes, which the Revenant's forecast doesn't count.
+      "name": "Wail", "targets": "OneOpponent", "windup": 3, "delayAfter": 7, "accuracy": "17/20", "bias": 18,
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 10 }, { "type": "ChangeMeter", "meter": "Progression", "amount": -2 } ] } ]
+    },
+    {
+      "name": "Grasp", "targets": "OneOpponent", "windup": 5, "ownTime": 8, "delayAfter": 7, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    // ---- Ghouls ----
+    {
+      "name": "Rend", "targets": "OneOpponent", "windup": 3, "ownTime": 6, "delayAfter": 6, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 26, "duration": 6, "ticks": 3 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Mira", "player": true, "ai": "PLAYER", "health": 100, "speed": 11, "defense": 9, "guard": 8, "attack": 10, "precision": 11, "evasion": 11,
+      "progression": { "initial": 0, "max": 5 },
+      "choices": [ "Chant", "Banish", "Smite", "Wait" ] },
+    { "name": "Doran", "player": true, "ai": "PLAYER", "health": 150, "speed": 10, "defense": 12, "guard": 14, "attack": 12, "precision": 10, "evasion": 9,
+      "choices": [ "Hack", "Jab", "Wait" ] },
+    { "name": "Fen", "player": true, "ai": "PLAYER", "health": 110, "speed": 12, "defense": 10, "guard": 10, "attack": 10, "precision": 11, "evasion": 11,
+      "mp": { "initial": 8, "max": 14, "gain": 1, "every": 5 },
+      "choices": [ "Mend", "Raise", "Jab", "Wait" ] },
+    { "name": "Revenant", "health": 1200, "canBeKilled": true, "deathWins": true, "speed": 10, "defense": 14, "guard": 40, "attack": 12, "precision": 10, "evasion": 8, "firstTurnDelay": 22,
+      "choices": [ "Wail", "Grasp" ] },
+    { "name": "Ghast", "health": 120, "speed": 11, "defense": 10, "guard": 15, "attack": 11, "precision": 11, "evasion": 10, "firstTurnDelay": 28,
+      "choices": [ "Rend" ] },
+    { "name": "Ghoul", "health": 120, "speed": 11, "defense": 10, "guard": 15, "attack": 11, "precision": 11, "evasion": 10, "firstTurnDelay": 34,
+      "choices": [ "Rend" ] }
+  ]
+}

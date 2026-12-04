@@ -1,0 +1,13 @@
+name: Short Fuse
+description: Every move shifts your mood, and a Goader keeps pushing you toward Rage.
+difficulty: 3
+
+Each hero has a Vibe, from Rage to Focus, and what they can do depends on
+it. A Goader's Taunt pushes all of you toward Rage, while Ogg, a Guarded
+brute, does the real damage.
+
+Kai's Rush stokes his Rage, and deep in Rage he can unleash Frenzy, which
+burns the Rage off. Lio can only Soothe wounds when he isn't angry; his Hum
+calms an ally and his Swat riles himself. Ena's Shoot steadies her, and in
+deep Focus her Pierce hits hard and true, at the cost of some of that
+Focus. Anyone can Breathe to calm down, at the cost of a turn.

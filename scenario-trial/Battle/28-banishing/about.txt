@@ -1,0 +1,12 @@
+name: Banishing
+description: A Revenant too tough to kill by hand, and a rite that ends it. Keep the chanter going.
+difficulty: 5
+
+The Revenant has more health than you could take off in a day, and two
+Ghouls fight beside it. But it can be Banished, and when it dies the fight
+is won.
+
+Mira's rite (her Progression) grows with each Chant. At 5 she can Banish
+the Revenant, which never misses. Its Wail breaks her concentration and
+takes 2 off the rite when it lands on her. Doran's Hack and Jab can
+Break a Guard when they overlap. Fen Mends and Raises with MP.

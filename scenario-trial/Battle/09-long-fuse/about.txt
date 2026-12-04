@@ -1,0 +1,16 @@
+name: Long Fuse
+description: Two chanters whose Dirge takes an age to wind up and then hits all of you at once.
+difficulty: 3
+
+Ulla and Vey sing a Dirge. It takes a long time to wind up, and when it
+lands it hits every one of you at once, and no Guard stops it. You can see
+each one coming under "Coming up", and exactly when it lands.
+
+A chanter that is knocked out before its Dirge lands never finishes it.
+The Keeper is tough, hits hard, and can Shelter a chanter so that blows
+landing on it do nothing for a moment.
+
+Kade can Strike, or Lunge, which is weaker but lands almost at once.
+Ise can Freeze a foe for MP: everything it has in the air waits, and
+carries on afterwards. Ise can Lunge too. Tam can Ward all of you for a
+moment, so nothing reaches you, or Mend one of you, both for MP, or Strike.

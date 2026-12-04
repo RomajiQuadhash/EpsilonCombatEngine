@@ -1,0 +1,78 @@
+// Carrion: ghouls that feed on the fallen. Every hero can die, and a death loses the fight.
+// A knocked out hero isn't safe: a ghoul's Feast makes it bleed from 0, and a tenth of its maximum below 0 it dies.
+// A revive starts the health fresh, so it ends the bleed. So does keeping the damage from landing at all.
+// The trade-off: Tamsin's Raise brings a hero back but is slow and dear; her Shroud makes a fallen hero Intangible,
+// quickly and cheaply, which keeps it alive but not in the fight. Ivo's Rouse is free and slower still.
+// Every turn spent on the fallen is a turn the ghouls aren't losing health.
+{
+  "choices": [
+    // ---- Heroes ----
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      "name": "Execute", "targets": "OneOpponent", "windup": 9, "delayAfter": 8, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 40 } ] } ]
+    },
+    {
+      "name": "Raise", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 6, "delayAfter": 8, "bias": 40,
+      "costs": [ { "meter": "MP", "amount": 5 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 50 } ] } ]
+    },
+    {
+      // Free, but slow, and back with little health.
+      "name": "Rouse", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 10, "delayAfter": 8, "bias": 30,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Revive", "health": 30 } ] } ]
+    },
+    {
+      // A fallen hero made Intangible can't be fed on: a Feast's bleed deals nothing while it lasts.
+      // It doesn't bring the hero back. Its worth is in what it stops, which the AI can't see, hence the bias.
+      "name": "Shroud", "targets": "OneAlly", "targetState": "KnockedOut", "windup": 1, "delayAfter": 4, "bias": 25,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ApplyStatus", "status": "Intangible", "duration": 16 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 6, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 2 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 36, "duration": 8, "ticks": 4 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 },
+    // ---- The ghouls ----
+    {
+      // Only on a knocked out hero, who bleeds from 0 and dies a tenth of its maximum below 0 unless brought back or shrouded first.
+      "name": "Feast", "targets": "OneOpponent", "targetState": "KnockedOut", "windup": 5, "ownTime": 10, "delayAfter": 6, "bias": 20,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "Bleed", "power": 20, "duration": 10, "ticks": 5 } ] } ]
+    },
+    {
+      "name": "Claw", "targets": "OneOpponent", "windup": 3, "ownTime": 6, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 26, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Slam", "targets": "OneOpponent", "windup": 6, "delayAfter": 7, "accuracy": "17/20",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 34 } ] } ]
+    }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Rook", "player": true, "ai": "PLAYER", "canBeKilled": true, "health": 140, "speed": 10, "defense": 12, "guard": 14, "attack": 12, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Execute", "Wait" ] },
+    { "name": "Ivo", "player": true, "ai": "PLAYER", "canBeKilled": true, "health": 105, "speed": 13, "defense": 10, "guard": 10, "attack": 11, "precision": 11, "evasion": 12,
+      "choices": [ "Strike", "Jab", "Rouse", "Wait" ] },
+    { "name": "Tamsin", "player": true, "ai": "PLAYER", "canBeKilled": true, "health": 105, "speed": 11, "defense": 9, "guard": 8, "attack": 9, "precision": 10, "evasion": 10,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 5 },
+      "choices": [ "Raise", "Shroud", "Mend", "Jab", "Wait" ] },
+    { "name": "Ghoul", "health": 110, "speed": 12, "defense": 10, "guard": 8, "attack": 11, "precision": 11, "evasion": 11, "firstTurnDelay": 27,
+      "choices": [ "Feast", "Claw" ] },
+    { "name": "Ghast", "health": 110, "speed": 12, "defense": 10, "guard": 8, "attack": 11, "precision": 11, "evasion": 11, "firstTurnDelay": 33,
+      "choices": [ "Feast", "Claw" ] },
+    { "name": "Gravewight", "health": 170, "speed": 9, "defense": 12, "guard": 14, "attack": 12, "precision": 10, "evasion": 8,
+      "choices": [ "Slam", "Claw" ] }
+  ]
+}

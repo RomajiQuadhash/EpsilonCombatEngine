@@ -1,0 +1,12 @@
+name: Gag Order
+description: Casters against casters, and both sides can Silence. Whoever keeps the other quiet wins.
+difficulty: 4
+
+Pyre and Cinder throw fire that costs MP: Hellfire on all of you, Sear on
+one. The Muzzler heals their side with MP, and Hushes your casters for
+free. A Silenced fighter can't spend any MP until it wears off.
+
+Tess has Flare, on every enemy, and Bolt, on one, and both cost MP. Orin
+Mends and Raises with MP, and can Gag an enemy for free. Vex has no MP at
+all, only Gag and Stab, which also means a Silence does nothing to her.
+A Gag ends early if whoever cast it goes down.

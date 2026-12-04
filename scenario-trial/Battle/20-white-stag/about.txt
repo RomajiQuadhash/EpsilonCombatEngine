@@ -1,0 +1,15 @@
+name: The White Stag
+description: A hunt. Kill the Stag and the wolves scatter, but the Stag keeps mending.
+difficulty: 5
+
+The Stag can be killed, and if it dies the hunt is won, whatever its wolves
+are doing. Knocked out, it is only down, and then the wolves would have to go
+down too. Only a bleed kills: a bleeding Stag's health can fall below 0, and a
+tenth of its maximum below 0 it dies.
+
+The Stag mends itself, over and over, and its two wolves tear at whoever is
+closest.
+
+Lio's Barb makes its target bleed, and his Shot is quick. Sefa's Hex Curses a
+target for a while, and healing can't reach a Cursed one; she can also Mend.
+Gunnar hits hard and can take a beating.

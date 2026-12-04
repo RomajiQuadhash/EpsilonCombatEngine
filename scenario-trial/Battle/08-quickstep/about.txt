@@ -1,0 +1,15 @@
+name: Quickstep
+description: A fast, slippery skirmisher that sets the pace for everyone, with two brutes behind it.
+difficulty: 3
+
+Flit is three times as fast as anyone else here, and Speed is measured
+against the fastest fighter. While Flit is up, every windup and delay but
+its own is stretched to three times as long: yours, and the brutes' too.
+Its Needles are small, but they never stop coming.
+
+Flit has little health and a lot of Evasion. Brack and Dunn are slow,
+tough and easy to hit, and their Mauls hurt.
+
+Vale can Strike, or Sweep all three at once. Rin can Aim, a slow shot
+that is hard to dodge. Moss can Snare one foe to a quarter of its speed
+for a while, or Mend an ally, both for MP. All three can Jab.

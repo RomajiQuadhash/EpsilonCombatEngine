@@ -1,0 +1,14 @@
+name: Blight
+description: Curses that shut out healing, and rot that needs healing. Heal when it can land.
+difficulty: 3
+
+The Blightmother lays Curses. Healing can't reach a Cursed hero: healing over
+time that runs through a Curse loses the part that lands inside it, and an
+instant heal on a Cursed hero is lost whole. Her Rotlings' bites rot slowly
+and deeply, so the heroes need healing, and a lot of it.
+
+A Curse ends early if the Blightmother goes down.
+
+Sola's Mend is cheap and heals over a long time; her Salve is dear and heals
+at once. Pell's Gag Silences an enemy, and the Curse costs MP. Thane and Pell
+are the ones who do the damage.

@@ -1,0 +1,15 @@
+name: The Pilgrim
+description: Brigands after a pilgrim who can't fight back and can die. Her death loses.
+difficulty: 3
+
+Nell is a pilgrim, and she walks with you but doesn't fight. She can be killed,
+and if she dies the fight is lost. The brigands know it.
+
+Their knives make a wound bleed. A bleeding pilgrim's health can fall below 0,
+and a tenth of her maximum below 0 she dies. Two knives on her at once are more
+than she can take.
+
+Kesh's Shelter makes an ally Intangible for a while: no damage reaches her,
+not even a bleed. Ilse's Mend heals over time and her Staunch heals at once.
+Varo is the one who hits hardest. Every turn spent keeping Nell alive is a
+turn the brigands aren't losing health.

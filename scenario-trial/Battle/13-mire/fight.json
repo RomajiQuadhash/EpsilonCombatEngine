@@ -1,0 +1,73 @@
+// Mire: a bog hag who sinks the heroes, and two gators that keep coming.
+// The Hag's Mire takes every hero's Speed down to half, for a while, and two at once to a third (Mires add up; the stretch stops at three times, MaxDelayMagnitude).
+// Speed stretches a windup and the delay after, but never an attack's own time. So the slower the heroes are, the better the long attacks
+// whose time is mostly their own (Barrage, Chant) do against the quick ones whose time is mostly windup and delay (Strike, Jab, Mend):
+// at full speed a Strike deals more for the time it takes than a Barrage, and at a third of it the Barrage deals half again as much.
+// A hero in a long attack is also tied up in it, though, and can't answer what comes in the meantime.
+// Knocking the Hag out first ends the Mires (they end when she is down) but she sits behind the gators' jaws.
+{
+  "choices": [
+    {
+      // Quick: most of its time is windup and delay, which a Mire stretches
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "ownTime": 6, "delayAfter": 5, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Long: almost all of its time is its own, which no Speed changes. Three hits, one after another.
+      "name": "Barrage", "targets": "OneOpponent", "windup": 1, "ownTime": 18, "delayAfter": 1, "accuracy": "9/10",
+      "beats": [
+        { "offset": 0, "effects": [ { "type": "DamageOverTime", "power": 14, "duration": 6, "ticks": 3 } ] },
+        { "offset": 6, "effects": [ { "type": "DamageOverTime", "power": 14, "duration": 6, "ticks": 3 } ] },
+        { "offset": 12, "effects": [ { "type": "DamageOverTime", "power": 14, "duration": 6, "ticks": 3 } ] }
+      ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 6, "delayAfter": 5, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 36, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // The long heal: every hero a little, over a long own time. Costs the same as Mend.
+      "name": "Chant", "targets": "AllAllies", "windup": 1, "ownTime": 18, "delayAfter": 1, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 24, "duration": 18, "ticks": 6 } ] } ]
+    },
+    {
+      // Every hero's Speed to half for a while. Mires add up, to a third with two. They end when the Hag is down.
+      "name": "Mire", "targets": "AllOpponents", "windup": 3, "delayAfter": 6, "accuracy": "17/20", "bias": 20,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": -1, "duration": 40, "endsWhenUserDown": true } ] } ]
+    },
+    {
+      "name": "Hex", "targets": "OneOpponent", "windup": 2, "ownTime": 6, "delayAfter": 5, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 22, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Chomp", "targets": "OneOpponent", "windup": 4, "ownTime": 6, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 6, "ticks": 3 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "foe": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Fenn", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 11, "guard": 15, "attack": 11, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Barrage", "Jab", "Wait" ] },
+    { "name": "Ivo", "player": true, "ai": "PLAYER", "health": 115, "speed": 10, "defense": 10, "guard": 13, "attack": 10, "precision": 11, "evasion": 10,
+      "choices": [ "Strike", "Barrage", "Jab", "Wait" ] },
+    { "name": "Pip", "player": true, "ai": "PLAYER", "health": 100, "speed": 10, "defense": 9, "guard": 12, "attack": 9, "precision": 10, "evasion": 11,
+      "mp": { "initial": 9, "max": 12, "gain": 1, "every": 7 },
+      "choices": [ "Mend", "Chant", "Jab", "Wait" ] },
+    { "name": "Hag", "health": 150, "speed": 10, "defense": 9, "attack": 10, "precision": 11, "evasion": 10, "ai": "foe", "firstTurnDelay": 4,
+      "choices": [ "Mire", "Hex" ] },
+    { "name": "Snap", "health": 170, "speed": 10, "defense": 11, "guard": 15, "attack": 10, "precision": 10, "evasion": 8, "ai": "foe", "firstTurnDelay": 20,
+      "choices": [ "Chomp" ] },
+    { "name": "Gnash", "health": 170, "speed": 10, "defense": 11, "guard": 15, "attack": 10, "precision": 10, "evasion": 8, "ai": "foe", "firstTurnDelay": 26,
+      "choices": [ "Chomp" ] }
+  ]
+}

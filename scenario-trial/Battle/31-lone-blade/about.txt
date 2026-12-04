@@ -1,0 +1,12 @@
+name: Lone Blade
+description: One swordswoman against six thugs. She is better than each of them, not all of them.
+difficulty: 2
+
+Vale stands alone in the alley. Her Evasion is her armor: a thug's Club hits
+her about half the time, and most of those hits are Barely ones. But there are
+six of them, and each Sand cuts her Evasion for a while. Sands pile up, down
+to a third of it.
+
+Cut drops one thug at a time. Whirl swings at all six, each rolling on its
+own, and a hit takes about a third of a thug's health. Dance doubles her
+Evasion for a while. Breathe heals her, and costs MP that comes back slowly.

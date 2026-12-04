@@ -1,0 +1,16 @@
+name: Weak Spot
+description: Two knights whose Guards shrug off almost everything. Almost.
+difficulty: 5
+
+Bulwark and Rampart stand behind Guards so thick that damage over time barely
+gets through. A Direct hit is different: its bonus is instant damage, and no
+Guard stops that. A hit is Direct when both of its quality rolls succeed, and
+the higher the hit rate, the likelier they are.
+
+Ines's Needle is light, but aimed well: most of her hits are Direct, and Aim
+doubles her Precision for a while. Odo's Maul is the heaviest hit you have.
+Any hit Staggers a knight's Guard, and a second one that starts while the
+first is still running Breaks it. Pell can Bless an ally, doubling their
+Precision, or Mend them, for MP.
+
+A knight's Glare halves a hero's Precision for a while.

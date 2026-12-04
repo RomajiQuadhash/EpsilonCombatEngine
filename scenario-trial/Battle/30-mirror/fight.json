@@ -1,0 +1,54 @@
+// Mirror: two duelists against their exact doubles. Same health, same stats, same choices, same first turns.
+// Nothing tilts the fight but the decisions, and the rolls. The rival pair is an AI at the same temperature as the default one,
+// so with --auto this is the AI against itself and should come out near even.
+// The choices are built around hit quality. Lunge has accuracy 2: against an equal Evasion its hit rate is 200%, so it always hits Directly,
+// and its Direct bonus is instant damage that no Guard answers. Haymaker hits far harder but can miss, and a Barely hit loses three tenths.
+// Feint and Parry move the odds: one lowers a target's Evasion, the other raises the user's own.
+{
+  "choices": [
+    {
+      // Always Direct against an equal Evasion. Its power is small, but two fifths of it comes again as instant damage.
+      "name": "Lunge", "targets": "OneOpponent", "windup": 2, "ownTime": 4, "delayAfter": 4, "accuracy": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 16, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      "name": "Haymaker", "targets": "OneOpponent", "windup": 6, "ownTime": 6, "delayAfter": 6, "accuracy": "3/4", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 44, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 3, "delayAfter": 3,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 3, "ticks": 1 } ] } ]
+    },
+    {
+      // Halves the target's Evasion: a Haymaker then lands far more often, and well.
+      "name": "Feint", "targets": "OneOpponent", "windup": 1, "delayAfter": 4, "accuracy": "3/2", "bias": 14,
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "Evasion", "ratioChange": -1, "duration": 20 } ] } ]
+    },
+    {
+      // Doubles the user's own Evasion: the other side's Haymakers mostly miss, and even Lunge drops to Normal hits.
+      "name": "Parry", "targets": "Self", "windup": 1, "delayAfter": 4, "bias": 12,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Evasion", "ratioChange": 1, "duration": 16 } ] } ]
+    },
+    {
+      // Half again the user's Defense: a brawler's answer to Lunges, which Parry can't fully stop.
+      "name": "Brace", "targets": "Self", "windup": 1, "delayAfter": 4, "bias": 10,
+      "beats": [ { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Defense", "ratioChange": "1/2", "duration": 16 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    // The same settings under another name, so the rivals get a commander of their own
+    "rival": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Tam", "player": true, "ai": "PLAYER", "health": 130, "speed": 12, "defense": 10, "guard": 10, "attack": 11, "precision": 12, "evasion": 12, "firstTurnDelay": 26,
+      "choices": [ "Lunge", "Feint", "Parry", "Wait" ] },
+    { "name": "Oren", "player": true, "ai": "PLAYER", "health": 160, "speed": 10, "defense": 12, "guard": 12, "attack": 12, "precision": 10, "evasion": 10, "firstTurnDelay": 30,
+      "choices": [ "Haymaker", "Jab", "Brace", "Wait" ] },
+    { "name": "Mat", "ai": "rival", "health": 130, "speed": 12, "defense": 10, "guard": 10, "attack": 11, "precision": 12, "evasion": 12, "firstTurnDelay": 26,
+      "choices": [ "Lunge", "Feint", "Parry", "Wait" ] },
+    { "name": "Nero", "ai": "rival", "health": 160, "speed": 10, "defense": 12, "guard": 12, "attack": 12, "precision": 10, "evasion": 10, "firstTurnDelay": 30,
+      "choices": [ "Haymaker", "Jab", "Brace", "Wait" ] }
+  ]
+}

@@ -1,0 +1,15 @@
+name: Tempo Thief
+description: A thief that steals your speed with every touch, and hands it to its thralls.
+difficulty: 3
+
+The Thief's Siphon is a light hit that takes a third off your Speed and
+adds half to its own, for a while. Siphons add up, on both ends. It can
+also Quicken one of its Thralls, Grub and Mott, who Hack hard.
+
+Speed is measured against the fastest fighter. The faster the Thief gets,
+the longer every windup and delay of yours stretches, up to three times as
+long as written.
+
+Bram can Strike. Pell can Siphon too, and take speed back the same way.
+Sol can Rally all of you, half again your Speed for a while, or Mend one of
+you, both for MP. All three can Jab.

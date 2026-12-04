@@ -1,0 +1,68 @@
+// Powder Keg: a deadline. The Keg's first turn comes at a fixed time (its firstTurnDelay), and on that turn it Blasts, which ends the heroes.
+// Its turn card is already on the timeline from the start, so nothing that changes Speed moves it. What does:
+// - Freeze: Paused holds a turn card and lets it go afterwards with the time it had left, so each Freeze pushes the Blast back by its length;
+// - Smother: Unaware makes a turn that comes while it lasts pass, and gives a new one only when it ends, so it has to be covering the moment;
+// - or knock it out first: it has a lot of health and a Guard, and the two Sappers hit whoever gets close.
+// Rally speeds every hero up, which puts more hero turns before the deadline, and stretches the Sappers' since the heroes are then the fastest.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 4, "ownTime": 8, "delayAfter": 6, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Paused for 15: holds the Keg's turn, and so the Blast, for that long. Refused if it is already Paused.
+      // Its worth is time, which the AI can't see from damage alone, hence the bias.
+      "name": "Freeze", "targets": "OneOpponent", "windup": 2, "delayAfter": 6, "accuracy": "9/10", "bias": 15,
+      "costs": [ { "meter": "MP", "amount": 4 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Paused", "duration": 15 } ] } ]
+    },
+    {
+      // Unaware for 20: only worth anything if the Keg's turn comes while it lasts. Then the turn passes, and the next comes when it ends.
+      "name": "Smother", "targets": "OneOpponent", "windup": 2, "delayAfter": 6, "accuracy": "9/10", "bias": 10,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "ApplyStatus", "status": "Unaware", "duration": 20 } ] } ]
+    },
+    {
+      // Half again every hero's Speed for a while
+      "name": "Rally", "targets": "AllAllies", "windup": 2, "delayAfter": 6, "bias": 12,
+      "costs": [ { "meter": "MP", "amount": 4 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": "1/2", "duration": 40 } ] } ]
+    },
+    {
+      // The Keg's only choice. Instant damage to every hero, far more than any of them has.
+      "name": "Blast", "targets": "AllOpponents", "windup": 1, "delayAfter": 60,
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "InstantDamage", "power": 2000 } ] } ]
+    },
+    {
+      "name": "Pick", "targets": "OneOpponent", "windup": 3, "ownTime": 6, "delayAfter": 6, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 30, "duration": 6, "ticks": 3 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 4 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "foe": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Odo", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 11, "guard": 15, "attack": 11, "precision": 10, "evasion": 9, "firstTurnDelay": 10,
+      "choices": [ "Strike", "Jab", "Wait" ] },
+    { "name": "Rue", "player": true, "ai": "PLAYER", "health": 105, "speed": 10, "defense": 10, "guard": 12, "attack": 10, "precision": 11, "evasion": 11, "firstTurnDelay": 12,
+      "mp": { "initial": 8, "max": 12, "gain": 1, "every": 6 },
+      "choices": [ "Freeze", "Smother", "Jab", "Wait" ] },
+    { "name": "Bix", "player": true, "ai": "PLAYER", "health": 110, "speed": 10, "defense": 10, "guard": 12, "attack": 10, "precision": 10, "evasion": 10, "firstTurnDelay": 14,
+      "mp": { "initial": 4, "max": 10, "gain": 1, "every": 8 },
+      "choices": [ "Strike", "Rally", "Jab", "Wait" ] },
+    // Its one and only turn is the Blast, at 110 unless something holds it back
+    { "name": "Keg", "health": 190, "speed": 10, "defense": 12, "guard": 15, "evasion": 5, "ai": "foe", "firstTurnDelay": 110,
+      "choices": [ "Blast" ] },
+    { "name": "Spade", "health": 120, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 9, "ai": "foe", "firstTurnDelay": 20,
+      "choices": [ "Pick" ] },
+    { "name": "Fuse", "health": 120, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 9, "ai": "foe", "firstTurnDelay": 25,
+      "choices": [ "Pick" ] }
+  ]
+}

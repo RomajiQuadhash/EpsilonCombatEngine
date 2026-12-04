@@ -1,0 +1,71 @@
+// Quickstep: a fast, fragile skirmisher with two slow brutes behind it.
+// Speed is measured against the fastest combatant. Flit has speed 30 and everyone else about 10, so while Flit is up
+// every other windup and delay is stretched to three times as written (the most it can be, MaxDelayMagnitude): the brutes' as well as the heroes'.
+// Flit itself has little health but a lot of Evasion, so it is hard to pin down. Knock it out, or Snare it below the heroes' speed,
+// and the heroes are the fastest again: their own times go back to as written, and the brutes are only a little slower than them.
+// Or ignore it and hit the brutes, which are easy to hit, while Flit's Needles keep coming.
+{
+  "choices": [
+    {
+      "name": "Strike", "targets": "OneOpponent", "windup": 3, "ownTime": 8, "delayAfter": 5, "accuracy": "9/10", "missAnimation": "Whiff", "missAnimationTime": 2,
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 34, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Every opponent at once, weaker, but each target gets its own roll, so it is a way to catch Flit among the others
+      "name": "Sweep", "targets": "AllOpponents", "windup": 4, "ownTime": 6, "delayAfter": 6, "accuracy": "4/5",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 14, "duration": 6, "ticks": 3 } ] } ]
+    },
+    {
+      // Aimed shot: accuracy well above 1, so it hits through Flit's Evasion more often than the others, and against the brutes it is often a Direct Hit
+      "name": "Aim", "targets": "OneOpponent", "windup": 5, "delayAfter": 5, "accuracy": "8/5",
+      "beats": [ { "effects": [ { "type": "InstantDamage", "power": 24 } ] } ]
+    },
+    {
+      "name": "Jab", "targets": "OneOpponent", "windup": 1, "ownTime": 4, "delayAfter": 3, "accuracy": "19/20",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 12, "duration": 4, "ticks": 2 } ] } ]
+    },
+    {
+      // Speed to a quarter for a while. On Flit that takes it from 30 to 7.5, below the heroes, so the heroes are the fastest again.
+      // Its worth is time, which the AI can't see from damage alone, hence the bias.
+      "name": "Snare", "targets": "OneOpponent", "windup": 2, "delayAfter": 4, "accuracy": "6/5", "bias": 30,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": -3, "duration": 30 } ] } ]
+    },
+    {
+      "name": "Mend", "targets": "OneAlly", "windup": 2, "ownTime": 8, "delayAfter": 5, "bias": 4,
+      "costs": [ { "meter": "MP", "amount": 3 } ],
+      "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
+    },
+    {
+      // Flit's sting: small, quick, and it comes often
+      "name": "Needle", "targets": "OneOpponent", "windup": 1, "ownTime": 2, "delayAfter": 3, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 10, "duration": 2, "ticks": 1 } ] } ]
+    },
+    {
+      // The brutes' attack
+      "name": "Maul", "targets": "OneOpponent", "windup": 6, "ownTime": 8, "delayAfter": 7, "accuracy": "9/10",
+      "beats": [ { "effects": [ { "type": "DamageOverTime", "power": 54, "duration": 8, "ticks": 4 } ] } ]
+    },
+    { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }
+  ],
+  "ai": {
+    "DEFAULT": { "temperature": 15 },
+    "foe": { "temperature": 15 }
+  },
+  "combatants": [
+    { "name": "Vale", "player": true, "ai": "PLAYER", "firstTurnDelay": 12, "health": 130, "speed": 10, "defense": 11, "guard": 15, "attack": 11, "precision": 10, "evasion": 9,
+      "choices": [ "Strike", "Sweep", "Jab", "Wait" ] },
+    { "name": "Rin", "player": true, "ai": "PLAYER", "firstTurnDelay": 10, "health": 100, "speed": 10, "defense": 9, "guard": 12, "attack": 10, "precision": 12, "evasion": 11,
+      "choices": [ "Aim", "Jab", "Wait" ] },
+    { "name": "Moss", "player": true, "ai": "PLAYER", "firstTurnDelay": 14, "health": 110, "speed": 10, "defense": 10, "guard": 12, "attack": 9, "precision": 11, "evasion": 10,
+      "mp": { "initial": 6, "max": 10, "gain": 1, "every": 8 },
+      "choices": [ "Snare", "Mend", "Jab", "Wait" ] },
+    // Three times the heroes' speed, so it sets the pace for everyone. Little health, a lot of Evasion.
+    { "name": "Flit", "health": 80, "speed": 30, "defense": 7, "attack": 10, "precision": 11, "evasion": 22, "ai": "foe", "firstTurnDelay": 10,
+      "choices": [ "Needle" ] },
+    { "name": "Brack", "health": 230, "speed": 8, "defense": 11, "attack": 10, "precision": 10, "evasion": 7, "ai": "foe", "firstTurnDelay": 24,
+      "choices": [ "Maul" ] },
+    { "name": "Dunn", "health": 230, "speed": 8, "defense": 11, "attack": 10, "precision": 10, "evasion": 7, "ai": "foe", "firstTurnDelay": 28,
+      "choices": [ "Maul" ] }
+  ]
+}
