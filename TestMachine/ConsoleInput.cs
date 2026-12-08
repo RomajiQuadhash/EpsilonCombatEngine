@@ -2,6 +2,7 @@ using Combat;
 using Combatants;
 using System.Numerics;
 using Timeline;
+using System.Diagnostics;
 
 namespace TestMachine
 {
@@ -18,8 +19,29 @@ namespace TestMachine
     /// <typeparam name="T">The numeric type used for the combat's timeline</typeparam>
     /// <param name="log">What writes the fight, which also keeps its lanes</param>
     /// <param name="lanes">True to draw every combatant's lane at the start of each turn</param>
-    internal sealed class ConsoleInput<T>(FightLog<T> log, bool lanes) : IPlayerInput<T> where T : INumber<T>
+    /// <param name="logging">True to log the fight details at the end of the fight</param>
+    internal sealed class ConsoleInput<T>(FightLog<T> log, bool lanes, bool logging) : IPlayerInput<T> where T : INumber<T>
     {
+        /// <summary>
+        /// If true, data is logged about the run so it can be added to a JSON record of the fight, for later analysis.
+        /// </summary>
+        public bool Logging { get; } = logging;
+        /// <summary>
+        /// Preliminary information about the run, updated as the run goes on. Merged with other information at the end.
+        /// </summary>
+        public LogRecord Record { get; private set; } = new LogRecord
+        {
+            Scenario = null, //Any null or empty values are filled in at the end, when the run is over and the final values are known
+            Ruleset = "",
+            TimelineNumberFormat = "",
+            Outcome = "",
+            Turns = 0,
+            TimeScale = null,
+            PromptSeconds = [],
+            QuestionMarkNUses = 0,
+            LanesUses = 0,
+            ComingUpUses = 0,
+        };
         public Candidate<T>? Choose(Combatant<T> clonedCombatant, Combat<T> simulationBase, IReadOnlyList<Candidate<T>> candidates)
         {
             string name = simulationBase.NameOf(clonedCombatant.UUID);
@@ -34,104 +56,145 @@ namespace TestMachine
             if (candidates.Count == 0)
             {
                 Console.WriteLine("   Nothing it can do. It waits.");
+                if (Logging)
+                {
+                    Record = Record with { Turns = Record.Turns + 1 }; //The combatant still had a turn, even if it did nothing and so there was no time spent prompting for it
+                }
                 return null;
             }
             Outcome<T> ifNothing = simulationBase.ForecastNothing();
             //Grouped by Choice, in the order the combatant lists them
             List<List<Candidate<T>>> actions = [.. candidates.GroupBy(candidate => candidate.Choice).Select(group => group.ToList())];
             Dictionary<Candidate<T>, string> predictions = candidates.ToDictionary(candidate => candidate, candidate => Predict(simulationBase, clonedCombatant.UUID, candidate, ifNothing));
-            while (true)
+            var sw = Stopwatch.StartNew();
+            try
             {
-                Console.WriteLine("   What does it do?");
-                for (int i = 0; i < actions.Count; i++)
+                while (true)
                 {
-                    Choice choice = actions[i][0].Choice;
-                    string detail = actions[i].Count == 1 ? $"{TargetsOf(simulationBase, actions[i][0])}{predictions[actions[i][0]]}" : $"pick one of {actions[i].Count} targets";
-                    Console.WriteLine($"   {i + 1,2}. {choice.Name,-14} {Timing(clonedCombatant, choice),-26} {detail}");
-                }
-                Console.WriteLine("   (?N: what choice N does, and its timeline   l: the timeline as it stands)");
-                //One button for knowing more, which opens a list of its own, so there aren't two buttons for every choice
-                DiscordButtons.Offer([.. actions.Select((group, i) => (group[0].Choice.Name, (i + 1).ToString())), ("About a choice", "?"), ("Timeline", "l")]);
-                AnswerKind answer = Ask(actions.Count, false, true, out int action);
-                if (answer == AnswerKind.NothingMore)
-                {
-                    return actions[0][0];
-                }
-                if (answer == AnswerKind.Lanes)
-                {
-                    log.PrintLanes(simulationBase);
-                    continue;
-                }
-                if (answer == AnswerKind.Which)
-                {
-                    Console.WriteLine("   About which choice?");
-                    DiscordButtons.Offer([.. actions.Select((group, i) => (group[0].Choice.Name, (i + 1).ToString())), ("Back", "0")]);
-                    //Here a plain number means "about that one", as ?N does
-                    AnswerKind which = Ask(actions.Count, true, false, out int about);
-                    if (which == AnswerKind.NothingMore)
+                    Console.WriteLine("   What does it do?");
+                    for (int i = 0; i < actions.Count; i++)
+                    {
+                        Choice choice = actions[i][0].Choice;
+                        string detail = actions[i].Count == 1 ? $"{TargetsOf(simulationBase, actions[i][0])}{predictions[actions[i][0]]}" : $"pick one of {actions[i].Count} targets";
+                        Console.WriteLine($"   {i + 1,2}. {choice.Name,-14} {Timing(clonedCombatant, choice),-26} {detail}");
+                    }
+                    Console.WriteLine("   (?N: what choice N does, and its timeline   l: the timeline as it stands)");
+                    //One button for knowing more, which opens a list of its own, so there aren't two buttons for every choice
+                    DiscordButtons.Offer([.. actions.Select((group, i) => (group[0].Choice.Name, (i + 1).ToString())), ("About a choice", "?"), ("Timeline", "l")]);
+                    AnswerKind answer = Ask(actions.Count, false, true, out int action);
+                    if (answer == AnswerKind.NothingMore)
                     {
                         return actions[0][0];
                     }
-                    if (which is AnswerKind.Pick or AnswerKind.About && about > 0)
+                    if (answer == AnswerKind.Lanes)
                     {
-                        Describe(simulationBase, clonedCombatant, actions[about - 1]);
+                        log.PrintLanes(simulationBase);
+                        if (Logging)
+                        {
+                            Record = Record with { LanesUses = Record.LanesUses + 1 };
+                        }
+                        continue;
                     }
-                    continue;
-                }
-                List<Candidate<T>> targets = actions[action - 1];
-                if (answer == AnswerKind.About)
-                {
-                    Describe(simulationBase, clonedCombatant, targets);
-                    continue;
-                }
-                if (targets.Count == 1)
-                {
-                    return targets[0];
-                }
-                while (true)
-                {
-                    Console.WriteLine($"   {targets[0].Choice.Name} at whom? (?N for the timeline if you took it at N)");
-                    for (int i = 0; i < targets.Count; i++)
+                    if (answer == AnswerKind.Which)
                     {
-                        Console.WriteLine($"   {i + 1,2}. {string.Join(", ", targets[i].TargetSlots.Select(simulationBase.NameOf)),-14} {predictions[targets[i]]}");
+                        Console.WriteLine("   About which choice?");
+                        DiscordButtons.Offer([.. actions.Select((group, i) => (group[0].Choice.Name, (i + 1).ToString())), ("Back", "0")]);
+                        //Here a plain number means "about that one", as ?N does
+                        AnswerKind which = Ask(actions.Count, true, false, out int about);
+                        if (which == AnswerKind.NothingMore)
+                        {
+                            return actions[0][0];
+                        }
+                        if (which is AnswerKind.Pick or AnswerKind.About && about > 0)
+                        {
+                            Describe(simulationBase, clonedCombatant, actions[about - 1]);
+                            if (Logging)
+                            {
+                                Record = Record with { QuestionMarkNUses = Record.QuestionMarkNUses + 1 };
+                            }
+                        }
+                        continue;
                     }
-                    Console.WriteLine("    0. back");
-                    List<string> targetNames = [.. targets.Select(target => string.Join(", ", target.TargetSlots.Select(simulationBase.NameOf)))];
-                    DiscordButtons.Offer([.. targetNames.Select((name, i) => (name, (i + 1).ToString())), ("Preview", "?"), ("Back", "0")]);
-                    AnswerKind answerTarget = Ask(targets.Count, true, false, out int target);
-                    if (answerTarget == AnswerKind.NothingMore)
+                    List<Candidate<T>> targets = actions[action - 1];
+                    if (answer == AnswerKind.About)
+                    {
+                        Describe(simulationBase, clonedCombatant, targets);
+                        if (Logging)
+                        {
+                            Record = Record with { QuestionMarkNUses = Record.QuestionMarkNUses + 1 };
+                        }
+                        continue;
+                    }
+                    if (targets.Count == 1)
                     {
                         return targets[0];
                     }
-                    if (answerTarget == AnswerKind.Which)
+                    while (true)
                     {
-                        Console.WriteLine("   Preview at whom?");
-                        DiscordButtons.Offer([.. targetNames.Select((name, i) => (name, (i + 1).ToString())), ("Back", "0")]);
-                        //Here a plain number means "preview that one", as ?N does
-                        AnswerKind which = Ask(targets.Count, true, false, out int previewed);
-                        if (which == AnswerKind.NothingMore)
+                        Console.WriteLine($"   {targets[0].Choice.Name} at whom? (?N for the timeline if you took it at N)");
+                        for (int i = 0; i < targets.Count; i++)
+                        {
+                            Console.WriteLine($"   {i + 1,2}. {string.Join(", ", targets[i].TargetSlots.Select(simulationBase.NameOf)),-14} {predictions[targets[i]]}");
+                        }
+                        Console.WriteLine("    0. back");
+                        List<string> targetNames = [.. targets.Select(target => string.Join(", ", target.TargetSlots.Select(simulationBase.NameOf)))];
+                        DiscordButtons.Offer([.. targetNames.Select((name, i) => (name, (i + 1).ToString())), ("Preview", "?"), ("Back", "0")]);
+                        AnswerKind answerTarget = Ask(targets.Count, true, false, out int target);
+                        if (answerTarget == AnswerKind.NothingMore)
                         {
                             return targets[0];
                         }
-                        if (which is AnswerKind.Pick or AnswerKind.About && previewed > 0)
+                        if (answerTarget == AnswerKind.Which)
                         {
-                            Preview(simulationBase, targets[previewed - 1]);
+                            Console.WriteLine("   Preview at whom?");
+                            DiscordButtons.Offer([.. targetNames.Select((name, i) => (name, (i + 1).ToString())), ("Back", "0")]);
+                            //Here a plain number means "preview that one", as ?N does
+                            AnswerKind which = Ask(targets.Count, true, false, out int previewed);
+                            if (which == AnswerKind.NothingMore)
+                            {
+                                return targets[0];
+                            }
+                            if (which is AnswerKind.Pick or AnswerKind.About && previewed > 0)
+                            {
+                                Preview(simulationBase, targets[previewed - 1]);
+                                if (Logging)
+                                {
+                                    Record = Record with { QuestionMarkNUses = Record.QuestionMarkNUses + 1 };
+                                }
+                            }
+                            continue;
                         }
-                        continue;
+                        if (answerTarget == AnswerKind.About && target > 0)
+                        {
+                            Preview(simulationBase, targets[target - 1]);
+                            if (Logging)
+                            {
+                                Record = Record with { QuestionMarkNUses = Record.QuestionMarkNUses + 1 };
+                            }
+                            continue;
+                        }
+                        if (answerTarget == AnswerKind.Pick && target > 0)
+                        {
+                            return targets[target - 1];
+                        }
+                        break;
                     }
-                    if (answerTarget == AnswerKind.About && target > 0)
+                }
+            }
+            finally
+            {
+                sw.Stop();
+                if (Logging)
+                {
+                    Record = Record with
                     {
-                        Preview(simulationBase, targets[target - 1]);
-                        continue;
-                    }
-                    if (answerTarget == AnswerKind.Pick && target > 0)
-                    {
-                        return targets[target - 1];
-                    }
-                    break;
+                        PromptSeconds = [.. Record.PromptSeconds, sw.Elapsed.TotalSeconds],
+                        Turns = Record.Turns + 1
+                    };
                 }
             }
         }
+ 
         /// <summary>
         /// Says what a choice does in full, and with one target draws the lanes as they would be if it were taken.
         /// </summary>
