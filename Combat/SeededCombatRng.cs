@@ -11,18 +11,18 @@ namespace Combat
     /// </summary>
     /// <remarks>Claude written, Romaji approved after formatting changes.</remarks>
     /// <param name="seed">What every result comes from. The same seed gives the same results in the same order</param>
-    public class SeededCombatRng(int seed) : ICombatRng
+    public class SeededCombatRng(ulong seed) : ICombatRng
     {
         private readonly Xoshiro256StarStar _random = new(unchecked((uint)seed));
         /// <summary>
         /// The seed this was made with.
         /// </summary>
-        public int Seed { get; } = seed;
+        public ulong Seed { get; } = seed;
 
         /// <summary>
         /// Makes one with a seed nobody chose. This is the one place .NET's own randomness is used, and only to pick the seed, which Seed then says.
         /// </summary>
-        public SeededCombatRng() : this(Random.Shared.Next())
+        public SeededCombatRng() : this((ulong)Random.Shared.NextInt64())
         {
         }
         public bool Roll(double p, ReasonForRNG reason)

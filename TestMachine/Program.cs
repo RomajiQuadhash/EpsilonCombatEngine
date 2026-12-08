@@ -175,7 +175,7 @@ namespace TestMachine
                 Console.WriteLine($"Couldn't read {scenario.FightPath}: {e.Message}");
                 return null;
             }
-            int seed = settings.Seed ?? scenario.Seed ?? Random.Shared.Next();
+            ulong seed = (ulong)(settings.Seed ?? scenario.Seed ?? Random.Shared.NextInt64()); //Technically, this leaves out the upper half of ulong, but there's so many seeds that it doesn't matter some that are never used. The seed is only for making the same fight happen again, not for security.
             Console.WriteLine();
             Console.WriteLine($"=== {scenario.Name} === (seed {seed}, {(typeof(T) == typeof(int) ? "int" : typeof(T).Name.ToLowerInvariant())} timeline, {tuning} rules{(auto ? ", AI playing" : "")})");
             if (goal is not null)

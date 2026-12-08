@@ -199,7 +199,7 @@ public class CommanderTests
     [Fact(DisplayName = "With a hard line set and something above it, the scoring commander never picks below it, however hot it runs")]
     public void HardLineDropsWhatIsBelowIt()
     {
-        for (int seed = 1; seed <= 15; seed++)
+        for (ulong seed = 1; seed <= 15; seed++)
         {
             Combat<int> combat = new(new SeededCombatRng(seed));
             StatModificationMeter<int> enemyDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
