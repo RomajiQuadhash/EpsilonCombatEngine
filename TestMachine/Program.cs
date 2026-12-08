@@ -13,7 +13,8 @@ namespace TestMachine
     /// It is not a game, and nothing should depend on it: a game talks to Combat.
     /// </summary>
     /// <remarks>
-    /// Usage: TestMachine [scenario folder or config.json] [--auto] [--seed N] [--exact] [--int|--double] [--tuning name] [--time-scale k] [--lanes] [--discord] [--describe]
+    /// Usage: TestMachine [scenario folder or config.json] [--auto] [--seed N] [--exact] [--int|--double] [--tuning name] [--time-scale k] 
+    ///                     [--lanes] [--discord] [--log]
     /// With no path it shows the menu of scenarios found in the "scenario" folder, or plays fight.json next to the program if there is no such folder.
     /// A scenario folder holds fight.json and about.txt (see Scenario). A config file inside a scenario folder is played as that scenario.
     /// --auto lets an AI play the players too. --seed N plays with that seed in place of the scenario's own or a random one.
@@ -30,6 +31,7 @@ namespace TestMachine
     /// Names joined with + (--tuning guard-brittle+bleed-deep) fuse rulesets that change different numbers into one.
     /// --time-scale k shows every time multiplied by k, on a floating point timeline, to try out a bigger or smaller time unit without changing the fight (see TimeDisplay).
     /// Every option can also be changed from the menu, so the program can be started by double-clicking it, with no arguments at all.
+    /// --log leaves a "@@facts" line in the log after the run, a JSON version of LogRecord, for adding with player information to make a JSON record of the fight.
     /// Claude written, Romaji approved
     /// </remarks>
     internal class Program
@@ -45,24 +47,25 @@ namespace TestMachine
             }
             DiscordButtons.On = args.Contains("--discord");
             LaneDescription.On = args.Contains("--describe");
+            bool logging = args.Contains("--log");
             try
             {
                 if (path is not null)
                 {
-                    return Play(ScenarioAt(path), settings, rulesets, false) is null ? 1 : 0;
+                    return Play(ScenarioAt(path), settings, rulesets, false,logging) is null ? 1 : 0;
                 }
                 string? root = ScenarioMenu.FindRoot();
                 if (root is null)
                 {
                     Console.WriteLine($"There is no \"{ScenarioMenu.RootFolderName}\" folder here, so this is the sample fight.");
-                    TerminationType? ending = Play(new Scenario("Sample fight", "", null, "", Path.Combine(AppContext.BaseDirectory, "fight.json")), settings, rulesets, true);
+                    TerminationType? ending = Play(new Scenario("Sample fight", "", null, "", Path.Combine(AppContext.BaseDirectory, "fight.json")), settings, rulesets, true,logging);
                     WaitBeforeClosing();
                     return ending is null ? 1 : 0;
                 }
                 ScenarioMenu menu = ScenarioMenu.Load(root);
                 while (menu.Ask(settings) is Scenario picked)
                 {
-                    Play(picked, settings, rulesets, true);
+                    Play(picked, settings, rulesets, true,logging);
                     Console.WriteLine();
                     DiscordButtons.OfferContinue("Back to the menu");
                     Console.Write("Press Enter for the menu.");
@@ -116,8 +119,9 @@ namespace TestMachine
         /// Plays one scenario to its end, on a timeline of floating point times or of whole numbers.
         /// </summary>
         /// <param name="waitAfterTutorial">True to wait for Enter after the tutorial, so it can be read before the fight scrolls it away</param>
+        /// <param name="logging">True to log the fight details at the end of the fight</param>
         /// <returns>How the fight ended, or null if its config couldn't be read</returns>
-        static TerminationType? Play(Scenario scenario, PlaySettings settings, Rulesets rulesets, bool waitAfterTutorial)
+        static TerminationType? Play(Scenario scenario, PlaySettings settings, Rulesets rulesets, bool waitAfterTutorial,bool logging)
         {
             string tuning = settings.Tuning ?? scenario.Tuning ?? settings.DefaultRules;
             if (rulesets.Load(tuning, out string? problem) is not TuningConfig ruleset)
@@ -151,8 +155,8 @@ namespace TestMachine
                 Console.WriteLine($"Times are shown as they are: the time scale (x{settings.TimeScale}) is only for a floating point timeline, where it is exact.");
             }
             return settings.Floating
-                ? Play<double>(scenario, settings, tuning, ruleset.Goal, waitAfterTutorial)
-                : Play<int>(scenario, settings, tuning, ruleset.Goal, waitAfterTutorial);
+                ? Play<double>(scenario, settings, tuning, ruleset.Goal, waitAfterTutorial, logging)
+                : Play<int>(scenario, settings, tuning, ruleset.Goal, waitAfterTutorial, logging);
         }
         /// <summary>
         /// Plays one scenario to its end.
@@ -162,9 +166,11 @@ namespace TestMachine
         /// <returns>How the fight ended, or null if its config couldn't be read</returns>
         /// <param name="tuning">The name of the ruleset in use, for showing</param>
         /// <param name="goal">What the ruleset in use is for, for showing, or null if it doesn't say</param>
-        static TerminationType? Play<T>(Scenario scenario, PlaySettings settings, string tuning, string? goal, bool waitAfterTutorial) where T : INumber<T>
+        /// <param name="logging">True to log the fight details at the end of the fight</param>
+        static TerminationType? Play<T>(Scenario scenario, PlaySettings settings, string tuning, string? goal, bool waitAfterTutorial, bool logging) where T : INumber<T>
         {
             bool auto = settings.Auto;
+            LogRecord? baseRecord=null;
             CombatConfig config;
             try
             {
@@ -176,6 +182,24 @@ namespace TestMachine
                 return null;
             }
             ulong seed = (ulong)(settings.Seed ?? scenario.Seed ?? Random.Shared.NextInt64()); //Technically, this leaves out the upper half of ulong, but there's so many seeds that it doesn't matter some that are never used. The seed is only for making the same fight happen again, not for security.
+            if (logging)
+            {
+                baseRecord = new LogRecord
+                {
+                    Scenario = scenario.FightPath,
+                    Seed = seed,
+                    SetSeed = settings.Seed is not null || scenario.Seed is not null,
+                    Ruleset = tuning,
+                    TimelineNumberFormat = typeof(T) == typeof(int) ? "Integer" : "Double",
+                    Outcome = "",
+                    Turns = 0,
+                    TimeScale = settings.Floating ? (double?)settings.TimeScale : null,
+                    PromptSeconds = [],
+                    QuestionMarkNUses = 0,
+                    LanesUses = 0,
+                    ComingUpUses = 0
+                };
+            }
             Console.WriteLine();
             Console.WriteLine($"=== {scenario.Name} === (seed {seed}, {(typeof(T) == typeof(int) ? "int" : typeof(T).Name.ToLowerInvariant())} timeline, {tuning} rules{(auto ? ", AI playing" : "")})");
             if (goal is not null)
@@ -196,7 +220,7 @@ namespace TestMachine
             }
             Combat<T> combat = new(new SeededCombatRng(seed)) { PlayersCanEscape = true };
             FightLog<T> log = new(combat, settings.Exact);
-            ConsoleInput<T> input = new(log, settings.Lanes);
+            ConsoleInput<T> input = new(log, settings.Lanes, logging);
             //One commander for each different ai in the file, shared by every combatant that has it. With --auto the default AI stands in for the player
             Dictionary<string, AbstractCommander<T, Combatant<T>>> commanders = config.Combatants.Keys.Select(config.AiNameOf)
                 .Where(name => name != CombatConfig.NullAiName).Distinct().ToDictionary(name => name,
@@ -223,6 +247,14 @@ namespace TestMachine
             Console.WriteLine($"{endedAt,5} ==== {verdict}: {ending} at {endedAt} ".PadRight(60, '='));
             log.PrintEveryone(combat);
             Console.WriteLine($"The fight ended at {endedAt}: {ending}");
+            if (baseRecord is not null)
+            {
+                baseRecord = baseRecord with { Outcome = ending.ToString(), 
+                    UsedTime=endedAt, PromptSeconds=input.Record?.PromptSeconds ?? [], 
+                    Turns=input.Record?.Turns ?? 0, QuestionMarkNUses=input.Record?.QuestionMarkNUses ?? 0 ,
+                    LanesUses=input.Record?.LanesUses ?? 0, ComingUpUses=input.Record?.ComingUpUses ?? 0 };
+                Console.WriteLine($"@@facts {baseRecord.ToJson()}");
+            }
             return ending;
         }
     }
