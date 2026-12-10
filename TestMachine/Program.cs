@@ -178,7 +178,12 @@ namespace TestMachine
             }
             catch (Exception e) when (e is FormatException or IOException)
             {
-                Console.WriteLine($"Couldn't read {scenario.FightPath}: {e.Message}");
+                Console.WriteLine($"@@facts Couldn't read {scenario.FightPath}: {e.Message}"); //always censor the path from discord, since it is a local path and not a URL.
+                //Technically, this isn't the right format, but as soon as it sees "@@facts" the bot knows not to send it on discord.
+                if (DiscordButtons.On)
+                {
+                    Console.WriteLine("There is a critical error in the scenario file. Ask the administrator for help.");
+                }
                 return null;
             }
             ulong seed = (ulong)(settings.Seed ?? scenario.Seed ?? Random.Shared.NextInt64()); //Technically, this leaves out the upper half of ulong, but there's so many seeds that it doesn't matter some that are never used. The seed is only for making the same fight happen again, not for security.
