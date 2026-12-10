@@ -191,7 +191,7 @@ namespace TestMachine
             {
                 baseRecord = new LogRecord
                 {
-                    Scenario = scenario.FightPath,
+                    Scenario = Path.GetFileName(Path.GetDirectoryName(scenario.FightPath)) ?? scenario.Name, //The folder name is the scenario's unique name
                     Seed = seed,
                     SetSeed = settings.Seed is not null || scenario.Seed is not null,
                     Ruleset = tuning,
