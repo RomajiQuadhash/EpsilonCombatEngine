@@ -186,7 +186,7 @@ namespace TestMachine
                 }
                 return null;
             }
-            ulong seed = (ulong)(settings.Seed ?? scenario.Seed ?? Random.Shared.NextInt64()); //Technically, this leaves out the upper half of ulong, but there's so many seeds that it doesn't matter some that are never used. The seed is only for making the same fight happen again, not for security.
+            ulong seed = (ulong)(settings.Seed ?? scenario.Seed ?? Random.Shared.NextInt64()); //Technically, this leaves out the upper half of ulong, but there's so many seeds that can occur (Over 9 quintillion) that it doesn't matter some that are never used. The seed is only for making the same fight happen again, not for security.
             if (logging)
             {
                 baseRecord = new LogRecord
