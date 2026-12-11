@@ -12,7 +12,8 @@ namespace TestMachine
     /// </summary>
     internal record LogRecord
     {
-        static public int FactsVersion = 1;
+        static public int StaticFactsVersion = 1;
+        public int FactsVersion { get; } = StaticFactsVersion;
         /// <summary>
         /// File name of the scenario, or null if it was a battle with no scenario.
         /// </summary>
