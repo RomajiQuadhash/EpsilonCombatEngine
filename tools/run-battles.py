@@ -145,7 +145,7 @@ def main():
                                                  "See the top of this file for examples.")
     parser.add_argument("paths", nargs="+", help="scenario folders, or folders of them (scenario/Battle)")
     parser.add_argument("--seeds", default="1-10", help='"1-10" (the default), "5", or "1-5,9"')
-    parser.add_argument("--timeline", choices=["int", "double", "both"], default="int")
+    parser.add_argument("--timeline", choices=["int", "double", "both"], default="double")
     parser.add_argument("--tuning", help='rulesets joined with commas, or "all" for every file in tuning/. '
                                          "Left out, each Battle plays under its own")
     parser.add_argument("--count", action="append", default=[], metavar="PATTERN",
