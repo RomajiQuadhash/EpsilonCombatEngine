@@ -24,17 +24,17 @@
       "beats": [ { "rollsToHit": false, "effects": [ { "type": "HealOverTime", "amount": 40, "duration": 8, "ticks": 4 } ] } ]
     },
     {
-      // The automatons' attack. Every Piston also turns the spring a little: a tenth again the user's Speed, for the rest of the fight. These add up.
+      // The automatons' attack. Every Piston also turns the spring a little: a ninth again the user's Speed, for the rest of the fight. These add up.
       "name": "Piston", "targets": "OneOpponent", "windup": 6, "ownTime": 6, "delayAfter": 6, "accuracy": "9/10",
       "beats": [
         { "effects": [ { "type": "DamageOverTime", "power": 50, "duration": 6, "ticks": 3 } ] },
-        { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": "1/10", "duration": 1000, "endsWhenUserDown": true } ] }
+        { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": "1/9", "duration": 1000, "endsWhenUserDown": true } ] }
       ]
     },
     {
       // An automaton winds its spring: half again its Speed, for the rest of the fight. Winds add up.
       // Its worth is time, which the AI can't see from damage alone, hence the bias.
-      "name": "Wind", "targets": "Self", "windup": 2, "delayAfter": 4, "bias": 20,
+      "name": "Wind", "targets": "Self", "windup": 2, "delayAfter": 4, "bias": 25,
       "beats": [ { "onUser": true, "effects": [ { "type": "ChangeStat", "stat": "Speed", "ratioChange": "1/2", "duration": 1000, "endsWhenUserDown": true } ] } ]
     },
     { "name": "Wait", "kind": "Wait", "targets": "Self", "delayAfter": 5 }

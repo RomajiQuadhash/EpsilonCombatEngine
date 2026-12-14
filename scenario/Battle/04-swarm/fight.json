@@ -44,7 +44,7 @@
   "ai": {
     "DEFAULT": { "temperature": 15 },
     // A small candidate limit keeps five imps thinking quickly
-    "imp": { "temperature": 18, "candidateLimit": 8 }
+    "imp": { "temperature": 19, "candidateLimit": 8  }
   },
   "combatants": [
     { "name": "Ivo", "player": true, "ai": "PLAYER", "health": 140, "speed": 10, "defense": 11, "guard": 10, "attack": 10, "precision": 11, "evasion": 9,

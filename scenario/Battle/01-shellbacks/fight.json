@@ -64,11 +64,11 @@
     { "name": "Cy", "player": true, "ai": "PLAYER", "health": 90, "speed": 10, "defense": 9, "guard": 6, "attack": 10, "precision": 10, "evasion": 10,
       "mp": { "initial": 8, "max": 12, "gain": 1, "every": 6 },
       "choices": [ "Bolt", "Mend", "Jab", "Wait" ] },
-    { "name": "Crusher", "health": 130, "speed": 10, "defense": 10, "guard": 18, "attack": 11, "precision": 10, "evasion": 8, "ai": "beetle",
+    { "name": "Crusher", "health": 130, "speed": 10, "defense": 7, "guard": 17, "attack": 11, "precision": 10, "evasion": 8, "ai": "beetle",
       "choices": [ "Mandible", "Tuck" ] },
-    { "name": "Clacker", "health": 105, "speed": 12, "defense": 10, "guard": 18, "attack": 10, "precision": 10, "evasion": 9, "ai": "beetle", "firstTurnDelay": 34,
+    { "name": "Clacker", "health": 105, "speed": 12, "defense": 7, "guard": 18, "attack": 10, "precision": 10, "evasion": 9, "ai": "beetle", "firstTurnDelay": 34,
       "choices": [ "Mandible", "Tuck" ] },
-    { "name": "Scuttler", "health": 90, "speed": 13, "defense": 9, "guard": 18, "attack": 10, "precision": 11, "evasion": 10, "ai": "beetle", "firstTurnDelay": 38,
+    { "name": "Scuttler", "health": 90, "speed": 13, "defense": 8, "guard": 18, "attack": 10, "precision": 11, "evasion": 10, "ai": "beetle", "firstTurnDelay": 38,
       "choices": [ "Mandible", "Tuck" ] }
   ]
 }
