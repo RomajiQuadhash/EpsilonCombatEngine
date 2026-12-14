@@ -267,7 +267,7 @@ public class AttackTests
     {
         double bonus = 300 * RationalConversion.FromRational<double>(BattleTuning.DirectBonus);
         double variance = RationalConversion.FromRational<double>(BattleTuning.DirectBonusVariance);
-        for (int seed = 1; seed <= 10; seed++)
+        for (ulong seed = 1; seed <= 10; seed++)
         {
             Combat<int> combat = new(new SeededCombatRng(seed));
             StatModificationMeter<int> attackerDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
@@ -435,7 +435,7 @@ public class AttackTests
     public void HitEvaluatorAppliesTheListForWhatWasRolled()
     {
         HashSet<string> seen = [];
-        for (int seed = 1; seed <= 60; seed++)
+        for (ulong seed = 1; seed <= 60; seed++)
         {
             Combat<int> combat = new(new SeededCombatRng(seed));
             StatModificationMeter<int> attackerDefense = new(combat.Timeline, 10, new Rational<long>(-3), new Rational<long>(3));
