@@ -111,9 +111,13 @@ namespace Meters
                     return newClone;
                 }
                 //One that doesn't count isn't in the aggregator, so cloning the aggregator didn't reach it. It is cloned below like any other.
-                if (IsCounted || !context.TryGet(SpeedAggregator, out aggregatorClone))
+                if (IsCounted || !context.TryGet<MaxStatAggregator<T, SpeedMeter<T>>>(SpeedAggregator, out aggregatorClone)) //Explicitly specify the type because by default it would see the out variable as nullable, assume that's what the type should be, and warn.
                 {
                     throw new UnrecoverableCloneException("Somehow, cloning the aggregator for speed didn't clone us.");
+                }
+                if (aggregatorClone is null)
+                {
+                    throw new UnrecoverableCloneException("TryGet said it got the aggregator but it gave null"); //This should never happen but in case someone breaks TryGet, give an error.
                 }
             }
             //Okay so at this point, we have everything needed for the constructor

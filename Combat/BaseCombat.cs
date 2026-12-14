@@ -497,7 +497,7 @@ namespace Combat
                     continue;
                 }
                 bool first = _awaitingFirstTurn.Remove(combatant.UUID);
-                T delay = first && _firstTurnDelays.TryGetValue(combatant.UUID, out T ownDelay) ? ownDelay
+                T delay = first && _firstTurnDelays.TryGetValue(combatant.UUID, out T? ownDelay) && ownDelay is not null ? ownDelay
                     : RationalConversion.FromRational<T>(first ? BattleTuning.FirstTurnDelay : BattleTuning.StandardDelay);
                 ScheduleTurn(combatant, T.Zero, T.Zero, delay);
             }
