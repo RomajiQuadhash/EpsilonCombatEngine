@@ -52,15 +52,15 @@
     { "name": "Jun", "player": true, "ai": "PLAYER", "health": 110, "speed": 11, "defense": 9, "guard": 8, "attack": 10, "precision": 12, "evasion": 11,
       "mp": { "initial": 6, "max": 10, "gain": 1, "every": 8 },
       "choices": [ "Haste", "Mend", "Strike", "Jab" ] },
-    { "name": "Imp A", "health": 38, "speed": 16, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 28,
+    { "name": "Imp A", "health": 38, "speed": 16, "defense": 7, "guard": 3, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 28,
       "choices": [ "Bite", "Gnaw" ] },
-    { "name": "Imp B", "health": 38, "speed": 16, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 31,
+    { "name": "Imp B", "health": 38, "speed": 16, "defense": 7, "guard": 3, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 31,
       "choices": [ "Bite", "Gnaw" ] },
-    { "name": "Imp C", "health": 38, "speed": 15, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 34,
+    { "name": "Imp C", "health": 38, "speed": 15, "defense": 7, "guard": 3, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 34,
       "choices": [ "Bite", "Gnaw" ] },
-    { "name": "Imp D", "health": 38, "speed": 15, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 37,
+    { "name": "Imp D", "health": 38, "speed": 15, "defense": 7, "guard": 3, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 37,
       "choices": [ "Bite", "Gnaw" ] },
-    { "name": "Imp E", "health": 38, "speed": 14, "defense": 9, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 40,
+    { "name": "Imp E", "health": 38, "speed": 14, "defense": 7, "guard": 3, "attack": 10, "precision": 11, "evasion": 14, "ai": "imp", "firstTurnDelay": 40,
       "choices": [ "Bite", "Gnaw" ] }
   ]
 }

@@ -76,10 +76,10 @@
       "mp": { "initial": 6, "max": 10, "gain": 1, "every": 8 },
       "choices": [ "Mend", "Raise", "Strike", "Wait" ] },
     // The witch builds MP for a Doom about every 40 if nobody Silences her, and starts with nearly enough for one
-    { "name": "Witch", "health": 80, "speed": 11, "defense": 9, "attack": 10, "precision": 11, "evasion": 11, "ai": "coven", "firstTurnDelay": 34,
+    { "name": "Witch", "health": 80, "speed": 11, "defense": 8, "guard": 3, "attack": 10, "precision": 11, "evasion": 11, "ai": "coven", "firstTurnDelay": 34,
       "mp": { "initial": 4, "max": 12, "gain": 1, "every": 7 },
       "choices": [ "Doom", "Zap" ] },
-    { "name": "Healer", "health": 90, "speed": 10, "defense": 10, "attack": 9, "precision": 10, "evasion": 10, "ai": "coven", "firstTurnDelay": 38,
+    { "name": "Healer", "health": 90, "speed": 10, "defense": 9, "guard": 5, "attack": 9, "precision": 10, "evasion": 10, "ai": "coven", "firstTurnDelay": 38,
       "mp": { "initial": 6, "max": 12, "gain": 1, "every": 5 },
       "choices": [ "Dark Mend", "Zap" ] },
     { "name": "Bruiser", "health": 150, "speed": 9, "defense": 11, "guard": 12, "attack": 11, "precision": 10, "evasion": 8, "ai": "coven",

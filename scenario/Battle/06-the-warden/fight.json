@@ -97,7 +97,7 @@
     { "name": "Warden", "ai": "warden", "health": 340, "speed": 11, "defense": 12, "guard": 20, "attack": 12, "precision": 10, "evasion": 8,
       "progression": { "initial": 0, "max": 3 }, "firstTurnDelay": 20,
       "choices": [ "Cleave", "Rally", "Doomsday" ] },
-    { "name": "Medic", "health": 90, "speed": 11, "defense": 9, "attack": 9, "precision": 10, "evasion": 11,
+    { "name": "Medic", "health": 90, "speed": 11, "defense": 6, "guard":3, "attack": 9, "precision": 10, "evasion": 11,
       "mp": { "initial": 6, "max": 10, "gain": 1, "every": 5 }, "firstTurnDelay": 36,
       "choices": [ "Patch", "Needle", "Wait" ] },
     { "name": "Hound", "health": 80, "speed": 16, "defense": 8, "guard": 6, "attack": 10, "precision": 11, "evasion": 12,

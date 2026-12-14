@@ -52,9 +52,9 @@
     { "name": "Cid", "player": true, "ai": "PLAYER", "health": 130, "speed": 10, "defense": 11, "guard": 15, "attack": 11, "precision": 10, "evasion": 9,
       "choices": [ "Strike", "Jab", "Wait" ] },
     // Half the heroes' speed to start with, so everything they do takes twice as long, until they wind up
-    { "name": "Tick", "health": 260, "speed": 5, "defense": 10, "attack": 10, "precision": 10, "evasion": 9, "ai": "automaton", "firstTurnDelay": 12,
+    { "name": "Tick", "health": 260, "speed": 5, "defense": 11, "guard":4, "attack": 10, "precision": 10, "evasion": 9, "ai": "automaton", "firstTurnDelay": 12,
       "choices": [ "Piston", "Wind" ] },
-    { "name": "Tock", "health": 260, "speed": 5, "defense": 10, "attack": 10, "precision": 10, "evasion": 9, "ai": "automaton", "firstTurnDelay": 15,
+    { "name": "Tock", "health": 260, "speed": 5, "defense": 10, "guard":5, "attack": 10, "precision": 10, "evasion": 9, "ai": "automaton", "firstTurnDelay": 15,
       "choices": [ "Piston", "Wind" ] }
   ]
 }

@@ -71,13 +71,13 @@
     { "name": "Cleo", "player": true, "ai": "PLAYER", "health": 100, "speed": 12, "defense": 9, "guard": 8, "attack": 12, "precision": 12, "evasion": 11,
       "choices": [ "Bolt", "Jab", "Hush", "Wait" ] },
     // All three can be killed, and any one of them dying wins the fight
-    { "name": "Zealot", "canBeKilled": true, "deathWins": true, "health": 130, "speed": 12, "defense": 11, "attack": 10, "precision": 10, "evasion": 10, "firstTurnDelay": 27,
+    { "name": "Zealot", "canBeKilled": true, "deathWins": true, "health": 130, "speed": 12, "defense": 10, "guard":4, "attack": 10, "precision": 10, "evasion": 10, "firstTurnDelay": 27,
       "mp": { "initial": 6, "max": 9, "gain": 1, "every": 6 },
       "choices": [ "Raise Kin", "Scourge", "Smite" ] },
-    { "name": "Acolyte", "canBeKilled": true, "deathWins": true, "health": 110, "speed": 13, "defense": 10, "attack": 10, "precision": 11, "evasion": 11, "firstTurnDelay": 32,
+    { "name": "Acolyte", "canBeKilled": true, "deathWins": true, "health": 110, "speed": 13, "defense": 9, "guard":4, "attack": 10, "precision": 11, "evasion": 11, "firstTurnDelay": 32,
       "mp": { "initial": 6, "max": 9, "gain": 1, "every": 6 },
       "choices": [ "Raise Kin", "Dark Mend", "Smite" ] },
-    { "name": "Priest", "canBeKilled": true, "deathWins": true, "health": 140, "speed": 10, "defense": 12, "attack": 10, "precision": 10, "evasion": 9,
+    { "name": "Priest", "canBeKilled": true, "deathWins": true, "health": 140, "speed": 10, "defense": 10, "guard":5, "attack": 10, "precision": 10, "evasion": 9,
       "mp": { "initial": 9, "max": 12, "gain": 1, "every": 5 },
       "choices": [ "Raise Kin", "Dark Mend", "Smite", "Scourge" ] }
   ]

@@ -61,9 +61,9 @@
       "mp": { "initial": 6, "max": 10, "gain": 1, "every": 7 },
       "choices": [ "Daze", "Mend", "Jab", "Wait" ] },
     // Same speed, same Club, three apart: their Clubs overlap unless someone puts them out of step
-    { "name": "Grom", "health": 240, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 8, "ai": "ogre", "firstTurnDelay": 30,
+    { "name": "Grom", "health": 240, "speed": 10, "defense": 8, "guard": 5, "attack": 10, "precision": 10, "evasion": 8, "ai": "ogre", "firstTurnDelay": 30,
       "choices": [ "Club", "Bellow" ] },
-    { "name": "Grak", "health": 240, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 8, "ai": "ogre", "firstTurnDelay": 33,
+    { "name": "Grak", "health": 240, "speed": 10, "defense": 9, "guard": 4, "attack": 10, "precision": 10, "evasion": 8, "ai": "ogre", "firstTurnDelay": 33,
       "choices": [ "Club", "Bellow" ] }
   ]
 }
