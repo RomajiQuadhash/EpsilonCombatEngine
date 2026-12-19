@@ -120,7 +120,7 @@ namespace TestMachine
                 {
                     group = Entries[i].Group;
                     Console.WriteLine();
-                    Console.WriteLine(group == "Example" ? "EXAMPLES: each teaches one mechanic, and plays the same way every time" : "BATTLES: full fights, no clean solution");
+                    Console.WriteLine(group == "Example" ? "EXAMPLES: each teaches one mechanic, and plays the same way every time. Starting here is recommended for new players." : "BATTLES: full fights, no clean solution. Likely more fun than EXAMPLES once you know the mechanics.");
                 }
                 //Stars made of characters every console can show: * for each point of difficulty, . for the rest
                 string difficulty = Entries[i].Scenario.Difficulty is int rated ? new string('*', rated) + new string('.', 5 - rated) : "     ";
