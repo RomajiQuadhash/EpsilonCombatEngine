@@ -1,3 +1,5 @@
+using ScenarioLoading;
+
 namespace TestMachine
 {
     /// <summary>
@@ -10,11 +12,15 @@ namespace TestMachine
         /// <summary>
         /// The name of the folder the scenarios are in.
         /// </summary>
-        public const string RootFolderName = "scenario";
+        public const string RootFolderName = ScenarioCatalog.RootFolderName;
         /// <summary>
         /// The groups, by the name of their folder, in the order the menu shows them.
         /// </summary>
-        public static readonly IReadOnlyList<string> Groups = ["Example", "Battle"];
+        public static readonly IReadOnlyList<string> Groups = ScenarioCatalog.Groups;
+        /// <summary>
+        /// The name of the file in the scenario folder that explains how to play, shown with h from the menu.
+        /// </summary>
+        public const string GuideFileName = ScenarioCatalog.GuideFileName;
         /// <summary>
         /// Every scenario, group by group, each paired with the name of its group.
         /// </summary>
@@ -24,18 +30,15 @@ namespace TestMachine
         /// </summary>
         public IReadOnlyList<string> Problems { get; }
         /// <summary>
-        /// The name of the file in the scenario folder that explains how to play, shown with h from the menu.
-        /// </summary>
-        public const string GuideFileName = "How to play.txt";
-        /// <summary>
         /// The guide to how to play, or null if the scenario folder has none.
         /// </summary>
         public string? GuidePath { get; }
-        private ScenarioMenu(List<(string, Scenario)> entries, List<string> problems, string? guidePath)
+
+        private ScenarioMenu(ScenarioCatalog catalog)
         {
-            Entries = entries;
-            Problems = problems;
-            GuidePath = guidePath;
+            Entries = catalog.Entries;
+            Problems = catalog.Problems;
+            GuidePath = catalog.GuidePath;
         }
         /// <summary>
         /// Looks for the scenario folder in the working directory and the program's own, and in each folder above them,
@@ -44,7 +47,7 @@ namespace TestMachine
         /// <returns>The folder, or null if there is none</returns>
         public static string? FindRoot()
         {
-            return FindFolder(RootFolderName);
+            return ScenarioCatalog.FindRoot();
         }
         /// <summary>
         /// Looks for a folder by name the way FindRoot looks for the scenario folder: in the working directory and the program's own, and in each folder above them.
@@ -52,7 +55,7 @@ namespace TestMachine
         /// <returns>The folder, or null if there is none</returns>
         public static string? FindFolder(string name)
         {
-            return Find(name, Directory.Exists);
+            return ScenarioCatalog.FindFolder(name);
         }
         /// <summary>
         /// Looks for a file by name the way FindFolder looks for a folder.
@@ -60,51 +63,14 @@ namespace TestMachine
         /// <returns>The file, or null if there is none</returns>
         public static string? FindFile(string name)
         {
-            return Find(name, File.Exists);
-        }
-        private static string? Find(string name, Func<string, bool> exists)
-        {
-            foreach (string start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
-            {
-                for (DirectoryInfo? at = new(start); at is not null; at = at.Parent)
-                {
-                    string candidate = Path.Combine(at.FullName, name);
-                    if (exists(candidate))
-                    {
-                        return candidate;
-                    }
-                }
-            }
-            return null;
+            return ScenarioCatalog.FindFile(name);
         }
         /// <summary>
         /// Reads every scenario under a root folder. One that can't be read is left out and noted in Problems, so one broken folder doesn't hide the rest.
         /// </summary>
         public static ScenarioMenu Load(string root)
         {
-            List<(string, Scenario)> entries = [];
-            List<string> problems = [];
-            foreach (string group in Groups)
-            {
-                string groupFolder = Path.Combine(root, group);
-                if (!Directory.Exists(groupFolder))
-                {
-                    continue;
-                }
-                foreach (string folder in Directory.GetDirectories(groupFolder).Order(StringComparer.OrdinalIgnoreCase))
-                {
-                    try
-                    {
-                        entries.Add((group, Scenario.Load(folder)));
-                    }
-                    catch (Exception e) when (e is FormatException or IOException)
-                    {
-                        problems.Add(e.Message);
-                    }
-                }
-            }
-            string guide = Path.Combine(root, GuideFileName);
-            return new ScenarioMenu(entries, problems, File.Exists(guide) ? guide : null);
+            return new(ScenarioCatalog.Load(root));
         }
         /// <summary>
         /// Writes the list of scenarios, group by group, and any folders that couldn't be read.

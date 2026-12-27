@@ -1,6 +1,6 @@
 using Combat;
 
-namespace TestMachine
+namespace ScenarioLoading
 {
     /// <summary>
     /// The rulesets that can be picked: the files in the "tuning" folder, each named by its file name without ".json".
@@ -9,8 +9,8 @@ namespace TestMachine
     /// So a ruleset's own name can't have a + in it.
     /// Choosing a ruleset is for testing variants. The final version is meant to hardwire one in.
     /// </summary>
-    /// <remarks>Claude written, Romaji approved</remarks>
-    internal sealed class Rulesets
+    /// <remarks>copilot rewritten, romaji approved</remarks>
+    public sealed class Rulesets
     {
         /// <summary>
         /// The name of the folder the rulesets are in.
@@ -39,7 +39,7 @@ namespace TestMachine
         /// </summary>
         public static Rulesets Find()
         {
-            string? folder = ScenarioMenu.FindFolder(FolderName);
+            string? folder = ScenarioCatalog.FindFolder(FolderName);
             IEnumerable<string> files = folder is null ? [] : Directory.GetFiles(folder, "*.json").Select(file => Path.GetFileNameWithoutExtension(file));
             List<string> names = [InitialName, .. files.Where(name => name != InitialName).Order(StringComparer.OrdinalIgnoreCase)];
             return new Rulesets(folder, names);

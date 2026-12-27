@@ -1,6 +1,7 @@
 using Combat;
 using Rationalz;
 using System.Text.Json;
+using ScenarioLoading;
 
 namespace TestMachine
 {

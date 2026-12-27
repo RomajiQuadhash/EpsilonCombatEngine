@@ -1,12 +1,12 @@
 using CoreMetrics;
-using TestMachine;
-namespace TestMachine_Test;
+using ScenarioLoading;
+namespace ScenarioLoading_Test;
 
 /// <summary>
 /// Tests that the rulesets that come with TestMachine, the files in tuning/, can all be used: each reads, has only numbers that work, and warns of nothing.
 /// They are read from the build folder, where the tuning folder is copied with the program.
 /// </summary>
-/// <remarks>Claude written, Romaji approved</remarks>
+/// <remarks>copilot rewritten, romaji approved</remarks>
 public class RulesetFilesTests
 {
     [Fact(DisplayName = "Every ruleset in tuning/ reads with numbers that work and no warnings, initial and current are the initial numbers, and none is the same as another")]

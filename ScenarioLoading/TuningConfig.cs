@@ -4,7 +4,7 @@ using Rationalz;
 using System.Reflection;
 using System.Text.Json;
 
-namespace TestMachine
+namespace ScenarioLoading
 {
     /// <summary>
     /// A ruleset read from JSON: a set of the numbers that tune how battles feel (TuningValues), kept in a file so variants can be tried without a build.
@@ -20,9 +20,9 @@ namespace TestMachine
     /// The comments at the top of a file say what it changes and what to expect, for someone reading the file. The goal is shown in the program.
     /// It isn't part of a fight's config: a ruleset is the same for every fight played under it, and a fight's config says what is in that one fight.
     /// It is here and not in Combat since choosing the tuning is up to whatever runs the fights, before it builds them: the engine never sets it.
-    /// Claude written, Romaji approved
+    /// copilot rewritten, romaji approved
     /// </remarks>
-    internal sealed class TuningConfig
+    public sealed class TuningConfig
     {
         /// <summary>
         /// The numbers the ruleset comes to.

@@ -1,13 +1,13 @@
 using CoreMetrics;
 using Rationalz;
-using TestMachine;
-namespace TestMachine_Test;
+using ScenarioLoading;
+namespace ScenarioLoading_Test;
 
 /// <summary>
 /// Tests for fusing rulesets: rulesets that change different numbers make one with all their changes,
 /// and a fusion where two set the same number, one is named twice, or the numbers together can't work is refused, saying why.
 /// </summary>
-/// <remarks>Claude written, Romaji approved</remarks>
+/// <remarks>copilot rewritten, romaji approved</remarks>
 public class RulesetFusionTests
 {
     [Fact(DisplayName = "Fusing rulesets that change different numbers makes every change each makes, and leaves the rest initial")]

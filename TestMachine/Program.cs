@@ -4,6 +4,7 @@ using CoreMetrics;
 using Rationalz;
 using System.Numerics;
 using Timeline;
+using ScenarioLoading;
 
 namespace TestMachine
 {
@@ -171,10 +172,11 @@ namespace TestMachine
         {
             bool auto = settings.Auto;
             LogRecord? baseRecord=null;
-            CombatConfig config;
+            ulong seed = (ulong)(settings.Seed ?? scenario.Seed ?? Random.Shared.NextInt64()); //Technically, this leaves out the upper half of ulong, but there's so many seeds that can occur (Over 9 quintillion) that it doesn't matter some that are never used. The seed is only for making the same fight happen again, not for security.
+            ScenarioCombat<T> prepared;
             try
             {
-                config = CombatConfig.Load(scenario.FightPath);
+                prepared = ScenarioCombat<T>.Load(scenario, seed);
             }
             catch (Exception e) when (e is FormatException or IOException)
             {
@@ -186,7 +188,6 @@ namespace TestMachine
                 }
                 return null;
             }
-            ulong seed = (ulong)(settings.Seed ?? scenario.Seed ?? Random.Shared.NextInt64()); //Technically, this leaves out the upper half of ulong, but there's so many seeds that can occur (Over 9 quintillion) that it doesn't matter some that are never used. The seed is only for making the same fight happen again, not for security.
             if (logging)
             {
                 baseRecord = new LogRecord
@@ -223,18 +224,15 @@ namespace TestMachine
                     ConsoleLine.Read();
                 }
             }
-            Combat<T> combat = new(new SeededCombatRng(seed)) { PlayersCanEscape = true };
+            Combat<T> combat = prepared.Combat;
             FightLog<T> log = new(combat, settings.Exact);
             ConsoleInput<T> input = new(log, settings.Lanes, logging);
-            //One commander for each different ai in the file, shared by every combatant that has it. With --auto the default AI stands in for the player
-            Dictionary<string, AbstractCommander<T, Combatant<T>>> commanders = config.Combatants.Keys.Select(config.AiNameOf)
-                .Where(name => name != CombatConfig.NullAiName).Distinct().ToDictionary(name => name,
-                name => config.CreateCommander(auto && name == CombatConfig.PlayerAiName ? CombatConfig.DefaultAiName : name, input));
-            int slot = 1;
-            foreach (CombatantDefinition definition in config.Combatants.Values)
-            {
-                config.AddWithCommander(combat, definition.Name, slot++, commanders);
-            }
+            //If there are any players in the scenario, give our player commander unless Auto is on, in which case the AI plays them too. If there are no players, don't make one: the scenario has no player combatants.
+            AbstractCommander<T, Combatant<T>>? playerCommander = prepared.Config.Combatants.Keys
+                .Any(name => prepared.Config.AiNameOf(name) == CombatConfig.PlayerAiName)
+                ? auto ? prepared.Config.CreateCommander<T>(CombatConfig.DefaultAiName) : new PlayerCommander<T>(input)
+                : null;
+            prepared.AddCombatants(playerCommander);
             log.Listen();
             Console.WriteLine();
             Console.WriteLine(" time    who        what");

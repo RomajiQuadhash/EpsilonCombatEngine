@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Combat\Combat.csproj" />
+    <ProjectReference Include="..\ScenarioLoading\ScenarioLoading.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,9 +24,6 @@
     <!-- The scenarios go next to the program, so a copy of the build or publish folder has its menu with it.
          Run from the repository, the repository's own scenario folder is found first, so edits there show without a build. -->
     <None Include="..\scenario\**\*" LinkBase="scenario">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Include="..\tuning\**\*" LinkBase="tuning">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Include="..\TestMachine.defaults.json" Link="TestMachine.defaults.json">

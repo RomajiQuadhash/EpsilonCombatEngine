@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TestMachine\TestMachine.csproj" />
+    <ProjectReference Include="..\ScenarioLoading\ScenarioLoading.csproj" />
   </ItemGroup>
 
   <ItemGroup>

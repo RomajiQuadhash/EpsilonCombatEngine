@@ -16,7 +16,7 @@ Two things it is built around:
 
 Each project only knows about the ones before it:
 
-`CoreMetrics -> Timeline -> Meters -> Combatants -> Combat -> TestMachine`
+`CoreMetrics -> Timeline -> Meters -> Combatants -> Combat -> ScenarioLoading -> TestMachine`
 
 | Project | What it holds |
 |---|---|
@@ -25,9 +25,10 @@ Each project only knows about the ones before it:
 | `Meters` | Values that change over time and fire events at thresholds: health, stats, speed. |
 | `Combatants` | One fighter: its meters, its Guard, being knocked out, bleeding, dying, reviving, status effects, its turn. |
 | `Combat` | The fight: turns, actions, attacks, hit rolls, how it ends, predictions, commanders (AI or player), and reading a fight from JSON. |
-| `TestMachine` | A terminal sandbox that plays a fight from a JSON file. It is not a game, and nothing depends on it. |
+| `ScenarioLoading` | Scenario discovery and metadata, tuning/ruleset files, and non-console combat setup. The host supplies the commander for `PLAYER` combatants. |
+| `TestMachine` | A terminal sandbox that uses `ScenarioLoading` to play a fight from a JSON file. It is not a game, and nothing depends on it. |
 
-`Timeline-Test`, `Meters-Test`, `Combatants-Test`, `Combat-Test` and `TestMachine-Test` are the tests for the project each is named after.
+`Timeline-Test`, `Meters-Test`, `Combatants-Test`, `Combat-Test`, `ScenarioLoading-Test` and `TestMachine-Test` are the tests for the project each is named after.
 
 ## Trying it
 
@@ -85,6 +86,8 @@ Run the tests one project at a time. `dotnet test` doesn't work with the test pa
 
 ```
 dotnet run --project Combat-Test
+dotnet run --project ScenarioLoading-Test
+dotnet run --project TestMachine-Test
 ```
 
 ## Writing a fight

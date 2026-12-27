@@ -1,11 +1,11 @@
-namespace TestMachine
+namespace ScenarioLoading
 {
     /// <summary>
     /// A fight to play, with what the menu says about it: a folder holding the fight's config (fight.json) and about.txt.
     /// about.txt starts with "key: value" lines (name, description, seed, tuning, difficulty), then a blank line, then the tutorial text shown before the fight.
     /// Everything about a scenario is in its folder, so adding one is adding a folder, and the program knows nothing about any of them.
     /// </summary>
-    /// <remarks>Claude written, Romaji approved</remarks>
+    /// <remarks>copilot rewritten, romaji approved</remarks>
     /// <param name="Name">What the menu calls it. The folder's name if about.txt gives none</param>
     /// <param name="Description">One line for the menu</param>
     /// <param name="Seed">The seed it is played with unless --seed says otherwise. Null for a random one</param>
@@ -16,7 +16,7 @@ namespace TestMachine
     /// An Example names one, since it relies on exact numbers to have its one clean solution
     /// </param>
     /// <param name="Difficulty">How hard it is, from 1 to 5, for the menu. Null for not rated. scenario/Difficulty.md says why each is rated as it is</param>
-    internal sealed record Scenario(string Name, string Description, int? Seed, string Tutorial, string FightPath, string? Tuning = null, int? Difficulty = null)
+    public sealed record Scenario(string Name, string Description, int? Seed, string Tutorial, string FightPath, string? Tuning = null, int? Difficulty = null)
     {
         /// <summary>
         /// The config file a scenario folder holds.

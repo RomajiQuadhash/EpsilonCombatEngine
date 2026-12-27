@@ -1,13 +1,14 @@
 using CoreMetrics;
 using Rationalz;
-using TestMachine;
-namespace TestMachine_Test;
+using ScenarioLoading;
+namespace ScenarioLoading_Test;
 
 /// <summary>
 /// Tests for reading a ruleset from JSON: what it leaves out is the initial number, exact numbers in any form, a warning for a time that isn't whole,
-/// and refusing a key that isn't a number it has or a number that can't work. TuningConfig is TestMachine's, since choosing the tuning is up to whatever runs the fights.
+/// and refusing a key that isn't a number it has or a number that can't work.
+
 /// </summary>
-/// <remarks>Claude written, Romaji approved</remarks>
+/// <remarks>copilot rewritten, romaji approved</remarks>
 public class TuningConfigTests
 {
     [Fact(DisplayName = "A ruleset only says what it changes: the rest is the initial numbers, and its numbers can be whole, decimal or a fraction")]
