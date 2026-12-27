@@ -5,12 +5,12 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace TestMachine
+namespace ScenarioLoading
 {
     /// <summary>
     /// Stores all the information about a run that is needed to make the JSON, that this code knows about.
     /// </summary>
-    internal record LogRecord
+    public record LogRecord
     {
         public const int CurrentFactsVersion = 1;
 #pragma warning disable CA1822 // Mark members as static (Used for Serializing)
@@ -62,7 +62,7 @@ namespace TestMachine
         /// </summary>
         public int LanesUses { get; init; }
         /// <summary>
-        /// Gets the number of uses of the "coming up" feature manually. None exists yet, it currently always does it automatically, but this is here for when it does exist.
+        /// Gets the number of uses of the "coming up" feature manually. Never used in terminal, but can be used in a GUI version.
         /// </summary>
         public int ComingUpUses { get; init; }
 

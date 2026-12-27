@@ -3,6 +3,7 @@ using Combatants;
 using System.Numerics;
 using Timeline;
 using System.Diagnostics;
+using ScenarioLoading;
 
 namespace TestMachine
 {
