@@ -69,4 +69,25 @@ public class ScenarioLoadingTests
             File.Delete(path);
         }
     }
+
+    [Fact("Loading can use different directories than the default")]
+    public void FindRootAcceptsDifferentFolderNamesPerCall()
+    {
+        string installedName = $"installed-{Guid.NewGuid():N}";
+        string downloadedName = $"downloaded-{Guid.NewGuid():N}";
+        string installedPath = Path.Combine(Directory.GetCurrentDirectory(), installedName);
+        string downloadedPath = Path.Combine(Directory.GetCurrentDirectory(), downloadedName);
+        Directory.CreateDirectory(installedPath);
+        Directory.CreateDirectory(downloadedPath);
+        try
+        {
+            Assert.Equal(installedPath, ScenarioCatalog.FindRoot(installedName));
+            Assert.Equal(downloadedPath, ScenarioCatalog.FindRoot(downloadedName));
+        }
+        finally
+        {
+            Directory.Delete(installedPath);
+            Directory.Delete(downloadedPath);
+        }
+    }
 }

@@ -4,7 +4,6 @@ namespace ScenarioLoading
     /// <remarks>copilot written, romaji approved</remarks>
     public sealed class ScenarioCatalog
     {
-        public const string RootFolderName = "scenario";
         public const string GuideFileName = "How to play.txt";
         public static readonly IReadOnlyList<string> Groups = ["Example", "Battle"];
 
@@ -19,7 +18,7 @@ namespace ScenarioLoading
             GuidePath = guidePath;
         }
 
-        public static string? FindRoot() => FindFolder(RootFolderName);
+        public static string? FindRoot(string folderName = "scenario") => FindFolder(folderName);
 
         public static string? FindFolder(string name) => Find(name, Directory.Exists);
 

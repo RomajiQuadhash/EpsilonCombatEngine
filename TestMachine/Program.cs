@@ -55,10 +55,11 @@ namespace TestMachine
                 {
                     return Play(ScenarioAt(path), settings, rulesets, false,logging) is null ? 1 : 0;
                 }
-                string? root = ScenarioMenu.FindRoot();
+                string scenarioFolderName = "scenario";
+                string? root = ScenarioMenu.FindRoot(scenarioFolderName);
                 if (root is null)
                 {
-                    Console.WriteLine($"There is no \"{ScenarioMenu.RootFolderName}\" folder here, so this is the sample fight.");
+                    Console.WriteLine($"There is no \"{scenarioFolderName}\" folder here, so this is the sample fight.");
                     TerminationType? ending = Play(new Scenario("Sample fight", "", null, "", Path.Combine(AppContext.BaseDirectory, "fight.json")), settings, rulesets, true,logging);
                     WaitBeforeClosing();
                     return ending is null ? 1 : 0;

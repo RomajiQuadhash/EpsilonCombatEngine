@@ -10,10 +10,6 @@ namespace TestMachine
     internal sealed class ScenarioMenu
     {
         /// <summary>
-        /// The name of the folder the scenarios are in.
-        /// </summary>
-        public const string RootFolderName = ScenarioCatalog.RootFolderName;
-        /// <summary>
         /// The groups, by the name of their folder, in the order the menu shows them.
         /// </summary>
         public static readonly IReadOnlyList<string> Groups = ScenarioCatalog.Groups;
@@ -45,9 +41,9 @@ namespace TestMachine
         /// so it is found whether the program is run with dotnet run from the repository or from its build folder.
         /// </summary>
         /// <returns>The folder, or null if there is none</returns>
-        public static string? FindRoot()
+        public static string? FindRoot(string folderName = "scenario")
         {
-            return ScenarioCatalog.FindRoot();
+            return ScenarioCatalog.FindRoot(folderName);
         }
         /// <summary>
         /// Looks for a folder by name the way FindRoot looks for the scenario folder: in the working directory and the program's own, and in each folder above them.
