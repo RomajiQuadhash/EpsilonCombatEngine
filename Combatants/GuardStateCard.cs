@@ -64,10 +64,6 @@ namespace Combatants
             }
             throw new UnrecoverableCloneException("Somehow, we cloned a GuardStateCard and got a different type back. This should never happen.");
         }
-        public override string ToString()
-        {
-            return $"Guard {Face}! " + base.ToString();
-        }
     }
     /// <summary>
     /// The changes of state a Guard can go through. Going from Staggered to Broken is two of these: leaving Staggered, then becoming Broken.
