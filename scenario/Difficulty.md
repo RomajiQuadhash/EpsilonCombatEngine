@@ -13,7 +13,7 @@ The notes on making each harder or easier are worked out from the scenario's num
 
 ## Ranking
 
-| Rank | Scenario | Stars | Why |
+| Rank (category) | Scenario | Stars | Why |
 |---|---|---|---|
 | 1 | Quick Draw | 1 | Two choices, and the predictions point the way |
 | 1 | Shell Game | 1 | Two choices, and the damage numbers point the way |
@@ -26,23 +26,24 @@ The notes on making each harder or easier are worked out from the scenario's num
 | 4 | Discharge | 2 | One move that matters, early; the rest is simple |
 | 4 | Bleeding Out | 2 | One save to make in time, with room to be a turn slow |
 | 4 | Head Start | 2 | Two moves that look alike, and only one is enough |
-| 4 | Shellbacks | 2 | Battle. AI won 9 of 10 |
-| 4 | Phantoms | 2 | Battle. AI won 8 of 10 |
+| 4 | Shellbacks | 2 | Battle. AI won ~~9 of 10~~ 94 of 100|
+| 4 | Phantoms | 2 | Battle. AI won ~~8 of 10~~ 85 of 100|
 | 14 | Crack the Shell | 3 | Order matters, and an order that looks right isn't |
 | 14 | Out of Step | 3 | One status to place, less obvious than it sounds |
 | 14 | Blindside | 3 | A status to time, and the obvious timing is wrong |
 | 14 | Second Wind | 3 | A revive and an overlap to line up, in the right order |
-| 14 | The Warden | 3 | Battle. AI won 7 of 10, in long fights (239 to 347) |
-| 14 | Red Harvest | 3 | Battle. AI won 6 of 10; its losses were all early deaths (63 to 78) |
-| 14 | Clockwork | 3 | Battle. AI won 6 of 10, and lost the fights where the automatons Wound most |
+| 14 | The Warden | 3 | Battle. AI won ~~7 of 10~~ 75 of 100, in long fights (239 to 347) |
+| 14 | Coven | 3 | Battle. AI won ~~5 of 10~~ 69 of 100, and it spends MP poorly |
+| 14 | Clockwork | 3 | Battle. AI won ~~6 of 10~~ 65 of 100, and lost the fights where the automatons Wound most |
 | 21 | Drag Your Feet | 4 | The move that looks right does nothing |
 | 21 | Phase Out | 4 | Exactly one turn works |
-| 21 | We Have to Kill Them | 4 | Battle. AI won 6 of 10, but only by finding the Rend window, and losses ran to 400 to 636 |
-| 21 | Coven | 4 | Battle. AI won 5 of 10, and it spends MP poorly |
-| 25 | Twin Ogres | 5 | Battle. AI won 4 of 10 |
-| 25 | Swarm | 5 | Battle. AI won 4 of 10, and the imps' health is a knife edge |
-| 25 | Siege | 5 | Battle. AI won 4 of 10; its wins were long (233 to 495) |
+| 21 | We Have to Kill Them | 4 | Battle. AI won ~~6 of 10~~ 56 of 100, but only by finding the Rend window, and losses ran to 400 to 636 |
+| 21 | Red Harvest | 4 | Battle. AI won ~~6 of 10~~ 54 of 100; its losses were all early deaths (63 to 78) |
+| 25 | Twin Ogres | 5 | Battle. AI won ~~4 of 10~~ 46 of 100 |
+| 25 | Siege | 5 | Battle. AI won ~~4 of 10~~ 44 of 100; its wins were long (233 to 495) |
+| 25 | Swarm | 5 | Battle. AI won ~~4 of 10~~ 67 of 100, and the imps' health is a knife edge |
 
+(Note that comments are from Claude running with earlier rules, on an int timeline instead of a double. Losses and success times are less distinct)
 ## Examples
 
 *These notes give the answers away. The ranking above doesn't.*

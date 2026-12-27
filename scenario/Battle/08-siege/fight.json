@@ -73,9 +73,9 @@
     { "name": "Bastion", "health": 380, "speed": 9, "defense": 12, "guard": 30, "attack": 12, "precision": 10, "evasion": 7,
       "charge": { "initial": 0, "max": 6, "gain": 1, "every": 10 }, "firstTurnDelay": 25,
       "choices": [ "Slam", "Cataclysm", "Wait" ] },
-    { "name": "Archer", "health": 70, "speed": 12, "defense": 8, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 34,
+    { "name": "Archer", "health": 70, "speed": 12, "defense": 7,"guard":3, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 34,
       "choices": [ "Volley" ] },
-    { "name": "Bowman", "health": 70, "speed": 12, "defense": 8, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 40,
+    { "name": "Bowman", "health": 70, "speed": 12, "defense": 7,"guard":3, "attack": 10, "precision": 12, "evasion": 12, "firstTurnDelay": 40,
       "choices": [ "Volley" ] }
   ]
 }

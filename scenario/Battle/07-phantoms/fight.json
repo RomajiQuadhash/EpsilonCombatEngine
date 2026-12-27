@@ -69,13 +69,13 @@
       "choices": [ "Strike", "Mend", "Raise", "Hush", "Wait" ] },
     { "name": "Cleo", "player": true, "ai": "PLAYER", "health": 95, "speed": 12, "defense": 9, "guard": 8, "attack": 12, "precision": 12, "evasion": 11,
       "choices": [ "Bolt", "Strike", "Wait" ] },
-    { "name": "Wraith", "health": 120, "speed": 12, "defense": 9, "attack": 11, "precision": 11, "evasion": 12, "firstTurnDelay": 26,
+    { "name": "Wraith", "health": 120, "speed": 12, "defense": 8, "guard":4, "attack": 11, "precision": 11, "evasion": 12, "firstTurnDelay": 26,
       "mp": { "initial": 3, "max": 9, "gain": 1, "every": 7 },
       "choices": [ "Fade", "Wither", "Haunt" ] },
-    { "name": "Shade", "health": 120, "speed": 11, "defense": 9, "attack": 11, "precision": 11, "evasion": 12, "firstTurnDelay": 33,
+    { "name": "Shade", "health": 120, "speed": 11, "defense": 7, "guard":5, "attack": 11, "precision": 11, "evasion": 12, "firstTurnDelay": 33,
       "mp": { "initial": 3, "max": 9, "gain": 1, "every": 7 },
       "choices": [ "Fade", "Wither", "Haunt" ] },
-    { "name": "Specter", "health": 130, "speed": 10, "defense": 10, "attack": 10, "precision": 10, "evasion": 11,
+    { "name": "Specter", "health": 130, "speed": 10, "defense": 9, "guard":4, "attack": 10, "precision": 10, "evasion": 11,
       "choices": [ "Fade", "Veil", "Wail" ] }
   ]
 }
