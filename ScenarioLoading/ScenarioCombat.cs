@@ -13,13 +13,16 @@ namespace ScenarioLoading
         public Combat<T> Combat { get; }
         public CombatConfig Config { get; }
 
-        private ScenarioCombat(Scenario scenario, ulong seed)
+        /// <summary>
+        /// Makes a combat of the scenario from the fight path of the Scenario and what seed to run on
+        /// </summary>
+        /// <param name="scenario"></param>
+        /// <param name="seed"></param>
+        public ScenarioCombat(Scenario scenario, ulong seed)
         {
             Config = CombatConfig.Load(scenario.FightPath);
             Combat = new Combat<T>(new SeededCombatRng(seed)) { PlayersCanEscape = true };
         }
-
-        public static ScenarioCombat<T> Load(Scenario scenario, ulong seed) => new(scenario, seed);
 
         public void AddCombatants(AbstractCommander<T, Combatant<T>>? playerCommander = null)
         {

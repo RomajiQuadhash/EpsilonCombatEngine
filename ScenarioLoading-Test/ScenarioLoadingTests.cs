@@ -39,7 +39,7 @@ public class ScenarioLoadingTests
         try
         {
             Scenario scenario = new("Test", "", null, "", path);
-            ScenarioCombat<int> setup = ScenarioCombat<int>.Load(scenario, 123);
+            ScenarioCombat<int> setup = new(scenario, 123);
 
             setup.AddCombatants();
 
@@ -59,7 +59,7 @@ public class ScenarioLoadingTests
         File.WriteAllText(path, """{ "combatants": [ { "name": "Player", "player": true, "ai": "PLAYER" } ] }""");
         try
         {
-            ScenarioCombat<int> setup = ScenarioCombat<int>.Load(new Scenario("Test", "", null, "", path), 123);
+            ScenarioCombat<int> setup = new(new Scenario("Test", "", null, "", path), 123);
 
             Assert.Throws<ArgumentNullException>(() => setup.AddCombatants());
             Assert.Empty(setup.Combat.ConvertToCombatant);

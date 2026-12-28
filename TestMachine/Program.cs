@@ -182,7 +182,7 @@ namespace TestMachine
             ScenarioCombat<T> prepared;
             try
             {
-                prepared = ScenarioCombat<T>.Load(scenario, seed);
+                prepared = new(scenario, seed);
             }
             catch (Exception e) when (e is FormatException or IOException)
             {
