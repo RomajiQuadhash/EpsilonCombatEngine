@@ -93,9 +93,13 @@ namespace Combat
             arrivalClone.CouldOccur = base.CouldOccur;
         }
         #endregion
+        /// <summary>
+        /// Explains the slot left waiting and then the base information
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
-            return $"Slot {Waiter.UUID} waiting for a meter to reach {ThresholdPoint}. " + base.ToString();
+            return $"Slot {Waiter.UUID} waiting on trigger from: " + base.ToString();
         }
     }
 }
