@@ -40,6 +40,13 @@ namespace Combat
             Decisions = decisions is SimulationRng simulation ? simulation.Decisions : decisions;
             GuaranteedChance = guaranteedChance;
         }
+        /// <summary>
+        /// Pretends to roll a random chance (unless it is meant to make an AI decision)
+        /// </summary>
+        /// <param name="p"></param>
+        /// <param name="reason">Why this is being rolled. Can impact what the estimations are</param>
+        /// <returns></returns>
+        /// <exception cref="ArgumentException"></exception>
         public bool Roll(double p, ReasonForRNG reason)
         {
             if (double.IsNaN(p))
@@ -66,6 +73,15 @@ namespace Combat
             }
             return p >= 1 ? Rational<long>.One : RationalConversion.ToRational(p);
         }
+        /// <summary>
+        /// Picks the middle unless the reason is AIDecisionMaking
+        /// </summary>
+        /// <typeparam name="T">Numeric type of the range</typeparam>
+        /// <param name="min"></param>
+        /// <param name="max"></param>
+        /// <param name="reason"></param>
+        /// <returns></returns>
+        /// <exception cref="ArgumentException"></exception>
         public T RandInRange<T>(T min, T max, ReasonForRNG reason) where T : INumber<T>
         {
             if (reason == ReasonForRNG.AIDecisionMaking)

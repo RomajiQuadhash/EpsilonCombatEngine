@@ -18,10 +18,12 @@ namespace Combat
     /// <param name="Amount">How much health. 0 or more</param>
     public sealed record InstantHealAction<T>(int CombatantUUID, int TargetSlot, int Amount) : EffectAction<T>(CombatantUUID, TargetSlot) where T : INumber<T>
     {
+        /// <inheritdoc/>
         public override EffectAction<T>? ScaledBy(Rational<long> share)
         {
             return this with { Amount = RationalConversion.FromRational<int>(Scaled(new Rational<long>(Amount, 1), share)) };
         }
+        /// <inheritdoc/>
         protected override void Apply(BaseCombat<T> combat, Combatant<T> user, Combatant<T> target)
         {
             if (Amount > 0)

@@ -16,10 +16,21 @@ namespace Combat
     /// <param name="Max">The highest value that is allowed: the meter has to be at most this. Null for no upper limit</param>
     public sealed record RequireMeterAction<T>(int CombatantUUID, MeterTypes Meter, Rational<long>? Min, Rational<long>? Max) : Action<T>(CombatantUUID) where T : INumber<T>
     {
+        /// <summary>
+        /// Why this is out of range.
+        /// </summary>
+        /// <param name="combat"></param>
+        /// <param name="combatant"></param>
+        /// <returns></returns>
         protected override string? ReasonNotAllowed(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             return CombatMeters.ReasonCannotAfford(combatant, null, [new MeterRange(Meter, Min, Max)]);
         }
+        /// <summary>
+        /// Does nothing. Only checks
+        /// </summary>
+        /// <param name="combat"></param>
+        /// <param name="combatant"></param>
         protected override void CommitValidatedAction(AbstractCombat<T> combat, Combatant<T> combatant)
         {
         }

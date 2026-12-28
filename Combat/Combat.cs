@@ -229,6 +229,10 @@ namespace Combat
         {
             return _names.TryGetValue(slot, out string? name) ? name : $"Slot {slot}";
         }
+        /// <summary>
+        /// Announces what event happened and when.
+        /// </summary>
+        /// <param name="report">The report from the timeline</param>
         protected override void OnStepTaken(StepReport<T> report)
         {
             base.OnStepTaken(report);
@@ -255,16 +259,31 @@ namespace Combat
                 _lastSeenStates[combatant.UUID] = now;
             }
         }
+        /// <summary>
+        /// Called when a combatant starts a turn. Announces to TurnStarted
+        /// </summary>
+        /// <param name="combatant"></param>
         protected override void OnTurnStarted(Combatant<T> combatant)
         {
             base.OnTurnStarted(combatant);
             TurnStarted?.Invoke(combatant);
         }
+        /// <summary>
+        /// Called when a combatant has their turn skipped. Announces to TurnSkipped
+        /// </summary>
+        /// <param name="combatant"></param>
         protected override void OnTurnSkipped(Combatant<T> combatant)
         {
             base.OnTurnSkipped(combatant);
             TurnSkipped?.Invoke(combatant);
         }
+        /// <summary>
+        /// Called when a set of actions are either accepted or refused.
+        /// Announces to ActionCommitted and checks if state changes need to be announced
+        /// </summary>
+        /// <param name="action">The action</param>
+        /// <param name="happened">False if it wasn't allowed, in which case none of the actions it came with were applied</param>
+        /// <param name="whyNot">Why it wasn't allowed. Null if it happened</param>
         protected override void OnActionCommitted(Action<T> action, bool happened, string? whyNot)
         {
             base.OnActionCommitted(action, happened, whyNot);
@@ -272,11 +291,19 @@ namespace Combat
             //An action can change a state directly, with no event occurring for it until the timeline next runs
             RaiseStateChanges();
         }
+        /// <summary>
+        /// Called by a hit evaluator for its target, once it knows whether it hit and how well. Announces on AttackResolved
+        /// </summary>
+        /// <param name="resolution">How that attack hit</param>
         public override void NoteAttackResolved(AttackResolution<T> resolution)
         {
             base.NoteAttackResolved(resolution);
             AttackResolved?.Invoke(resolution);
         }
+        /// <summary>
+        /// Called once the timeline has terminated. Announces on Ended
+        /// </summary>
+        /// <param name="reason">The termination type of the timeline</param>
         protected override void OnEnded(TerminationType reason)
         {
             base.OnEnded(reason);
@@ -495,10 +522,17 @@ namespace Combat
         }
         #endregion
         #region Cloning
+        /// <inheritdoc/>
         protected override BaseCombat<T> CreateEmptyForClone(CloneContext context)
         {
             return new Combat<T>(true);
         }
+        /// <summary>
+        /// Clones all the internal elements of the combat. 
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         protected override void CopyPropertiesForClone(BaseCombat<T> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);

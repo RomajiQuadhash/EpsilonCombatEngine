@@ -18,7 +18,7 @@ namespace Combat
         /// What asks the player.
         /// </summary>
         public IPlayerInput<T> Input { get; } = input;
-
+        /// <inheritdoc/>
         public override IEnumerable<Action<T>> TakeTurn(Combatant<T> clonedCombatant, AbstractCombat<T> simulationBase)
         {
             Combat<T> combat = CommanderHelp.AsCombat(simulationBase);

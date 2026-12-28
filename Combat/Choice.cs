@@ -207,12 +207,33 @@ namespace Combat
     /// </summary>
     public enum TargetKind
     {
+        /// <summary>
+        /// If it can be only done to oneself
+        /// </summary>
         Self,
+        /// <summary>
+        /// If it's against one opponent (like a normal attack)
+        /// </summary>
         OneOpponent,
+        /// <summary>
+        /// For any one ally
+        /// </summary>
         OneAlly,
+        /// <summary>
+        /// Targets any combatant. 
+        /// </summary>
         Anyone,
+        /// <summary>
+        /// If it hits all the opponents
+        /// </summary>
         AllOpponents,
+        /// <summary>
+        /// If it applies to all allies
+        /// </summary>
         AllAllies,
+        /// <summary>
+        /// Impacts everyone
+        /// </summary>
         Everyone
     }
     /// <summary>

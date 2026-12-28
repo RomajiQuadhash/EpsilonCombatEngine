@@ -47,27 +47,67 @@ namespace Combat
         HitQuality GetHitQuality(double hitRate);
     }
     /// <summary>
-    /// Why are you looking for a random output?
+    /// Why are you looking for a random output? Provide an answer to help in simulation
     /// </summary>
     public enum ReasonForRNG
     {
+        /// <summary>
+        /// A roll that doesn't relate to any of the other categories.
+        /// </summary>
         Nonspecific,
+        /// <summary>
+        /// Rolling to see if and what kind of hit it is 
+        /// </summary>
         HitRoll,
-        HitRollOfMultihit, //split out because it's likely they want to use FuzzyOutcome to simulate a fraction rather than yes/no
+        /// <summary>
+        /// Split out because it's likely they want to use FuzzyOutcome to simulate a fraction rather than yes/no.
+        /// </summary>
+        HitRollOfMultihit,
+        /// <summary>
+        /// If this is to do additional damage beyond predicted, this type
+        /// </summary>
         BonusDamage,
+        /// <summary>
+        /// If the roll will do something negative to the target
+        /// </summary>
         AdditionalNegativeEffect,
+        /// <summary>
+        /// If the roll will do something positive to the target
+        /// </summary>
         AdditionalPositiveEffect,
+        /// <summary>
+        /// If the roll will do something that could be good or bad
+        /// </summary>
+        AdditionalNeutralEffect,
+        /// <summary>
+        /// If the delay is being set randomly, this is the magnitude
+        /// </summary>
         DelaySize,
+        /// <summary>
+        /// If there's a fixed moment to recover earlier
+        /// </summary>
         EarlyRecovery,
-        AIDecisionMaking, //This one might be the only truly random ones in a simulation since Commanders only see clones
+        /// <summary>
+        /// This one might be the only truly random ones in a simulation since Commanders only see clones.
+        /// </summary>
+        AIDecisionMaking,
     }
     /// <summary>
     /// What kinds of Hit can happen?
     /// </summary>
     public enum HitQuality
     {
-        Barely, //Does less damage, should likely have no or a reduced change of additional effects
+        /// <summary>
+        /// Does less damage, should likely have no or a reduced change of additional effects. (not automatic, since attacks can decide what they want to do per hit quality)
+        /// </summary>
+        Barely,
+        /// <summary>
+        /// Nothing special, normal damage and normal chance of additional effects.
+        /// </summary>
         Normal,
-        Direct //Does everything Normal does, but an additional bit of Instant damage and possibly higher additional effects
+        /// <summary>
+        /// Does everything Normal does, but an additional bit of Instant damage and possibly higher additional effects. (is what they should be aiming for)
+        /// </summary>
+        Direct
     }
 }

@@ -53,17 +53,27 @@ namespace Combat
         /// False once the turn this would bring forward is no longer the one the combatant has coming.
         /// </summary>
         public override bool CouldOccur { get => base.CouldOccur && ArrivalWorking.IsStillAwaited(Waiter, AwaitedTurn); set => base.CouldOccur = value; }
+        /// <summary>
+        /// Brings the turn this is associated with forward
+        /// </summary>
         public override void Trigger()
         {
             base.Trigger();
             ArrivalWorking.BringTurnForward(Waiter, AwaitedTurn);
         }
         #region Cloning
+        /// <summary>
+        /// Creates a DiscreteArrivalEvent boxed in a ReachThresholdEvent
+        /// </summary>
+        /// <param name="owningTimeline"></param>
+        /// <param name="context"></param>
+        /// <returns></returns>
         protected override ReachThresholdEvent<T, M> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             //The combatant and its turn are the original's here. CopyPropertiesForClone swaps them for the clones.
             return new DiscreteArrivalEvent<T, M>(context.GetOrClone(OwningMeter), ThresholdPoint, Waiter, AwaitedTurn, owningTimeline, _instantFlag, _allowNegative);
         }
+        /// <inheritdoc/>
         protected override void CopyPropertiesForClone(ReachThresholdEvent<T, M> clone, CloneContext context)
         {
             if (clone is not DiscreteArrivalEvent<T, M> arrivalClone)

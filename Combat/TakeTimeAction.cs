@@ -17,6 +17,7 @@ namespace Combat
     /// <param name="DelayAfter">How long after that until its next turn, at the highest speed. The combatant's speed stretches it. 0 or more</param>
     public sealed record TakeTimeAction<T>(int CombatantUUID, T Windup, T OwnTime, T DelayAfter) : Action<T>(CombatantUUID) where T : INumber<T>
     {
+        /// <inheritdoc/>
         protected override string? ReasonNotAllowed(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             if (combat is not BaseCombat<T>)
@@ -37,6 +38,7 @@ namespace Combat
             }
             return null;
         }
+        /// <inheritdoc/>
         protected override void CommitValidatedAction(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             ((BaseCombat<T>)combat).ScheduleTurn(combatant, Windup, OwnTime, DelayAfter);

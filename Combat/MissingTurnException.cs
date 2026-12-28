@@ -16,9 +16,24 @@ namespace Combat
         /// The combatant with no turn.
         /// </summary>
         public object? Combatant { get; }
-        public MissingTurnException() { }
+        /// <summary>
+        /// Makes it without a message
+        /// </summary>
+        public MissingTurnException() : base() { }
+        /// <summary>
+        /// Includes why there's no turn
+        /// </summary>
+        /// <param name="message"></param>
         public MissingTurnException(string message) : base(message) { }
+        /// <summary>
+        /// Includes an inner exception
+        /// </summary>
+        /// <param name="message"></param>
+        /// <param name="innerException"></param>
         public MissingTurnException(string message, Exception innerException) : base(message, innerException) { }
+        /// <summary>
+        /// Makes a message automatically and includes the Combatant
+        /// </summary>
         /// <param name="combatant">The combatant with no turn</param>
         public MissingTurnException(object combatant)
             : base($"{combatant} is up and its turn is over, but none of its actions scheduled its next turn. It might never act again.")

@@ -32,6 +32,9 @@ namespace Combat
         /// True if this watches for the players losing, false if it watches for them winning.
         /// </summary>
         public bool ForLoss { get; } = forLoss;
+        /// <summary>
+        /// What timeline is being observed
+        /// </summary>
         public Timeline<T> OwningTimeline { get; } = owningTimeline;
         /// <summary>
         /// True once this has occurred, which ended the fight.
@@ -104,6 +107,12 @@ namespace Combat
             OwningTimeline.Terminate(reason);
         }
         #region Cloning
+        /// <summary>
+        /// Makes a clone for this kind of event.
+        /// </summary>
+        /// <param name="context"></param>
+        /// <returns></returns>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         public override object Clone(CloneContext context)
         {
             if (context.TryGet(this, out FightEndWatch<T> existingClone))
@@ -136,6 +145,10 @@ namespace Combat
             clone.Combat = (Combat<T>)Combat.CloneIn(context);
         }
         #endregion
+        /// <summary>
+        /// Notes if this waiting for the players to win or lose.
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"{GetType().Name} (UUID: {UUID}) watching for the players {(ForLoss ? "losing" : "winning")}" + (HasOccurred ? ", which happened" : "");

@@ -25,7 +25,13 @@ namespace Combat
         /// The settings this commander scores and picks with.
         /// </summary>
         public AiSettings Settings { get; } = settings ?? new AiSettings();
-
+        
+        /// <summary>
+        /// Scores each choice based on the settings
+        /// </summary>
+        /// <param name="clonedCombatant"></param>
+        /// <param name="simulationBase"></param>
+        /// <returns></returns>
         public override IEnumerable<Action<T>> TakeTurn(Combatant<T> clonedCombatant, AbstractCombat<T> simulationBase)
         {
             Combat<T> combat = CommanderHelp.AsCombat(simulationBase);

@@ -25,6 +25,7 @@ namespace Combat
         public SeededCombatRng() : this((ulong)Random.Shared.NextInt64())
         {
         }
+        /// <inheritdoc/>
         public bool Roll(double p, ReasonForRNG reason)
         {
             if (double.IsNaN(p))
@@ -48,6 +49,7 @@ namespace Combat
         {
             return Rational<long>.Zero;
         }
+        /// <inheritdoc/>
         public T RandInRange<T>(T min, T max, ReasonForRNG reason) where T : INumber<T>
         {
             if (max < min)
@@ -68,6 +70,7 @@ namespace Combat
             double top = double.CreateChecked(max);
             return T.CreateChecked(bottom + (top - bottom) * _random.NextDouble());
         }
+        /// <inheritdoc/>
         public HitQuality GetHitQuality(double hitRate)
         {
             double half = hitRate / 2;

@@ -22,10 +22,12 @@ namespace Combat
     public sealed record ChangeStatAction<T>(int CombatantUUID, int TargetSlot, CombatStats Stat, Rational<long> RatioChange, T Duration, bool EndsWhenUserDown = false)
         : EffectAction<T>(CombatantUUID, TargetSlot) where T : INumber<T>
     {
+        ///<inheritdoc/>
         public override EffectAction<T>? ScaledBy(Rational<long> share)
         {
             return this with { RatioChange = Scaled(RatioChange, share) };
         }
+        ///<inheritdoc/>
         protected override void Apply(BaseCombat<T> combat, Combatant<T> user, Combatant<T> target)
         {
             if (RatioChange.Numerator == 0 || !target.ChangeableStats.ContainsKey(Stat))

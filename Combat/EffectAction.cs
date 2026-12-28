@@ -36,6 +36,7 @@ namespace Combat
         {
             return RationalConversion.LimitDenominator(RationalConversion.Widen(amount) * RationalConversion.Widen(share));
         }
+        /// <inheritdoc/>
         protected override string? ReasonNotAllowed(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             if (combat is not BaseCombat<T>)
@@ -48,6 +49,7 @@ namespace Combat
             }
             return null;
         }
+        /// <inheritdoc/>
         protected sealed override void CommitValidatedAction(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             Apply((BaseCombat<T>)combat, combatant, combat.ConvertToCombatant[TargetSlot]);

@@ -21,10 +21,16 @@ namespace Combat
     /// <param name="Ticks">How many ticks it lands in. 1 or more, and the duration has to divide into them on a whole-number timeline</param>
     public sealed record DamageOverTimeAction<T>(int CombatantUUID, int TargetSlot, Rational<long> Power, T Duration, int Ticks) : EffectAction<T>(CombatantUUID, TargetSlot) where T : INumber<T>
     {
+        /// <summary>
+        /// Reduces the power by a rational fraction
+        /// </summary>
+        /// <param name="share">The fraction of the whole power</param>
+        /// <returns>This record with the power scaled by Share</returns>
         public override EffectAction<T>? ScaledBy(Rational<long> share)
         {
             return this with { Power = Scaled(Power, share) };
         }
+        ///<inheritdoc/>
         protected override void Apply(BaseCombat<T> combat, Combatant<T> user, Combatant<T> target)
         {
             T tickRate = AttackWorking.TickRate(Duration, Ticks, out int ticks);

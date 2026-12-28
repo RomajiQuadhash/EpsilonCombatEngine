@@ -9,10 +9,14 @@ namespace ScenarioLoading
     public sealed class ScenarioCombat<T> where T : INumber<T>
     {
         private bool _combatantsAdded;
-
+        /// <summary>
+        /// The Combat this makes
+        /// </summary>
         public Combat<T> Combat { get; }
+        /// <summary>
+        /// The config file loaded from
+        /// </summary>
         public CombatConfig Config { get; }
-
         /// <summary>
         /// Makes a combat of the scenario from the fight path of the Scenario and what seed to run on
         /// </summary>
@@ -23,7 +27,12 @@ namespace ScenarioLoading
             Config = CombatConfig.Load(scenario.FightPath);
             Combat = new Combat<T>(new SeededCombatRng(seed)) { PlayersCanEscape = true };
         }
-
+        /// <summary>
+        /// Adds the combatants with their commanders.
+        /// </summary>
+        /// <param name="playerCommander">What commander players should have.</param>
+        /// <exception cref="InvalidOperationException">If we've already added the combatants</exception>
+        /// <exception cref="ArgumentNullException">If there are players but no Player commander</exception>
         public void AddCombatants(AbstractCommander<T, Combatant<T>>? playerCommander = null)
         {
             if (_combatantsAdded)

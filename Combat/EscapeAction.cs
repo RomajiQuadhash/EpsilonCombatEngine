@@ -15,6 +15,12 @@ namespace Combat
     /// <param name="Windup">How long before the escape happens, at the highest speed. The combatant's speed stretches it. 0 or more</param>
     public sealed record EscapeAction<T>(int CombatantUUID, T Windup) : Action<T>(CombatantUUID) where T : INumber<T>
     {
+        /// <summary>
+        /// Notes if this is an illegal combat to escape from for this combatant and this time
+        /// </summary>
+        /// <param name="combat"></param>
+        /// <param name="combatant"></param>
+        /// <returns></returns>
         protected override string? ReasonNotAllowed(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             if (combat is not Combat<T> withEndings)
@@ -31,6 +37,7 @@ namespace Combat
             }
             return null;
         }
+        /// <inheritdoc/>
         protected override void CommitValidatedAction(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             Combat<T> withEndings = (Combat<T>)combat;

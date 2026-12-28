@@ -11,8 +11,20 @@ namespace Combat
     /// </summary>
     public class InvalidActionException : Exception
     {
+        /// <summary>
+        /// Creates without a message. Included for completeness
+        /// </summary>
         public InvalidActionException() { }
+        /// <summary>
+        /// Includes why the action is invalid
+        /// </summary>
+        /// <param name="message"></param>
         public InvalidActionException(string message) : base(message) { }
+        /// <summary>
+        /// Also includes what exception caused this
+        /// </summary>
+        /// <param name="message"></param>
+        /// <param name="innerException"></param>
         public InvalidActionException(string message, Exception innerException) : base(message, innerException) { }
     }
 }

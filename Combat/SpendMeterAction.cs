@@ -16,10 +16,21 @@ namespace Combat
     /// <param name="Amount">How much. More than 0</param>
     public sealed record SpendMeterAction<T>(int CombatantUUID, MeterTypes Meter, int Amount) : Action<T>(CombatantUUID) where T : INumber<T>
     {
+        /// <summary>
+        /// Why the meter can't be spent
+        /// </summary>
+        /// <param name="combat"></param>
+        /// <param name="combatant"></param>
+        /// <returns></returns>
         protected override string? ReasonNotAllowed(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             return CombatMeters.ReasonCannotAfford(combatant, [new MeterCost(Meter, Amount)], null);
         }
+        /// <summary>
+        /// Spends the meter
+        /// </summary>
+        /// <param name="combat"></param>
+        /// <param name="combatant"></param>
         protected override void CommitValidatedAction(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             CombatMeters.Pay(combatant, [new MeterCost(Meter, Amount)]);

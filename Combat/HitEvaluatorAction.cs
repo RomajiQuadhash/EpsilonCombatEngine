@@ -33,10 +33,17 @@ namespace Combat
         IReadOnlyList<Action<T>> OnMiss, IReadOnlyList<Action<T>> OnBarely, IReadOnlyList<Action<T>> OnNormal, IReadOnlyList<Action<T>> OnDirect)
         : Action<T>(CombatantUUID) where T : INumber<T>
     {
+        /// <summary>
+        /// Returns an error if this isn't in a BaseCombat subclass
+        /// </summary>
+        /// <param name="combat"></param>
+        /// <param name="combatant"></param>
+        /// <returns></returns>
         protected override string? ReasonNotAllowed(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             return combat is BaseCombat<T> ? null : $"{combat.GetType().Name} isn't a kind of combat this action knows how to find a target in";
         }
+        /// <inheritdoc/>
         protected override void CommitValidatedAction(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             BaseCombat<T> baseCombat = (BaseCombat<T>)combat;

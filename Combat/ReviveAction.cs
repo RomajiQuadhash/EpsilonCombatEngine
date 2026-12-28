@@ -18,6 +18,7 @@ namespace Combat
     /// <param name="Health">The health to come back at. More than 0. Anything above the target's maximum counts as its maximum</param>
     public sealed record ReviveAction<T>(int CombatantUUID, int TargetSlot, int Health) : EffectAction<T>(CombatantUUID, TargetSlot) where T : INumber<T>
     {
+        /// <inheritdoc/>
         protected override void Apply(BaseCombat<T> combat, Combatant<T> user, Combatant<T> target)
         {
             if (target.IsKOd)

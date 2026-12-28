@@ -12,14 +12,23 @@ namespace ScenarioLoading
     /// </summary>
     public record LogRecord
     {
+        /// <summary>
+        /// Updated when this record type is updated
+        /// </summary>
         public const int CurrentFactsVersion = 1;
 #pragma warning disable CA1822 // Mark members as static (Used for Serializing)
+        /// <summary>
+        /// Brings over the CurrentFactsVersion
+        /// </summary>
         public int FactsVersion => CurrentFactsVersion;
 #pragma warning restore CA1822 // Mark members as static
         /// <summary>
         /// File name of the scenario, or null if it was a battle with no scenario.
         /// </summary>
         public string? Scenario { get; init; }
+        /// <summary>
+        /// The seed for the RNG for this scenario
+        /// </summary>
         public ulong Seed { get; init; }
         /// <summary>
         /// If the seed was from the scenario or from --seed. False if it was random
@@ -65,12 +74,18 @@ namespace ScenarioLoading
         /// Gets the number of uses of the "coming up" feature manually. Never used in terminal, but can be used in a GUI version.
         /// </summary>
         public int ComingUpUses { get; init; }
-
+        /// <summary>
+        /// The options for serialization
+        /// </summary>
         public readonly static JsonSerializerOptions Options = new()
         {
             WriteIndented = false,           // one line for the sentinel
             DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.Never, // include nulls, so the bot sees the schema
         };
+        /// <summary>
+        /// Makes this into a line of Json
+        /// </summary>
+        /// <returns></returns>
         public string ToJson()
         {
             return System.Text.Json.JsonSerializer.Serialize(this, Options);

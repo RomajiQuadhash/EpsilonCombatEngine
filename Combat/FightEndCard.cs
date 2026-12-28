@@ -49,10 +49,20 @@ namespace Combat
                 _ => throw new ArgumentException($"A fight can't be ended by a card with {reason}", nameof(reason)),
             };
         }
+        /// <summary>
+        /// Creates a FightEndCard in a BaseCard box. Doesn't have a copy properties since it's all non-reference types
+        /// </summary>
+        /// <param name="timeToEvent"></param>
+        /// <param name="owningTimeline"></param>
+        /// <returns></returns>
         protected override BaseCard<T> CreateEmptyForClone(T timeToEvent, Timeline<T> owningTimeline)
         {
             return new FightEndCard<T>(Reason, timeToEvent, EscaperSlot, owningTimeline);
         }
+        /// <summary>
+        /// Contains what kind of ending an when
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"The fight ends with {Reason}" + (EscaperSlot is int slot ? $" if the combatant in slot {slot} can still act. " : ". ") + base.ToString();

@@ -23,10 +23,12 @@ namespace Combat
     /// </param>
     public sealed record InstantDamageAction<T>(int CombatantUUID, int TargetSlot, Rational<long> Power, Rational<long> Variance = default) : EffectAction<T>(CombatantUUID, TargetSlot) where T : INumber<T>
     {
+        /// <inheritdoc/>
         public override EffectAction<T>? ScaledBy(Rational<long> share)
         {
             return this with { Power = Scaled(Power, share) };
         }
+        /// <inheritdoc/>
         protected override void Apply(BaseCombat<T> combat, Combatant<T> user, Combatant<T> target)
         {
             if (user.HasStatus(StatusEffects.Nullified))

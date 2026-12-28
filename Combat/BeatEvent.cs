@@ -63,12 +63,20 @@ namespace Combat
         }
 
         #region Waiting and being abandoned
+        /// <summary>
+        /// If the attacker this is aimed at is missing
+        /// </summary>
         private bool AttackerIsGone => Attacker.State != CombatantState.Up || Attacker.HasLeft;
         private bool IsWaitingOutAPause => !IsAbandoned && Attacker.HasStatus(StatusEffects.Paused);
         /// <summary>
         /// Never while the attacker is Paused. Otherwise the time until the beat.
         /// </summary>
         public override TimeOrNever<T> TimeRemaining { get => IsWaitingOutAPause ? new(true) : base.TimeRemaining; set => base.TimeRemaining = value; }
+        /// <summary>
+        /// Sets time to 0 if abandoned or the attacker has vanished. Does nothing if waiting on a pause
+        /// </summary>
+        /// <param name="sender">The timeline</param>
+        /// <param name="e">How much time has passed</param>
         public override void OnAdvance(object? sender, T e)
         {
             if (!IsAbandoned && AttackerIsGone)
@@ -249,6 +257,10 @@ namespace Combat
             throw new UnrecoverableCloneException("Somehow, we cloned a BeatEvent and got a different type back. This should never happen.");
         }
         #endregion
+        /// <summary>
+        /// What this attack is from and what beat it is in the sequence.
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"Beat {Order + 1} of {Face?.Name} by slot {Attacker.UUID}" + (IsAbandoned ? " (abandoned). " : ". ") + base.ToString();

@@ -37,7 +37,9 @@ namespace Combat
     /// <param name="Ticks">How many ticks the damage lands in. 1 or more, and the duration has to divide into them on a whole-number timeline</param>
     public sealed record DamageOverTime(Rational<long> Power, Rational<long> Duration, int Ticks) : Effect
     {
+        /// <inheritdoc/>
         public override Rational<long> DamagePower => Power;
+        /// <inheritdoc/>
         public override EffectAction<T> CreateAction<T>(int userSlot, int targetSlot, Rational<long> powerMultiplier)
         {
             return new DamageOverTimeAction<T>(userSlot, targetSlot, Power * powerMultiplier, AttackWorking.ToTime<T>(Duration), Ticks);
@@ -51,7 +53,9 @@ namespace Combat
     /// <param name="Ticks">How many ticks the damage lands in. 1 or more</param>
     public sealed record Bleed(Rational<long> Power, Rational<long> Duration, int Ticks) : Effect
     {
+        /// <inheritdoc/>
         public override Rational<long> DamagePower => Power;
+        /// <inheritdoc/>
         public override EffectAction<T> CreateAction<T>(int userSlot, int targetSlot, Rational<long> powerMultiplier)
         {
             return new BleedAction<T>(userSlot, targetSlot, Power * powerMultiplier, AttackWorking.ToTime<T>(Duration), Ticks);
@@ -63,7 +67,9 @@ namespace Combat
     /// <param name="Power">How strong it is</param>
     public sealed record InstantDamage(Rational<long> Power) : Effect
     {
+        /// <inheritdoc/>
         public override Rational<long> DamagePower => Power;
+        /// <inheritdoc/>
         public override EffectAction<T> CreateAction<T>(int userSlot, int targetSlot, Rational<long> powerMultiplier)
         {
             return new InstantDamageAction<T>(userSlot, targetSlot, Power * powerMultiplier);
@@ -75,6 +81,7 @@ namespace Combat
     /// <param name="Amount">How much health. 0 or more</param>
     public sealed record InstantHeal(int Amount) : Effect
     {
+        /// <inheritdoc/>
         public override EffectAction<T> CreateAction<T>(int userSlot, int targetSlot, Rational<long> powerMultiplier)
         {
             return new InstantHealAction<T>(userSlot, targetSlot, Amount);
@@ -88,6 +95,7 @@ namespace Combat
     /// <param name="Ticks">How many ticks it lands in. 1 or more</param>
     public sealed record HealOverTime(int Amount, Rational<long> Duration, int Ticks) : Effect
     {
+        /// <inheritdoc/>
         public override EffectAction<T> CreateAction<T>(int userSlot, int targetSlot, Rational<long> powerMultiplier)
         {
             return new HealOverTimeAction<T>(userSlot, targetSlot, new Rational<long>(Amount, 1), AttackWorking.ToTime<T>(Duration), Ticks);
@@ -103,7 +111,9 @@ namespace Combat
     /// <param name="Chance">The chance it happens when the beat hits. Null for always</param>
     public sealed record ChangeStat(CombatStats Stat, Rational<long> RatioChange, Rational<long> Duration, bool EndsWhenUserDown = false, Rational<long>? Chance = null) : Effect
     {
+        /// <inheritdoc/>
         public override Rational<long>? ChanceToHappen => Chance;
+        /// <inheritdoc/>
         public override EffectAction<T> CreateAction<T>(int userSlot, int targetSlot, Rational<long> powerMultiplier)
         {
             return new ChangeStatAction<T>(userSlot, targetSlot, Stat, RatioChange, AttackWorking.ToTime<T>(Duration), EndsWhenUserDown);
@@ -118,7 +128,9 @@ namespace Combat
     /// <param name="Chance">The chance it happens when the beat hits. Null for always</param>
     public sealed record ApplyStatus(StatusEffects Status, Rational<long> Duration, bool EndsWhenUserDown = false, Rational<long>? Chance = null) : Effect
     {
+        /// <inheritdoc/>
         public override Rational<long>? ChanceToHappen => Chance;
+        /// <inheritdoc/>
         public override EffectAction<T> CreateAction<T>(int userSlot, int targetSlot, Rational<long> powerMultiplier)
         {
             return new ApplyStatusAction<T>(userSlot, targetSlot, Status, AttackWorking.ToTime<T>(Duration), EndsWhenUserDown);
@@ -130,6 +142,7 @@ namespace Combat
     /// <param name="Health">The health to come back at. More than 0. Anything above the target's maximum counts as its maximum</param>
     public sealed record Revive(int Health) : Effect
     {
+        /// <inheritdoc/>
         public override EffectAction<T> CreateAction<T>(int userSlot, int targetSlot, Rational<long> powerMultiplier)
         {
             return new ReviveAction<T>(userSlot, targetSlot, Health);
@@ -142,6 +155,7 @@ namespace Combat
     /// <param name="Amount">How much to add. Negative to take away</param>
     public sealed record ChangeMeter(MeterTypes Meter, Rational<long> Amount) : Effect
     {
+        /// <inheritdoc/>
         public override EffectAction<T> CreateAction<T>(int userSlot, int targetSlot, Rational<long> powerMultiplier)
         {
             return new ChangeMeterAction<T>(userSlot, targetSlot, Meter, Amount);

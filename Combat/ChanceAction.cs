@@ -20,6 +20,11 @@ namespace Combat
     /// <param name="IfItHappens">The actions to apply, in order, if the chance comes up</param>
     public sealed record ChanceAction<T>(int CombatantUUID, Rational<long> Chance, ReasonForRNG Reason, IReadOnlyList<Action<T>> IfItHappens) : Action<T>(CombatantUUID) where T : INumber<T>
     {
+        /// <summary>
+        /// Rolls the chance and adds the events if they happen
+        /// </summary>
+        /// <param name="combat">The combat to roll from</param>
+        /// <param name="combatant">Ignored, required</param>
         protected override void CommitValidatedAction(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             double chance = RationalConversion.FromRational<double>(Chance);

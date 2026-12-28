@@ -25,6 +25,7 @@ namespace Combat
     public sealed record BeatAction<T>(int CombatantUUID, T Windup, T Offset, int Order, ActionFace Face, bool IsAnim, IReadOnlyList<Action<T>> Actions)
         : Action<T>(CombatantUUID) where T : INumber<T>
     {
+        ///<inheritdoc/>
         protected override string? ReasonNotAllowed(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             if (combat is not BaseCombat<T>)
@@ -37,6 +38,7 @@ namespace Combat
             }
             return null;
         }
+        ///<inheritdoc/>
         protected override void CommitValidatedAction(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             BaseCombat<T> baseCombat = (BaseCombat<T>)combat;

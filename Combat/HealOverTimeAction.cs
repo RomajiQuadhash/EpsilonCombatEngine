@@ -20,10 +20,12 @@ namespace Combat
     /// <param name="Ticks">How many ticks it lands in. 1 or more</param>
     public sealed record HealOverTimeAction<T>(int CombatantUUID, int TargetSlot, Rational<long> Amount, T Duration, int Ticks) : EffectAction<T>(CombatantUUID, TargetSlot) where T : INumber<T>
     {
+        /// <inheritdoc/>
         public override EffectAction<T>? ScaledBy(Rational<long> share)
         {
             return this with { Amount = Scaled(Amount, share) };
         }
+        /// <inheritdoc/>
         protected override void Apply(BaseCombat<T> combat, Combatant<T> user, Combatant<T> target)
         {
             if (Amount.Numerator <= 0)

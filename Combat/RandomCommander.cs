@@ -13,6 +13,12 @@ namespace Combat
     /// <typeparam name="T">The numeric type used for the timeline in the combat</typeparam>
     public class RandomCommander<T> : ChoiceCommander<T> where T : INumber<T>
     {
+        /// <summary>
+        /// Chooses a random action
+        /// </summary>
+        /// <param name="clonedCombatant"></param>
+        /// <param name="simulationBase"></param>
+        /// <returns></returns>
         public override IEnumerable<Action<T>> TakeTurn(Combatant<T> clonedCombatant, AbstractCombat<T> simulationBase)
         {
             BaseCombat<T> combat = CommanderHelp.AsBaseCombat(simulationBase);
