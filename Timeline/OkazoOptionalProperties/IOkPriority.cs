@@ -45,8 +45,11 @@ namespace Timeline.OkazoOptionalProperties
     /// List of event priorities. Lower numbers occur first. This is used as a tiebreaker for events that occur at the same time, that have priorities.
     /// If an event does not have a priority, it is considered to have priority "None".
     /// </summary>
+    /// <remarks>There are way too many of these to have a meaningful XML comment for each. Read the general comments here instead.</remarks>
     public enum PriorityRank
     {
+
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member (see the general comment above)
         DebugHigh,
         //Lose before win as winning shouldn't be allowed to make people survive when they shouldn't
         InstantLoss,
@@ -116,5 +119,6 @@ namespace Timeline.OkazoOptionalProperties
         ReturnPlayerControl,
         //For testing things that happen after a player gets control back. Likely to be cut.
         DebugLow,
+#pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
     }
 }
