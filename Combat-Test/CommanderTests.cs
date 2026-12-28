@@ -47,6 +47,7 @@ public class CommanderTests
             new Choice("Sweep", ChoiceKind.Attack, TargetKind.AllOpponents, hit),
             new Choice("Costly", ChoiceKind.Attack, TargetKind.OneOpponent, costly),
             new Choice("Raise", ChoiceKind.Attack, TargetKind.OneAlly, raise, TargetState.KnockedOut),
+            new Choice("Anyone", ChoiceKind.Attack, TargetKind.Anyone, hit),
             new Choice("Wait", ChoiceKind.Wait, TargetKind.Self, nothing),
             new Choice("Run", ChoiceKind.Escape, TargetKind.Self, nothing),
         ]);
@@ -54,10 +55,10 @@ public class CommanderTests
         IReadOnlyList<Candidate<int>> candidates = commander.CandidatesFor(combat, user);
 
         //Hit at each player, Sweep at both, and Wait. Costly needs 3 MP and it has 1, nobody on its side is knocked out to Raise, and nobody may escape.
-        Assert.Equal(["Hit:3", "Hit:4", "Sweep:3,4", "Wait:1"], candidates.Select(c => $"{c.Choice.Name}:{string.Join(",", c.TargetSlots)}"));
+        Assert.Equal(["Hit:3", "Hit:4", "Sweep:3,4", "Anyone:1", "Anyone:2", "Anyone:3", "Anyone:4", "Wait:1"], candidates.Select(c => $"{c.Choice.Name}:{string.Join(",", c.TargetSlots)}"));
         //An attack is its beat and then the time it takes. Waiting is only the time.
         Assert.Equal([typeof(BeatAction<int>), typeof(TakeTimeAction<int>)], candidates[0].Actions.Select(action => action.GetType()));
-        Assert.IsType<TakeTimeAction<int>>(Assert.Single(candidates[3].Actions));
+        Assert.IsType<TakeTimeAction<int>>(Assert.Single(candidates[7].Actions));
         ally.KnockOut();
         Assert.Contains(commander.CandidatesFor(combat, user), c => c.Choice.Name == "Raise" && c.TargetSlots.SequenceEqual([2]));
     }

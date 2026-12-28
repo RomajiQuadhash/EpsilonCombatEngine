@@ -165,6 +165,7 @@ namespace Combat
                 {
                     TargetKind.OneOpponent or TargetKind.AllOpponents => !sameSide,
                     TargetKind.OneAlly or TargetKind.AllAllies => sameSide,
+                    TargetKind.Anyone or TargetKind.Everyone => true,
                     _ => true,
                 };
                 bool rightState = TargetState switch
@@ -182,7 +183,7 @@ namespace Combat
             {
                 return [];
             }
-            if (Targets is TargetKind.OneOpponent or TargetKind.OneAlly)
+            if (Targets is TargetKind.OneOpponent or TargetKind.OneAlly or TargetKind.Anyone)
             {
                 return fitting.Select(slot => (IReadOnlyList<int>)[slot]).ToList();
             }
@@ -209,6 +210,7 @@ namespace Combat
         Self,
         OneOpponent,
         OneAlly,
+        Anyone,
         AllOpponents,
         AllAllies,
         Everyone

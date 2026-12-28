@@ -86,6 +86,7 @@ namespace TestMachine
                 TargetKind.Self => "on yourself",
                 TargetKind.OneOpponent => "at one enemy",
                 TargetKind.OneAlly => "at one ally (you included)",
+                TargetKind.Anyone => "at anyone",
                 TargetKind.AllOpponents => "at every enemy",
                 TargetKind.AllAllies => "at your whole side",
                 _ => choice.Targets.ToString(),
