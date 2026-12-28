@@ -86,6 +86,7 @@ namespace Combat
                 List<Action<T>> held = [];
                 if (beat.OnUser)
                 {
+                    //Assumes self-target is good. TODO: make this able to handle when that isn't true
                     held.AddRange(EffectActions<T>(beat, slot, slot, true, Rational<long>.One, false));
                 }
                 else
@@ -93,6 +94,7 @@ namespace Combat
                     foreach (int targetSlot in targetSlots)
                     {
                         bool targetIsPlayer = combat.ConvertToCombatant.TryGetValue(targetSlot, out Combatant<T>? target) && target.IsPlayerControlled;
+                        //Assumes self-target is good. TODO: make this able to handle when that's not true
                         bool sameSide = targetIsPlayer == user.IsPlayerControlled;
                         if (!beat.RollsToHit)
                         {
@@ -113,13 +115,13 @@ namespace Combat
         /// <summary>
         /// The actions for one beat's effects against one target.
         /// </summary>
-        /// <param name="sameSide">True if the target is on the user's side, which makes an effect with a chance a good thing to be rolling for and not a bad one</param>
+        /// <param name="positiveEffect">True if this should be considered a positive effect. Usually should be true if the target is an ally</param>
         /// <param name="powerMultiplier">What to multiply the power of any damage by</param>
         /// <param name="withDirectBonus">True to add the instant damage a Direct Hit gets, if the beat has any damage in it</param>
         /// <param name="beat">The beat to extract actions from</param>
         /// <param name="targetSlot">The slot of the target</param>
         /// <param name="userSlot">The slot of the user</param>
-        private List<Action<T>> EffectActions<T>(Beat beat, int userSlot, int targetSlot, bool sameSide, Rational<long> powerMultiplier, bool withDirectBonus) where T : INumber<T>
+        private List<Action<T>> EffectActions<T>(Beat beat, int userSlot, int targetSlot, bool positiveEffect, Rational<long> powerMultiplier, bool withDirectBonus) where T : INumber<T>
         {
             List<Action<T>> made = [];
             Rational<long> damagePower = Rational<long>.Zero;
@@ -129,7 +131,7 @@ namespace Combat
                 EffectAction<T> action = effect.CreateAction<T>(userSlot, targetSlot, powerMultiplier);
                 if (effect.ChanceToHappen is Rational<long> chance)
                 {
-                    made.Add(new ChanceAction<T>(userSlot, chance, sameSide ? ReasonForRNG.AdditionalPositiveEffect : ReasonForRNG.AdditionalNegativeEffect, [action]));
+                    made.Add(new ChanceAction<T>(userSlot, chance, positiveEffect ? ReasonForRNG.AdditionalPositiveEffect : ReasonForRNG.AdditionalNegativeEffect, [action]));
                 }
                 else
                 {
