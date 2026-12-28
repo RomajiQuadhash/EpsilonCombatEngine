@@ -1,7 +1,5 @@
 ﻿using System.Numerics;
-/// <summary>
-/// Common delegates used by the timeline, such as for advancing time or communicating that an event occurred.
-/// </summary>
+// Common delegates used by the timeline, such as for advancing time or communicating that an event occurred.
 namespace Timeline
 {
     /// <summary>

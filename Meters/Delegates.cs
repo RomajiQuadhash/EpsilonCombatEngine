@@ -1,8 +1,7 @@
 ﻿using System.Numerics;
 
-/// <summary>
-/// Delegates used by meters
-/// </summary>
+
+//Delegates used by meters
 namespace Meters
 {
     /// <summary>
