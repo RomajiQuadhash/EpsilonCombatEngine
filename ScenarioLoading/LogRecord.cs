@@ -66,7 +66,7 @@ namespace ScenarioLoading
         /// </summary>
         public int ComingUpUses { get; init; }
 
-        public static JsonSerializerOptions Options = new()
+        public readonly static JsonSerializerOptions Options = new()
         {
             WriteIndented = false,           // one line for the sentinel
             DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.Never, // include nulls, so the bot sees the schema

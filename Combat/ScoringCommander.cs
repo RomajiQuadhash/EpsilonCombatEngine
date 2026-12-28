@@ -46,7 +46,7 @@ namespace Combat
                 candidates.RemoveRange(Settings.CandidateLimit, candidates.Count - Settings.CandidateLimit);
             }
             Outcome<T> ifNothing = combat.ForecastNothing();
-            List<double> scores = candidates.Select(candidate => Score(combat.OutcomeOf(candidate.Actions), ifNothing, clonedCombatant, candidate.Choice)).ToList();
+            List<double> scores = [.. candidates.Select(candidate => Score(combat.OutcomeOf(candidate.Actions), ifNothing, clonedCombatant, candidate.Choice))];
             return candidates[Pick(scores, rng)].Actions;
         }
         /// <summary>
