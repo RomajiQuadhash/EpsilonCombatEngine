@@ -116,6 +116,9 @@ namespace Combat
         /// <param name="sameSide">True if the target is on the user's side, which makes an effect with a chance a good thing to be rolling for and not a bad one</param>
         /// <param name="powerMultiplier">What to multiply the power of any damage by</param>
         /// <param name="withDirectBonus">True to add the instant damage a Direct Hit gets, if the beat has any damage in it</param>
+        /// <param name="beat">The beat to extract actions from</param>
+        /// <param name="targetSlot">The slot of the target</param>
+        /// <param name="userSlot">The slot of the user</param>
         private List<Action<T>> EffectActions<T>(Beat beat, int userSlot, int targetSlot, bool sameSide, Rational<long> powerMultiplier, bool withDirectBonus) where T : INumber<T>
         {
             List<Action<T>> made = [];
