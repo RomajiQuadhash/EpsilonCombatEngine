@@ -275,6 +275,7 @@ namespace Meters
         /// <param name="BlendTicksLeft">How many more ticks add that extra</param>
         /// <param name="BuiltUp">What the tick in progress had built up at the last change during it, not counting a blend's share. 0 if there hasn't been one</param>
         /// <param name="BuiltUpAt">How far into the tick in progress that change was</param>
+        /// <param name="Leaching">Whether the meter is currently leaching out excess</param>
         private readonly record struct Plan(LeapYearState LeapYear, M BlendPerTick, M BlendTicksLeft, Rational<long> BuiltUp, T BuiltUpAt, bool Leaching);
         private Plan CurrentPlan => new(CurrentLeapYear, BlendPerTick, BlendTicksLeft, BuiltUpAtLastChange, TimeIntoTickAtLastChange, IsLeaching);
         /// <summary>
@@ -351,6 +352,9 @@ namespace Meters
         /// Puts together everything a tick adds: what the modifiers ask for, the leap year's extra one, and a blend's share.
         /// </summary>
         /// <param name="hasRate">False if the modifiers ask for nothing. Then there is no leap year either, and only a blend is left to pay out</param>
+        /// <param name="basePerTick">The amount each tick adds, before any adjustments</param>
+        /// <param name="leapYear">If we're in a leap year and if so what kind</param>
+        /// <param name="blendPerTick">How much we're blending in from the ended last change</param>
         private static M WithExtras(M basePerTick, bool hasRate, LeapYearState leapYear, M blendPerTick)
         {
             //A leap year does nothing while the modifiers ask for nothing. It picks up again when there is something to tick.
@@ -690,6 +694,8 @@ namespace Meters
         /// (The spillover advances after this meter, for the whole time, at the rate it has by then.)
         /// </param>
         /// <param name="midAdvanceChanges">How many times the schedule changed after some of the time had already passed</param>
+        /// <param name="timeElapsed">How much time to simulate elapsing</param>
+        /// <param name="start">The initial state of the tick</param>
         private TickState Walk(T timeElapsed, TickState start, out Plan plan, out bool startedNewTick, out Rational<long> spilloverOwed, out int midAdvanceChanges)
         {
             TickState state = start;

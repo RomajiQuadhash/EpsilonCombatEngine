@@ -199,6 +199,8 @@ namespace TestMachine
         /// <summary>
         /// Says what a choice does in full, and with one target draws the lanes as they would be if it were taken.
         /// </summary>
+        /// <param name="simulationBase">The base simulation to preview the choice in</param>
+        /// <param name="combatant">The combatant making the choice</param>
         /// <param name="targets">The choice's candidates, one for each target it could be aimed at</param>
         private void Describe(Combat<T> simulationBase, Combatant<T> combatant, List<Candidate<T>> targets)
         {
@@ -290,6 +292,9 @@ namespace TestMachine
         /// The prediction assumes every hit lands and is Normal, and that nobody decides anything more, so it is only good until someone's next turn.
         /// </remarks>
         /// <param name="slot">The slot of the combatant deciding</param>
+        /// <param name="simulationBase">The base simulation to preview the choice in</param>
+        /// <param name="candidate">The candidate choice to predict the outcome of</param>
+        /// <param name="ifNothing">The outcome of doing nothing, to compare against</param>
         private string Predict(Combat<T> simulationBase, int slot, Candidate<T> candidate, Outcome<T> ifNothing)
         {
             Outcome<T> outcome = simulationBase.OutcomeOf(candidate.Actions);

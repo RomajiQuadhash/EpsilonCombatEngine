@@ -66,6 +66,7 @@ namespace TestMachine
         /// <summary>
         /// Writes a line for each stretch of time during which a combatant is in some state, such as its Guard being Staggered: from when the state starts to when it ends.
         /// </summary>
+        /// <param name="lane">The combatant's lane, with its timeline of events</param>
         /// <param name="word">The word the line starts with: band, tint or faint</param>
         /// <param name="color">Its color, with a space before it, or nothing for a kind that has none</param>
         /// <param name="holds">The test for the state: given how the combatant stood at a moment, true if it was in the state then.

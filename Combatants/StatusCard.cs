@@ -15,12 +15,21 @@ namespace Combatants
     /// <typeparam name="T">The numeric type used for the timeline</typeparam>
     public class StatusCard<T> : Card<T, StatusEffects>, IStatusEvent<T> where T : INumber<T>
     {
+        /// <summary>
+        /// What status effect this applies
+        /// </summary>
         public StatusEffects Status => Face;
+        /// <inheritdoc/>
         public AbstractCombatant<T> Target { get; private set; }
+        /// <inheritdoc/>
         public AbstractCombatant<T>? Owner { get; private set; }
+        /// <inheritdoc/>
         public ApplyOrRemove LifeCyclePhase { get; private set; } = ApplyOrRemove.Apply;
+        /// <inheritdoc/>
         public bool IsFinished { get; private set; }
+        /// <inheritdoc/>
         public bool IsCancelled { get; private set; }
+        /// <inheritdoc/>
         public Okazo<T> AsOkazo => this;
         /// <summary>
         /// How long the status stays, from when it is applied until it is removed.
@@ -54,8 +63,16 @@ namespace Combatants
         /// <summary>
         /// Constructor that only sets what it is given, for the public constructor and for clones. Nothing listens to the card it makes.
         /// </summary>
-        /// <param name="forSubclasses">Not used. It is here to tell this constructor apart from the public one</param>
-        protected StatusCard(AbstractCombatant<T> target, StatusEffects status, AbstractCombatant<T>? owner, T timeToEvent, T applyTime, PriorityRank? applyPriority, PriorityRank? removePriority, Timeline<T> owningTimeline, bool forSubclasses)
+        /// <param name="target">The combatant the status is for</param>
+        /// <param name="status">The status effect this applies and then removes</param>
+        /// <param name="owner">The combatant that owns the status. Null if nobody owns it</param>
+        /// <param name="timeToEvent">How long until apply/remove</param>
+        /// <param name="applyTime">How long the status stays before it is removed. 0 or more</param>
+        /// <param name="applyPriority">The priority while it is waiting to apply. StatusEffectStart unless there is a reason for another</param>
+        /// <param name="removePriority">The priority while it is waiting to remove. StatusEffectEnd unless there is a reason for another</param>
+        /// <param name="owningTimeline">The timeline this is for. Must be the target's</param>
+        /// <param name="_forSubclasses">Not used. It is here to tell this constructor apart from the public one</param>
+        protected StatusCard(AbstractCombatant<T> target, StatusEffects status, AbstractCombatant<T>? owner, T timeToEvent, T applyTime, PriorityRank? applyPriority, PriorityRank? removePriority, Timeline<T> owningTimeline, bool _forSubclasses)
             : base(timeToEvent, owningTimeline, applyPriority)
         {
             Target = target;
@@ -104,6 +121,7 @@ namespace Combatants
             TimeToEvent = IsCancelled ? T.Zero : ApplyTime;
             OwningTimeline.AddPossibleEvent(this);
         }
+        /// <inheritdoc/>
         public void Cancel()
         {
             if (IsFinished)
@@ -113,12 +131,24 @@ namespace Combatants
             IsCancelled = true;
             TimeToEvent = T.Zero;
         }
+        /// <summary>
+        /// Makes a status card (though will need some parts replaced with clones)
+        /// </summary>
+        /// <param name="timeToEvent"></param>
+        /// <param name="owningTimeline"></param>
+        /// <returns></returns>
         protected override BaseCard<T> CreateEmptyForClone(T timeToEvent, Timeline<T> owningTimeline)
         {
             //There is no clone context here, so this starts with the original's combatants and CopyPropertiesForClone swaps them for the clones.
             //Rewiring is what makes the cloned target listen to it.
             return new StatusCard<T>(Target, Status, Owner, timeToEvent, ApplyTime, ApplyPriority, RemovePriority, owningTimeline, false);
         }
+        /// <summary>
+        /// Brings over the phase, if it's finished, and more. Also replaces the original references with the ones from the clone context
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         protected override void CopyPropertiesForClone(BaseCard<T> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);
@@ -139,6 +169,10 @@ namespace Combatants
             }
             throw new UnrecoverableCloneException("Somehow, we cloned a StatusCard and got a different type back. This should never happen.");
         }
+        /// <summary>
+        /// Writes what status is involved
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             string state = IsFinished ? "finished" : LifeCyclePhase == ApplyOrRemove.Apply ? "to apply" : "to remove";

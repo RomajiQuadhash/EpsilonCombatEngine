@@ -16,8 +16,8 @@ namespace Combatants
         /// <summary>
         /// Sets that the claimer should take the next turn
         /// </summary>
-        /// <param name="turnClaimer"></param>
-        /// <exception cref="TurnClashException"></exception>
+        /// <param name="turnClaimer">Who's trying to take the next turn</param>
+        /// <exception cref="TurnClashException">If the next turn is already claimed</exception>
         public void Claim(U turnClaimer)
         {
             if (Current is not null)

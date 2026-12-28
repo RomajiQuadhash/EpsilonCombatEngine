@@ -120,6 +120,9 @@ namespace TestMachine
         /// <summary>
         /// Plays one scenario to its end, on a timeline of floating point times or of whole numbers.
         /// </summary>
+        /// <param name="scenario">The scenario to play</param>
+        /// <param name="settings">What settings to use</param>
+        /// <param name="rulesets">The rulesets to load from</param>
         /// <param name="waitAfterTutorial">True to wait for Enter after the tutorial, so it can be read before the fight scrolls it away</param>
         /// <param name="logging">True to log the fight details at the end of the fight</param>
         /// <returns>How the fight ended, or null if its config couldn't be read</returns>
@@ -166,6 +169,8 @@ namespace TestMachine
         /// <typeparam name="T">The numeric type used for the combat's timeline</typeparam>
         /// <param name="waitAfterTutorial">True to wait for Enter after the tutorial, so it can be read before the fight scrolls it away</param>
         /// <returns>How the fight ended, or null if its config couldn't be read</returns>
+        /// <param name="scenario">The scenario to play</param>
+        /// <param name="settings">What settings to use</param>
         /// <param name="tuning">The name of the ruleset in use, for showing</param>
         /// <param name="goal">What the ruleset in use is for, for showing, or null if it doesn't say</param>
         /// <param name="logging">True to log the fight details at the end of the fight</param>

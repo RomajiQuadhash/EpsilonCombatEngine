@@ -98,6 +98,7 @@ namespace TestMachine
         /// A console color's ANSI code. The two number their colors differently: a console counts blue, green, red and ANSI red, green, blue,
         /// so the first and third bits change places.
         /// </summary>
+        /// <param name="color">One of the supported colors</param>
         /// <param name="first">FirstTextColor or FirstBackgroundColor, for which of the two the code is to set</param>
         private static int Code(ConsoleColor color, int first)
         {

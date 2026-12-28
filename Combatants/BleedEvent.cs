@@ -47,6 +47,13 @@ namespace Combatants
         /// </summary>
         /// <param name="health">The health the damage goes onto: the target's, or for a clone, the clone of it</param>
         /// <param name="owningTimeline">The timeline this is for</param>
+        /// <param name="target">The combatant that is bleeding</param>
+        /// <param name="owner">The combatant that caused the bleed. Null if nobody did</param>
+        /// <param name="damage">The damage as it is before Defense: how much per tick (more than 0) and how often it ticks</param>
+        /// <param name="waitingTime">How long from now until the bleed starts. Negative for one that should have started in the past, which makes the timeline rewind to then</param>
+        /// <param name="applyTime">How long the bleed lasts. More than 0</param>
+        /// <param name="applyPriority">The priority while it is waiting to start: PlayerBleedStart or EnemyBleedStart</param>
+        /// <param name="removePriority">The priority while it is waiting to stop: PlayerBleedEnd or EnemyBleedEnd</param>
         protected BleedEvent(AbstractCombatant<T> target, AbstractCombatant<T>? owner, HealthMeter<T> health, Timeline<T> owningTimeline, ModInstance<T, int> damage, T waitingTime, T applyTime, PriorityRank? applyPriority, PriorityRank? removePriority)
             : base(health, damage, waitingTime, applyTime, applyPriority, removePriority, owningTimeline)
         {
