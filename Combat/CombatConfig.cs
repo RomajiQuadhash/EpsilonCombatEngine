@@ -36,24 +36,31 @@ namespace Combat
     /// What "DEFAULT" itself leaves out, or a file with no "DEFAULT", comes from AiSettings.
     /// Claude written, Romaji approved after some changes
     /// </remarks>
-    public sealed class CombatConfig
+    /// <remarks>
+    /// Holds all the AI settings, choices, and combatants to make
+    /// </remarks>
+    /// <param name="choices">Dictionary of Name to choices</param>
+    /// <param name="combatants">Dictionary of combatant name to Combatant definitions</param>
+    /// <param name="ai">What AI exist, keyed by their name</param>
+    /// <param name="defaultAi">What the un-specified AI should be </param>
+    public sealed class CombatConfig(Dictionary<string, Choice> choices, Dictionary<string, CombatantDefinition> combatants, Dictionary<string, AiSettings> ai, AiSettings defaultAi)
     {
         /// <summary>
         /// Every Choice in the file, by name.
         /// </summary>
-        public IReadOnlyDictionary<string, Choice> Choices { get; }
+        public IReadOnlyDictionary<string, Choice> Choices { get; } = choices;
         /// <summary>
         /// Every combatant in the file, by name.
         /// </summary>
-        public IReadOnlyDictionary<string, CombatantDefinition> Combatants { get; }
+        public IReadOnlyDictionary<string, CombatantDefinition> Combatants { get; } = combatants;
         /// <summary>
         /// Every set of AI settings in the file, by name, each already filled in from the default. The default itself is not among them.
         /// </summary>
-        public IReadOnlyDictionary<string, AiSettings> Ai { get; }
+        public IReadOnlyDictionary<string, AiSettings> Ai { get; } = ai;
         /// <summary>
         /// The AI settings a combatant gets when it names none: the file's set called "DEFAULT", or AiSettings' own values if the file has none.
         /// </summary>
-        public AiSettings DefaultAi { get; }
+        public AiSettings DefaultAi { get; } = defaultAi;
         /// <summary>
         /// The name of the set of AI settings that the others start from. It has to be written exactly like this, in capitals, so that it can be looked up by name.
         /// </summary>
@@ -72,13 +79,7 @@ namespace Combat
         /// It is not a set of AI settings, and no set can be called this.
         /// </summary>
         public const string NullAiName = "NULL";
-        private CombatConfig(Dictionary<string, Choice> choices, Dictionary<string, CombatantDefinition> combatants, Dictionary<string, AiSettings> ai, AiSettings defaultAi)
-        {
-            Choices = choices;
-            Combatants = combatants;
-            Ai = ai;
-            DefaultAi = defaultAi;
-        }
+
         /// <summary>
         /// What decides for a combatant in this config, as its ai says it: PLAYER, RANDOM, NULL, DEFAULT, or the name of a set of AI settings.
         /// Combatants with the same answer can share one commander.
