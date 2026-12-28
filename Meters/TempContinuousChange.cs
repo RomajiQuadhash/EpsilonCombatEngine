@@ -29,11 +29,16 @@ namespace Meters
         /// How much this adds to the meter's derivative while it is applied.
         /// </summary>
         public M DerivativeChange { get; } = derivativeChange;
-
+        /// <summary>
+        /// Adds the derivative change to the meter's derivative when it applies.
+        /// </summary>
         protected override void ApplyChange()
         {
             MeterAppliedTo.AddToDerivative(DerivativeChange);
         }
+        /// <summary>
+        /// Reverses the derivative change previously applied to the meter.
+        /// </summary>
         protected override void RemoveChange()
         {
             MeterAppliedTo.AddToDerivative(-DerivativeChange);
@@ -72,6 +77,7 @@ namespace Meters
             M rate = totalChange / RationalConversion.ConvertTruncating<T, M>(lerpTime);
             return new TempContinuousChange<T, M>(meter, rate, waitingTime, lerpTime, applyPriority, removePriority, owningTimeline);
         }
+        /// <inheritdoc/>
         protected override TimedTempChange<T, M> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             return new TempContinuousChange<T, M>(context.GetOrClone(MeterAppliedTo), DerivativeChange, WaitingTime, ApplyTime, ApplyPriority, RemovePriority, owningTimeline);

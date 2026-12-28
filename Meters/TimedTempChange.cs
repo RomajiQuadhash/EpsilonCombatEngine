@@ -45,7 +45,9 @@ namespace Meters
             LifeCyclePhase = ApplyOrRemove.Apply;
             OwningTimeline.Advance += OnAdvance;
         }
+        /// <inheritdoc/>
         public override Timeline<T> OwningTimeline { get; }
+        /// <inheritdoc/>
         public override AbstractMeter<T, M> MeterAppliedTo => _meter;
         /// <summary>
         /// How long it waited (or is waiting) from when it was made until the change applies.
@@ -97,6 +99,7 @@ namespace Meters
         /// Always true, since it is about specific times in the future.
         /// </summary>
         public override bool CouldOccur { get => true; set { throw new InvalidOperationException("A TimedTempChange always can occur."); } }
+        /// <inheritdoc/>
         public override bool HaltsInstantAction { get; set; } = false;
         /// <summary>
         /// Guarantee that there's at least one difference between two temporary changes
@@ -108,7 +111,12 @@ namespace Meters
         /// </summary>
         public override bool IsFinished => _isFinished;
         private bool _isFinished;
-
+        /// <summary>
+        /// Reduces the time until this event occurs by the amount of time that has passed. Should only be called by the timeline, and only when the timeline advances.
+        /// </summary>
+        /// <param name="sender">The timeline that is advancing</param>
+        /// <param name="timeElapsed">The amount of time that has passed</param>
+        /// <exception cref="InvalidOperationException">If the sender isn't the timeline</exception>
         public override void OnAdvance(object? sender, T timeElapsed)
         {
             if (sender != OwningTimeline)
@@ -187,7 +195,10 @@ namespace Meters
             }
         }
         #endregion
-
+        /// <summary>
+        /// Contains when applying or removing and which meter
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             string state = IsFinished ? "finished" : LifeCyclePhase == ApplyOrRemove.Apply ? $"applies in {TimeToEvent}" : $"removed in {TimeToEvent}";

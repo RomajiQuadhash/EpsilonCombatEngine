@@ -45,6 +45,11 @@ namespace CoreMetrics
             clone = null!;
             return false;
         }
+        /// <summary>
+        /// Saves an object as the clone of another object. Important: you should register yourself ASAP, so nothing tries to clone you again.
+        /// </summary>
+        /// <param name="original">The original object to register.</param>
+        /// <param name="clone">The clone of that object.</param>
         public void Register(object original, object clone)
         {
             ArgumentNullException.ThrowIfNull(original);

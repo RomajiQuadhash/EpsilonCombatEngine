@@ -486,6 +486,10 @@ namespace Combatants
             clone._turnHolder = context.GetOrClone(_turnHolder);
         }
         #endregion
+        /// <summary>
+        /// Includes UUID, State, Health, and if they're out of the combat
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"{GetType().Name} (UUID: {UUID}) that is {State} with {Health} health" + (HasLeft ? ", and has left the fight" : "");

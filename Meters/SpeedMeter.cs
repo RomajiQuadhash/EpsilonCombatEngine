@@ -91,7 +91,7 @@ namespace Meters
         /// This effectively means SF below 1/MaxDelayMagnitude are all the same
         /// </summary>
         public Rational<long> DelayMultiplier { get =>Rational<long>.MinMagnitude(FastestSpeed/GetModifiedStat(),BattleTuning.MaxDelayMagnitude); }
-
+        /// <inheritdoc/>
         public override object Clone(CloneContext context)
         {
             if (context.TryGet(this, out var existingClone))

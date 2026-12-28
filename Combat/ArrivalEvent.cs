@@ -62,6 +62,9 @@ namespace Combat
         /// False once the turn this would bring forward is no longer the one the combatant has coming.
         /// </summary>
         public override bool CouldOccur { get => base.CouldOccur && ArrivalWorking.IsStillAwaited(Waiter, AwaitedTurn); set => base.CouldOccur = value; }
+        /// <summary>
+        /// Triggering moves the next turn event to start right now
+        /// </summary>
         public override void Trigger()
         {
             base.Trigger();
@@ -73,11 +76,24 @@ namespace Combat
             }
         }
         #region Cloning
+        /// <summary>
+        /// Creates an Arrival event for cloning. 
+        /// </summary>
+        /// <param name="owningTimeline"></param>
+        /// <param name="context"></param>
+        /// <returns></returns>
         protected override ReachThresholdEvent<T, M> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             //The combatant, its turn and the change are the original's here. CopyPropertiesForClone swaps them for the clones.
+            //This is so we register as soon as possible
             return new ArrivalEvent<T, M>(context.GetOrClone(OwningMeter), ThresholdPoint, Waiter, AwaitedTurn, Change, owningTimeline, _instantFlag, _allowNegative);
         }
+        /// <summary>
+        /// Bring over the properties we filled temporarily earlier
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         protected override void CopyPropertiesForClone(ReachThresholdEvent<T, M> clone, CloneContext context)
         {
             if (clone is not ArrivalEvent<T, M> arrivalClone)

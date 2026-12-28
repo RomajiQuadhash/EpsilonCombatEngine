@@ -51,6 +51,9 @@ namespace Combatants
             Cancel();
             return DerivativeChange * RationalConversion.ConvertChecked<T, double>(left);
         }
+        /// <summary>
+        /// Applies the change if not canceled
+        /// </summary>
         protected override void ApplyChange()
         {
             if (!IsCancelled)
@@ -58,6 +61,9 @@ namespace Combatants
                 base.ApplyChange();
             }
         }
+        /// <summary>
+        /// Removes the change if it wasn't canceled
+        /// </summary>
         protected override void RemoveChange()
         {
             if (!IsCancelled)
@@ -65,10 +71,17 @@ namespace Combatants
                 base.RemoveChange();
             }
         }
+        /// <inheritdoc/>
         protected override TimedTempChange<T, double> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             return new GuardHealEvent<T>(context.GetOrClone(MeterAppliedTo), DerivativeChange, WaitingTime, ApplyTime, ApplyPriority, RemovePriority, owningTimeline);
         }
+        /// <summary>
+        /// Copy the base properties and if this is canceled
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException">If it isn't the right type</exception>
         protected override void CopyPropertiesForClone(TimedTempChange<T, double> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);

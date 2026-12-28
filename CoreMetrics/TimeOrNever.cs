@@ -13,9 +13,15 @@ namespace CoreMetrics
 	/// <typeparam name="T">Format of time to use</typeparam>
 	public sealed record TimeOrNever<T> : IComparable<TimeOrNever<T>> where T : INumber<T>
     {
-
-		public TimeOrNever(bool isNever) { _internalTime = T.Zero; IsNever = isNever; }
-
+        /// <summary>
+        /// Creates a TimeOrNever instance that represents 0 or Never, depending on the isNever parameter.
+        /// </summary>
+        /// <param name="isNever">True if this is for an event that never happens. False is one at time 0</param>
+        public TimeOrNever(bool isNever) { _internalTime = T.Zero; IsNever = isNever; }
+		/// <summary>
+		/// Initializes a new instance of the TimeOrNever class with the specified time value.
+		/// </summary>
+		/// <param name="t">The time value to assign to the instance.</param>
 		public TimeOrNever(T t) {_internalTime = t; IsNever = false; }
 
         /// <summary>

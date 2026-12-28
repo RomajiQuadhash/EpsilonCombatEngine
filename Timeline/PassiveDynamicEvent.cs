@@ -23,6 +23,7 @@ namespace Timeline
         /// Needs to be set manually, but will automatically update when time advances.
         /// </summary>
         public override TimeOrNever<T> TimeRemaining { get; set; }
+        ///<inheritdoc/>
         public override bool HaltsInstantAction { get; set; } = false;
         private bool _couldOccur;
 
@@ -87,7 +88,12 @@ namespace Timeline
             //Since we're always going to be never, we can always use AddPossibleEvent, so we can add the event in the constructor.
             owningTimeline.AddPossibleEvent(this);
         }
-
+        /// <summary>
+        /// Advances the time remaining until this event occurs by the amount of time that has passed. Does nothing if the time remaining is Never.
+        /// </summary>
+        /// <param name="sender">The timeline that is advancing</param>
+        /// <param name="e">The amount of time that has passed</param>
+        /// <exception cref="InvalidOperationException">If the sender is not the owning timeline</exception>
         public override void OnAdvance(object? sender, T e)
         {
             if (sender != OwningTimeline)
@@ -117,7 +123,10 @@ namespace Timeline
             InvokeOccurring();
             OwningTimeline.Advance -= OnAdvance;
         }
-
+        /// <summary>
+        /// Writes the UUID and the time remaining to a string, for debugging purposes. If the time remaining is Never, it will also show if this event could occur.
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             if (TimeRemaining.IsNever)

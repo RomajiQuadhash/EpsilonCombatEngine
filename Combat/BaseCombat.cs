@@ -37,13 +37,17 @@ namespace Combat
         private ModifierGroupCounter _groupCounter;
         private ICombatRng _rng;
 
+        ///<inheritdoc/>
         public override IReadOnlyDictionary<Combatant<T>, ICommander<T>?> CombatantsAndCommanders => _commanders;
+        ///<inheritdoc/>
         public override IReadOnlyDictionary<int, Combatant<T>> ConvertToCombatant => _bySlot;
         /// <summary>
         /// The combatants in the order they were registered.
         /// </summary>
         public IReadOnlyList<Combatant<T>> Combatants => _combatants;
+        ///<inheritdoc/>
         public override CurrentTurnHolder<AbstractCombatant<T>> TurnHolder => _turnHolder;
+        ///<inheritdoc/>
         public override Timeline<T> Timeline => _timeline;
         /// <summary>
         /// What every speed in this combat is compared through. Every combatant registered here has to have been made with it.
@@ -53,8 +57,10 @@ namespace Combat
         /// The counter every health meter in this combat is made with.
         /// </summary>
         public ModifierGroupCounter GroupCounter => _groupCounter;
+        ///<inheritdoc/>
         public override bool IsSimulation => _isSimulation;
         private bool _isSimulation;
+        ///<inheritdoc/>
         public override ICombatRng SharedRng => _rng;
         /// <summary>
         /// In a simulation, how much time has passed since the simulation was made. The timeline only knows times from now, so a simulation keeps count,
@@ -738,6 +744,10 @@ namespace Combat
             //Whoever is waiting for actions here has no turn scheduled in the clone, which is what its commander needs to see
         }
         #endregion
+        /// <summary>
+        /// Describes what this combat has in it
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"{GetType().Name} with {_combatants.Count} combatants" + (IsSimulation ? $" (a simulation, {Clock} in)" : "");

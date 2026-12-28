@@ -18,12 +18,19 @@ namespace Combatants
     /// <typeparam name="M">The numeric type used for the meter</typeparam>
     public class StatusThresholdEvent<T, M> : ReachThresholdEvent<T, M>, IStatusEvent<T> where T : INumber<T> where M : INumber<M>
     {
+        /// <inheritdoc/>
         public StatusEffects Status { get; }
+        /// <inheritdoc/>
         public AbstractCombatant<T> Target { get; private set; }
+        /// <inheritdoc/>
         public AbstractCombatant<T>? Owner { get; private set; }
+        /// <inheritdoc/>
         public ApplyOrRemove LifeCyclePhase { get; private set; } = ApplyOrRemove.Apply;
+        /// <inheritdoc/>
         public bool IsFinished { get; private set; }
+        /// <inheritdoc/>
         public bool IsCancelled { get; private set; }
+        /// <inheritdoc/>
         public Okazo<T> AsOkazo => this;
         /// <summary>
         /// How long until the status is applied. Only counts down, and only means anything, while this is waiting to apply.
@@ -80,6 +87,10 @@ namespace Combatants
                 TimeToApply -= timeElapsed;
             }
         }
+        /// <summary>
+        /// Either the time remaining or computed
+        /// </summary>
+        /// <returns></returns>
         protected override TimeOrNever<T> ComputeTimeRemaining()
         {
             if (IsCancelled)
@@ -88,6 +99,9 @@ namespace Combatants
             }
             return LifeCyclePhase == ApplyOrRemove.Apply ? new(TimeToApply) : base.ComputeTimeRemaining();
         }
+        /// <summary>
+        /// Cancels if not finished
+        /// </summary>
         public void Cancel()
         {
             if (!IsFinished)
@@ -126,6 +140,12 @@ namespace Combatants
             _allowNegative = false;
             OwningTimeline.AddPossibleEvent(this);
         }
+        /// <summary>
+        /// Fills in the basic information. Some need to be adjusted in cloning
+        /// </summary>
+        /// <param name="owningTimeline"></param>
+        /// <param name="context"></param>
+        /// <returns></returns>
         protected override ReachThresholdEvent<T, M> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             //The combatants are not cloned here. They are swapped in by CopyPropertiesForClone, once this clone is registered.
@@ -135,6 +155,7 @@ namespace Combatants
             return new StatusThresholdEvent<T, M>(Target, Status, Owner, TimeToApply,
                 context.GetOrClone(OwningMeter), ThresholdPoint, ApplyPriority, RemovePriority, owningTimeline, _instantFlag, _allowNegative);
         }
+        /// <inheritdoc/>
         protected override void CopyPropertiesForClone(ReachThresholdEvent<T, M> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);
@@ -150,6 +171,10 @@ namespace Combatants
             }
             throw new UnrecoverableCloneException("Somehow, we cloned a StatusThresholdEvent and got a different type back. This should never happen.");
         }
+        /// <summary>
+        /// Includes if it has finished and how long till it starts
+        /// </summary>
+        /// <returns></returns>
         public override string? ToString()
         {
             string state = IsFinished ? "finished" : LifeCyclePhase == ApplyOrRemove.Apply ? $"applies in {TimeToApply}" : "to remove";

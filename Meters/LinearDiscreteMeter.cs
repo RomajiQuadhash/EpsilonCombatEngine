@@ -268,6 +268,7 @@ namespace Meters
             // Skipped over: pass == reach.
             return reach;
         }
+        /// <inheritdoc/>
         public override object Clone(CloneContext context)
         {
             if (context.TryGet(this, out var existingClone))
@@ -288,6 +289,10 @@ namespace Meters
             clone.SetTimeSinceLastIncrement(TimeSinceLastIncrement);
             return clone;
         }
+        /// <summary>
+        /// Also adds the time since last increment and DerivativeDenominator to the string for debugging purposes
+        /// </summary>
+        /// <returns>What the subclass has plus what's in the Summary</returns>
         public override string ToString()
         {
             return base.ToString()+ $" with derivative {Derivative}, progress of {TimeSinceLastIncrement}/{DerivativeDenominator}";

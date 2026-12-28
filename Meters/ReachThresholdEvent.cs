@@ -17,7 +17,13 @@ namespace Meters
     /// <typeparam name="M">The numeric type used for the associated meter. Should be at least as precise as T if derivative is not always 0</typeparam>
     public class ReachThresholdEvent<T, M> : AbstractThresholdEvent<T, M> where T : INumber<T> where M : INumber<M>
     {
+        /// <summary>
+        /// The meter this event is watching. Note that if this is a discrete meter, you should use a discrete threshold event and not a ReachThresholdEvent.
+        /// </summary>
         protected AbstractMeter<T, M> _owningMeter;
+        /// <summary>
+        /// If this event can be in the past (negative time remaining) or if it should only be in the future.Shouldn't be set by outside code, but can be set by subclasses that need to adjust how skipping past a threshold works.
+        /// </summary>
         protected bool _allowNegative;
         /// <summary>
         /// Set to true if we changed instantly.
@@ -35,7 +41,7 @@ namespace Meters
         /// </summary>
         protected bool _arrived;
         /// <summary>
-        /// The time most recently worked out from where the meter is and how fast it is moving. Kept so that arriving can be recognised.
+        /// The time most recently worked out from where the meter is and how fast it is moving. Kept so that arriving can be recognized.
         /// </summary>
         private TimeOrNever<T> _predictedTime = new(true);
         /// <summary>
@@ -46,7 +52,13 @@ namespace Meters
         /// True if the timeline's number type has nothing between whole numbers.
         /// </summary>
         private static readonly bool TimeIsWholeNumbers = T.One / (T.One + T.One) == T.Zero;
-
+        /// <summary>
+        /// Creates a ReachThresholdEvent that will trigger when the owning meter reaches the threshold point, with the given priority and on the given timeline.
+        /// </summary>
+        /// <param name="owningMeter">What meter this event is watching</param>
+        /// <param name="thresholdPoint">The threshold value to watch for</param>
+        /// <param name="priority">The priority of this event</param>
+        /// <param name="owningTimeline">The timeline this event belongs to</param>
         public ReachThresholdEvent(AbstractMeter<T, M> owningMeter, M thresholdPoint, PriorityRank? priority, Timeline<T> owningTimeline)
     : this(owningMeter, thresholdPoint, priority, owningTimeline, instantFlag: false, allowNegative: false) { }
         /// <summary>
@@ -72,16 +84,26 @@ namespace Meters
             OwningTimeline.Advance += OnAdvance; //This doesn't do anything here, but we should always do it for events.
             _properlySubscribed = true;
         }
-
+        /// <summary>
+        /// The priority of this event, since Priority doesn't have a setter
+        /// </summary>
         public PriorityRank? SettablePriority { get; set; }
+        /// <summary>
+        /// What the meter should be at for this event to trigger.
+        /// </summary>
         public override M ThresholdPoint { get; set; }
+        /// <summary>
+        /// What timeline this event belongs to.
+        /// </summary>
         public Timeline<T> OwningTimeline { get; }
+        ///<inheritdoc/>
         public override PriorityRank? Priority => SettablePriority;
 
         /// <summary>
         /// What meter is this for? Note, assumes a continuous meter.
         /// </summary>
         public override AbstractMeter<T, M> OwningMeter => _owningMeter;
+        /// <inheritdoc/>
         public override TransitionData<M>? TransitionData { get {
                 TimeOrNever<T> timeRemaining = ComputeTimeRemaining();
                 if (timeRemaining.IsNever)
@@ -104,14 +126,14 @@ namespace Meters
                 }
                 return new(M.Zero, ThresholdPoint, _owningMeter.Derivative, _owningMeter.Range, ThresholdPoint);
             } }
-
+        /// <inheritdoc/>
         public override bool HaltsInstantAction { get; set; }
         /// <summary>
         /// Guarantee that there's at least one difference between two transition events
         /// UNLESS YOU'RE A UNIT TEST, NEVER SET THIS
         /// </summary>
         public override int UUID { get; set; } = Guid.NewGuid().GetHashCode();
-
+        /// <inheritdoc/>
         public override void Trigger()
         {
             if (ComputeTimeRemaining() != new TimeOrNever<T>(false)) //Time of 0
@@ -172,7 +194,12 @@ namespace Meters
             clone._predictedTime = _predictedTime;
             clone._predictedFrom = _predictedFrom;
         }
-
+        /// <summary>
+        /// Doesn't do anything here but is required by Okazo. The timeline will call this when it advances, and the meter will update its value and raise OnInstantChange or OnContinuousChange if it changed, which will then update the event's state.
+        /// </summary>
+        /// <param name="sender">The timeline that called this method</param>
+        /// <param name="timeElapsed">The time that has elapsed since the last update</param>
+        /// <exception cref="InvalidOperationException">If the sender is not the owning timeline or the event is not properly subscribed</exception>
         public override void OnAdvance(object? sender, T timeElapsed)
         {
             if (sender != OwningTimeline)
@@ -200,14 +227,17 @@ namespace Meters
         {
             return !TimeIsWholeNumbers && !_predictedTime.IsNever && valueBefore == _predictedFrom && timeElapsed == _predictedTime.Time;
         }
-
+        /// <summary>
+        /// String representation of the event, for debugging purposes. Shows the type, UUID, threshold point, owning meter, direction (if not both), and an estimate time to event.
+        /// </summary>
+        /// <returns></returns>
         public override string? ToString()
         {
             return $"{GetType()} (UUID: {UUID}) with ThresholdPoint {ThresholdPoint}, OwningMeter {OwningMeter},"
                 +(Direction!=ThresholdDirection.Both ? $" Direction {Direction},": "")
                 +$" and an estimate time to event of {ComputeTimeRemaining()}";
         }
-
+        /// <inheritdoc/>
         protected override TimeOrNever<T> ComputeTimeRemaining()
         {
             _predictedTime = new(true); //Only the last line gives a time that moving the timeline by counts as arriving
@@ -244,6 +274,13 @@ namespace Meters
             _predictedTime = OwningMeter.ThresholdReach(ThresholdPoint, _allowNegative);
             return _predictedTime;
         }
+        /// <summary>
+        /// Called when an instant change occurs on the owning meter. Checks if the change crossed the threshold and sets the instant flag if so.
+        /// </summary>
+        /// <param name="sender">The meter that owns this event</param>
+        /// <param name="before">The value before the change</param>
+        /// <param name="after">The value after the change</param>
+        /// <exception cref="InvalidOperationException">If the sender is not the owning meter or the event is not properly subscribed</exception>
         protected override void OnInstantChange(object sender, M before, M after)
         {
             if (sender != OwningMeter)
@@ -281,6 +318,14 @@ namespace Meters
             }
             _instantFlag=true; //We crossed or touched and the direction doesn't nullify it.
         }
+        /// <summary>
+        /// Raised after the meter has changed continuously. Checks if the change crossed the threshold and allows negative time remaining if so.
+        /// </summary>
+        /// <param name="sender">The meter that owns this event</param>
+        /// <param name="timeElapsed">The time that has elapsed</param>
+        /// <param name="before">The value before the change</param>
+        /// <param name="after">The value after the change</param>
+        /// <exception cref="InvalidOperationException">If the sender is not the owning meter or the event is not properly subscribed</exception>
         protected override void OnContinuousChange(object sender, T timeElapsed, M before, M after)
         {
             if (sender != OwningMeter)

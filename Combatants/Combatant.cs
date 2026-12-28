@@ -1102,6 +1102,11 @@ namespace Combatants
         }
         #endregion
         #region Cloning
+        /// <summary>
+        /// Makes a real Combatant, including the meters
+        /// </summary>
+        /// <param name="context">Where the meters are cloned into</param>
+        /// <returns></returns>
         protected override BaseCombatant<T> CreateEmptyForClone(CloneContext context)
         {
             Dictionary<CombatStats, StatModificationMeter<T>> otherStats = [];
@@ -1117,6 +1122,7 @@ namespace Combatants
             }
             return new Combatant<T>(context.GetOrClone(HealthMeter), context.GetOrClone(Speed), IsPlayerControlled, otherStats, otherMeters);
         }
+        ///<inheritdoc/>
         protected override void CopyPropertiesForClone(BaseCombatant<T> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);
@@ -1170,6 +1176,10 @@ namespace Combatants
             }
         }
         #endregion
+        /// <summary>
+        /// Adds the bleeding status and status effects to BaseCombatant
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return base.ToString()

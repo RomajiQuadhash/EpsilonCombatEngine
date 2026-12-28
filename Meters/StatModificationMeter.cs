@@ -39,6 +39,7 @@ namespace Meters
             BaseStat = baseStat;
         }
         #region Function Overrides
+        /// <inheritdoc/>
         public override object Clone(CloneContext context)
         {
             if (context.TryGet(this, out var existingClone))
@@ -134,8 +135,17 @@ namespace Meters
     /// </summary>
     public enum StatModificationType
     {
+        /// <summary>
+        /// Stat change is reducing the stat
+        /// </summary>
         Debuff =-1, //Start at -1 so it matches with the sign of the Ratio
+        /// <summary>
+        /// No stat change, so no buff or debuff
+        /// </summary>
         None,
+        /// <summary>
+        /// Stat change is increasing the stat
+        /// </summary>
         Buff
     }
 }

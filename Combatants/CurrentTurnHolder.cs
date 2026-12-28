@@ -8,6 +8,9 @@ namespace Combatants
     /// <typeparam name="U">What object represents the next turn</typeparam>
     public class CurrentTurnHolder<U> : ICombatCloneable where U : class, ICombatCloneable
     {
+        /// <summary>
+        /// Makes it without a turn owner
+        /// </summary>
         public CurrentTurnHolder() { }
         /// <summary>
         /// Who should get the next turn? This is the key part of the class
@@ -26,6 +29,10 @@ namespace Combatants
             }
             Current = turnClaimer;
         }
+        /// <summary>
+        /// Resets the claim
+        /// </summary>
+        /// <exception cref="TurnClashException">If there's no one claimed it</exception>
         public void Clear()
         {
             if (Current is null)

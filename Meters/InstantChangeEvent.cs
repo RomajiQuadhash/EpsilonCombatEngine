@@ -29,12 +29,14 @@ namespace Meters
             OwningTimeline = owningTimeline;
             OwningTimeline.Advance += OnAdvance;
         }
+        /// <inheritdoc/>
         public Timeline<T> OwningTimeline { get; }
         /// <summary>
         /// The meter this changes.
         /// </summary>
         public InstantChangeMeter<T, M> MeterAppliedTo { get; }
         AbstractMeter<T, M> IMeterChangeEvent<T, M>.MeterAppliedTo => MeterAppliedTo;
+        /// <inheritdoc/>
         public Okazo<T> AsOkazo => this;
         /// <summary>
         /// How much this tries to add to the meter.
@@ -52,6 +54,7 @@ namespace Meters
         /// The time until the change happens.
         /// </summary>
         public T TimeToEvent { get; set; }
+        /// <inheritdoc/>
         public PriorityRank? Priority { get; set; }
         /// <summary>
         /// Always a time, since the change is at a known time. It can't be set here. Set the time with TimeToEvent.
@@ -61,13 +64,19 @@ namespace Meters
         /// Always true, since it is about a specific time in the future.
         /// </summary>
         public override bool CouldOccur { get => true; set { throw new InvalidOperationException("An InstantChangeEvent always can occur."); } }
+        /// <inheritdoc/>
         public override bool HaltsInstantAction { get; set; } = false;
         /// <summary>
         /// Guarantee that there's at least one difference between two events
         /// UNLESS YOU'RE A UNIT TEST, NEVER SET THIS
         /// </summary>
         public override int UUID { get; set; } = Guid.NewGuid().GetHashCode();
-
+        /// <summary>
+        /// Reduces the time until this event occurs by the amount of time that has passed. Should only be called by the timeline, and only when the timeline advances.
+        /// </summary>
+        /// <param name="sender">The timeline</param>
+        /// <param name="timeElapsed">The time that has passed</param>
+        /// <exception cref="InvalidOperationException">If the sender isn't the owning timeline</exception>
         public override void OnAdvance(object? sender, T timeElapsed)
         {
             if (sender != OwningTimeline)
@@ -119,6 +128,10 @@ namespace Meters
             }
             return clone;
         }
+        /// <summary>
+        /// The change and what meter it is on, and whether it is finished or how long until it occurs.
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"InstantChangeEvent (UUID: {UUID}) of {Change} on {MeterAppliedTo}, " + (IsFinished ? "finished" : $"in {TimeToEvent}");

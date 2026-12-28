@@ -39,6 +39,12 @@ namespace Combatants
         {
             return other is TurnCard<T> otherTurn ? Combatant.UUID.CompareTo(otherTurn.Combatant.UUID) : 0;
         }
+        /// <summary>
+        /// Makes a turn card copy with the face replaced later.
+        /// </summary>
+        /// <param name="timeToEvent"></param>
+        /// <param name="owningTimeline"></param>
+        /// <returns></returns>
         protected override BaseCard<T> CreateEmptyForClone(T timeToEvent, Timeline<T> owningTimeline)
         {
             //There is no clone context here, so this starts with the original's combatant. Copying the face swaps it for the clone's.

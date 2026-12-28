@@ -68,6 +68,9 @@ namespace Combatants
         /// What whoever draws the timeline needs to know about this set of events.
         /// </summary>
         public F Face { get; }
+        /// <summary>
+        /// What timeline all the events are on
+        /// </summary>
         public Timeline<T> OwningTimeline { get; }
         private readonly List<Okazo<T>> _members = [];
         private readonly HashSet<Okazo<T>> _unfinished = [];
@@ -75,8 +78,11 @@ namespace Combatants
         /// Every event in the bundle, finished or not.
         /// </summary>
         public IReadOnlyList<Okazo<T>> Members => _members;
+        /// <inheritdoc/>
         public IReadOnlyCollection<Okazo<T>> Unfinished => _unfinished;
+        /// <inheritdoc/>
         public bool HasStarted { get; private set; }
+        /// <inheritdoc/>
         public bool HasEnded { get; private set; }
         /// <summary>
         /// True from the bundle starting until it has occurred for that.
@@ -94,6 +100,7 @@ namespace Combatants
         /// True once it has occurred for its end, or has ended without ever starting. After that it does nothing more.
         /// </summary>
         public bool IsFinished => HasEnded && !_startIsDue && !_endIsDue;
+        ///<inheritdoc/>
         public Okazo<T> AsOkazo => this;
         /// <summary>
         /// True if this bundle stands for an animation: a whole sequence of events that playback shows as one thing playing out.
@@ -374,6 +381,10 @@ namespace Combatants
             clone.LifeCyclePhase = LifeCyclePhase;
         }
         #endregion
+        /// <summary>
+        /// What the state of the bundle is
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             string state = IsFinished ? "finished" : HasEnded ? "ending" : HasStarted ? "under way" : "not started";

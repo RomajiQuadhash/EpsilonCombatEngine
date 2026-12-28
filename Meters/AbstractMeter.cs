@@ -24,9 +24,12 @@ namespace Meters
         /// </summary>
         public abstract Timeline<T> OwningTimeline { get; }
         /// <summary>
+        /// What the meter currently is
+        /// </summary>
+        /// <remarks>
         /// Note that there might be sub-details if say, M is a discrete type.
         /// You should use this for calculations though.
-        /// </summary>
+        /// </remarks>
         public abstract M CurrentValue { get; }
         /// <summary>
         /// The rate of change of the meter's value, possibly needing to be divided by DerivativeDenominator to get the actual rate of change.
@@ -45,7 +48,13 @@ namespace Meters
         /// </summary>
         public abstract M InstantChange { get; }
         //We need to know the min and max values of the meter, since it is needed for threshold events and to know if the meter is at a limit.
+        /// <summary>
+        /// The minimum value the meter can be. If the meter is at this value, it cannot decrease further.
+        /// </summary>
         public abstract M MinValue { get; }
+        /// <summary>
+        /// The maximum value the meter can be. If the meter is at this value, it cannot increase further.
+        /// </summary>
         public abstract M MaxValue { get; }
 
         /// <summary>
@@ -59,7 +68,9 @@ namespace Meters
         /// <param name="other"></param>
         /// <returns></returns>
         public bool Equals(AbstractMeter<T, M>? other) => other is not null && other.GetType() == GetType() && other.UUID == UUID;
+        /// <inheritdoc/>
         public override bool Equals(object? obj) => Equals(obj as AbstractMeter<T, M>);
+        /// <inheritdoc/>
         public override int GetHashCode() => HashCode.Combine(GetType(), UUID);
 
         /// <summary>
@@ -67,6 +78,11 @@ namespace Meters
         /// It also is NOT virtual, since increasing the range should be done by changing the min and max values to set how it should expand.
         /// </summary>
         public M Range => MaxValue - MinValue;
+        /// <summary>
+        /// Updates the meter based on the amount of time that has passed. Should be called by the timeline when it advances.
+        /// </summary>
+        /// <param name="sender">The object that triggered the advance</param>
+        /// <param name="timeElapsed">The amount of time that has passed</param>
         public abstract void OnAdvance(object? sender, T timeElapsed); //For a simple meter, this is really simple.
 
         /// <summary>
@@ -121,6 +137,7 @@ namespace Meters
             }
             return thresholdComparison < 0; //One of before or after is on the other side of the other
         }
+        /// <inheritdoc/>
         public abstract object Clone(CloneContext context);
         /// <summary>
         /// Event raised when there's an Instant Change.

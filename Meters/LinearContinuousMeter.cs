@@ -20,6 +20,9 @@ namespace Meters
     /// <param name="maxValue">Maximum of the meter</param>
     public class LinearContinuousMeter<T, M>(Timeline<T> timeline, M initialValue, M minValue, M maxValue) : InstantChangeMeter<T, M>(timeline, initialValue, minValue, maxValue) where T : INumber<T> where M : INumber<M>
     {
+        /// <summary>
+        /// Store the derivative as protected so subclasses can adjust it (like how discrete meters use it differently)
+        /// </summary>
         protected M _derivative = M.Zero;
         /// <summary>
         /// The rate of change that takes place in one time unit
@@ -100,6 +103,7 @@ namespace Meters
                 return base.ThresholdPass(threshold, allowNegative);
             return ThresholdReach(threshold, allowNegative);
         }
+        /// <inheritdoc/>
         public override object Clone(CloneContext context)
         {
             if (context.TryGet(this, out var existingClone))
@@ -119,6 +123,10 @@ namespace Meters
             clone.SetDerivative(Derivative);
             return clone;
         }
+        /// <summary>
+        /// Value, range, and derivative of the meter, for debugging purposes
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return base.ToString()+$" and derivative {Derivative}";

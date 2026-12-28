@@ -20,10 +20,9 @@ namespace Meters
         public abstract AbstractMeter<T,M> OwningMeter { get; }
         //Almost any priority could happen when a threshold is crossed, not just the ones that should always be from a threshold crossing.
         //So, no need to restrict the priority to a specific set of values, just use the general PriorityRank enum.
+        /// <inheritdoc/>
         public abstract PriorityRank? Priority { get; }
-        /// <summary>
-        /// Note that if this is never, this will be never. If it hasn't actually happened yet, it might be inaccurate
-        /// </summary>
+        /// <inheritdoc/>
         public abstract TransitionData<M>? TransitionData { get; }
         /// <summary>
         /// Explicitly settable, since we might want to disable an event without removing it immediately
@@ -86,8 +85,17 @@ namespace Meters
     /// </summary>
     public enum ThresholdDirection
     {
+        /// <summary>
+        /// Triggers when crossing the threshold in either direction. Crossing back and forth will trigger the event each time.
+        /// </summary>
         Both,
+        /// <summary>
+        /// Triggers only when crossing the threshold in the positive direction. Crossing back in the negative direction will undo the change and not trigger the event.
+        /// </summary>
         Up,
+        /// <summary>
+        /// Triggers only when crossing the threshold in the negative direction. Crossing back in the positive direction will undo the change and not trigger the event.
+        /// </summary>
         Down,
     }
 }

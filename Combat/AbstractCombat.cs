@@ -5,6 +5,10 @@ using Timeline;
 
 namespace Combat
 {
+    /// <summary>
+    /// ABC for any kind of Combat object
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
     public abstract class AbstractCombat<T> where T : INumber<T>
     {
         /// <summary>

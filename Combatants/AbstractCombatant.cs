@@ -27,7 +27,7 @@ namespace Combatants
         /// A combatant's turn card puts that combatant here when it occurs. Whatever runs the turn clears it when the turn is over.
         /// </summary>
         public abstract CurrentTurnHolder<AbstractCombatant<T>> TurnHolder { get; init; }
-
+        /// <inheritdoc/>
         public abstract object Clone(CloneContext context);
 
         /// <summary>

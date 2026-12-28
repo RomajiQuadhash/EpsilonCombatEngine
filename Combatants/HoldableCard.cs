@@ -53,6 +53,12 @@ namespace Combatants
         /// Never while held or once dropped. Otherwise the time until this card occurs.
         /// </summary>
         public override TimeOrNever<T> TimeRemaining { get => IsHeld || IsDropped ? new(true) : base.TimeRemaining; set => base.TimeRemaining = value; }
+        /// <summary>
+        /// Moves the card forward if not held or dropped
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        /// <exception cref="InvalidOperationException"></exception>
         public override void OnAdvance(object? sender, T e)
         {
             if (IsHeld || IsDropped)
@@ -65,10 +71,22 @@ namespace Combatants
             }
             base.OnAdvance(sender, e);
         }
+        /// <summary>
+        /// Makes the Holdable Card
+        /// </summary>
+        /// <param name="timeToEvent"></param>
+        /// <param name="owningTimeline"></param>
+        /// <returns></returns>
         protected override BaseCard<T> CreateEmptyForClone(T timeToEvent, Timeline<T> owningTimeline)
         {
             return new HoldableCard<T, F>(timeToEvent, owningTimeline, Priority);
         }
+        /// <summary>
+        /// Brings over if it is held and drops it if the original is dropped
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         protected override void CopyPropertiesForClone(BaseCard<T> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);
@@ -83,6 +101,10 @@ namespace Combatants
             }
             throw new UnrecoverableCloneException("Somehow, we cloned a HoldableCard and got a different type back. This should never happen.");
         }
+        /// <summary>
+        /// Add if it is dropped or held
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return (IsDropped ? "Dropped: " : IsHeld ? "Held: " : "") + base.ToString();

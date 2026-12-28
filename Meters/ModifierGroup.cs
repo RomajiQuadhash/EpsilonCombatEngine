@@ -203,6 +203,10 @@ namespace Meters
             }
         }
         #endregion
+        /// <summary>
+        /// Gets a string representation of the modifier group for debugging purposes.
+        /// </summary>
+        /// <returns>How many modifiers and their sum</returns>
         public override string ToString()
         {
             return $"{_modifiers.Count} modifiers asking for {Sum} per time unit";

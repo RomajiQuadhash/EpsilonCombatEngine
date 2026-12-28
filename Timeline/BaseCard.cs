@@ -21,6 +21,8 @@ namespace Timeline
         /// A card can always occur, since it is about a specific time in the future.
         /// </summary>
         public override bool CouldOccur { get => true; set { throw new InvalidOperationException("A BaseCard always can occur."); } }
+
+        /// <inheritdoc/>
         public override bool HaltsInstantAction { get; set; } = false;
         /// <summary>
         /// The actual time until this event occurs. 
@@ -31,7 +33,10 @@ namespace Timeline
         /// Always generates a time that is not Never, since this card is about a specific time in the future. Required by Okazo&lt;T&gt;
         /// </summary>
         public override TimeOrNever<T> TimeRemaining { get => new(TimeToEvent); set { throw new InvalidOperationException("Set the time with TimeToEvent"); } }
-
+        /// <summary>
+        /// What timeline this card belongs to
+        /// </summary>
+        /// <remarks>Okazo should have this property??? I'm only doing comment updates right now but what</remarks>
         public Timeline<T> OwningTimeline { get; }
 
         /// <summary>
@@ -39,7 +44,11 @@ namespace Timeline
         /// UNLESS YOU'RE A UNIT TEST, NEVER SET THIS
         /// </summary>
         public override int UUID { get; set; } = Guid.NewGuid().GetHashCode();
-
+        /// <summary>
+        /// Makes a basic card with a time until it occurs. It will not be added to the timeline automatically, since sometimes you want to use AddPossibleEvent instead.
+        /// </summary>
+        /// <param name="timeToEvent">How long until occurring</param>
+        /// <param name="owningTimeline">The timeline this belongs to</param>
         public BaseCard(T timeToEvent, Timeline<T> owningTimeline)
         {
             TimeToEvent = timeToEvent;
@@ -48,6 +57,12 @@ namespace Timeline
             //Note that we won't automatically add the event, since sometimes we'll want to use AddPossibleEvent instead and AddEvent will error if we're not in the Open phase
         }
 
+        /// <summary>
+        /// Reduces the time until this event occurs by the amount of time that has passed. Should only be called by the timeline, and only when the timeline advances.
+        /// </summary>
+        /// <param name="sender">The timeline this is owned by</param>
+        /// <param name="e">The time that has passed</param>
+        /// <exception cref="InvalidOperationException">If this is not the timeline that owns this card</exception>
         public override void OnAdvance(object? sender, T e)
         {
             if (sender != OwningTimeline)
@@ -73,7 +88,10 @@ namespace Timeline
             InvokeOccurring();
             OwningTimeline.Advance -= OnAdvance;
         }
-
+        /// <summary>
+        /// A basic string representation of the card, for debugging purposes. It shows the UUID and the time until it occurs.
+        /// </summary>
+        /// <returns>See summary</returns>
         public override string ToString()
         {
             return $"BaseCard (UUID: {UUID}) with TimeToEvent: {TimeToEvent}";

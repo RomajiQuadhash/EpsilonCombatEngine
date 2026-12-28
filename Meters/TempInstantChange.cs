@@ -38,7 +38,9 @@ namespace Meters
         /// True once EndEarly has been called on this before it finished by itself.
         /// </summary>
         public bool HasEndedEarly { get; private set; }
-
+        /// <summary>
+        /// Applies the change to the meter, as an instant change. If it has already applied, does nothing.
+        /// </summary>
         protected override void ApplyChange()
         {
             if (HasEndedEarly)
@@ -51,6 +53,9 @@ namespace Meters
             MeterAppliedTo.AddInstantChange(Change);
             AppliedChange = MeterAppliedTo.CurrentValue - before;
         }
+        /// <summary>
+        /// Reverses the change previously applied to the meter.
+        /// </summary>
         protected override void RemoveChange()
         {
             MeterAppliedTo.AddInstantChange(-AppliedChange);
@@ -77,10 +82,12 @@ namespace Meters
             }
             TimeToEvent = T.Zero;
         }
+        /// <inheritdoc/>
         protected override TimedTempChange<T, M> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             return new TempInstantChange<T, M>(context.GetOrClone(MeterAppliedTo), Change, WaitingTime, ApplyTime, ApplyPriority, RemovePriority, owningTimeline);
         }
+        /// <inheritdoc/>
         protected override void CopyPropertiesForClone(TimedTempChange<T, M> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);

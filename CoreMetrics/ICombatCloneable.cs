@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 
 namespace CoreMetrics
 {
+    /// <summary>
+    /// Marks an object as being cloneable
+    /// </summary>
     public interface ICombatCloneable
     {
         /// <summary>

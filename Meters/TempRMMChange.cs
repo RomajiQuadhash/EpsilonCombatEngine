@@ -33,11 +33,16 @@ namespace Meters
         /// The key the meter gave for the modifier when this applied, which is what removes it again. Null until it applies.
         /// </summary>
         public ModifierKey? Key { get; private set; }
-
+        /// <summary>
+        /// Adds its modifier to the meter
+        /// </summary>
         protected override void ApplyChange()
         {
             Key = MeterAppliedTo.Add(Modifier);
         }
+        /// <summary>
+        /// Removes its modifier from the meter, if it applied. If it didn't apply, does nothing.
+        /// </summary>
         protected override void RemoveChange()
         {
             if (Key is ModifierKey key)
@@ -108,10 +113,17 @@ namespace Meters
             actualTotalChange = M.Clamp(meter.CurrentValue + roundedTotal, meter.MinValue, meter.MaxValue) - meter.CurrentValue;
             return new TempRMMChange<T, M>(meter, new ModInstance<T, M>(perTick, tickRate), waitingTime, lerpTime, applyPriority, removePriority, owningTimeline);
         }
+        /// <inheritdoc/>
         protected override TimedTempChange<T, M> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             return new TempRMMChange<T, M>(context.GetOrClone(MeterAppliedTo), Modifier, WaitingTime, ApplyTime, ApplyPriority, RemovePriority, owningTimeline);
         }
+        /// <summary>
+        /// Adds the information about the modifier key to the clone, so that when it applies it removes the same modifier from the cloned meter.
+        /// </summary>
+        /// <param name="clone">Newly created clone</param>
+        /// <param name="context">Mapping from old world to clone</param>
+        /// <exception cref="UnrecoverableCloneException">Thrown when the clone is not this type</exception>
         protected override void CopyPropertiesForClone(TimedTempChange<T, M> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);

@@ -37,12 +37,14 @@ namespace Combatants
             OwningTimeline = owningTimeline;
             OwningTimeline.Advance += OnAdvance;
         }
+        ///<inheritdoc/>
         public Timeline<T> OwningTimeline { get; }
         /// <summary>
         /// The health the damage is dealt to.
         /// </summary>
         public HealthMeter<T> MeterAppliedTo { get; }
         AbstractMeter<T, int> IMeterChangeEvent<T, int>.MeterAppliedTo => MeterAppliedTo;
+        ///<inheritdoc/>
         public Okazo<T> AsOkazo => this;
         /// <summary>
         /// The damage as it is before Defense.
@@ -60,6 +62,7 @@ namespace Combatants
         /// The time until the damage is dealt.
         /// </summary>
         public T TimeToEvent { get; set; }
+        ///<inheritdoc/>
         public PriorityRank? Priority { get; set; }
         /// <summary>
         /// Always a time, since the damage is at a known time. It can't be set here. Set the time with TimeToEvent.
@@ -69,13 +72,19 @@ namespace Combatants
         /// Always true, since it is about a specific time in the future.
         /// </summary>
         public override bool CouldOccur { get => true; set { throw new InvalidOperationException("An InstantDamageEvent always can occur."); } }
+        ///<inheritdoc/>
         public override bool HaltsInstantAction { get; set; } = false;
         /// <summary>
         /// Guarantee that there's at least one difference between two events
         /// UNLESS YOU'RE A UNIT TEST, NEVER SET THIS
         /// </summary>
         public override int UUID { get; set; } = Guid.NewGuid().GetHashCode();
-
+        /// <summary>
+        /// Reduces the time remaining
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="timeElapsed"></param>
+        /// <exception cref="InvalidOperationException"></exception>
         public override void OnAdvance(object? sender, T timeElapsed)
         {
             if (sender != OwningTimeline)
@@ -147,6 +156,10 @@ namespace Combatants
             }
         }
         #endregion
+        /// <summary>
+        /// Includes what the size of the change would be and what the damage was
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"{GetType().Name} (UUID: {UUID}) of {Magnitude} before Defense on {MeterAppliedTo}, " + (IsFinished ? $"finished having taken {AppliedDamage}" : $"in {TimeToEvent}");

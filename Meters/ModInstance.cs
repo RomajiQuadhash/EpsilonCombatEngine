@@ -46,6 +46,10 @@ namespace Meters
         /// The amount of change per Delta. Used to compute which source is the strongest and should set the tick rate of the RateManagedMeter.
         /// </summary>
         public Rational<long> Magnitude { get; }
+        /// <summary>
+        /// Gets a string representation of the modifier instance for debugging purposes.
+        /// </summary>
+        /// <returns>Tick rate, per-tick value, and magnitude information</returns>
         public override string ToString()
         {
             return $"ModInstance<{typeof(T).Name},{typeof(M).Name}>: PerTick={PerTick}, TickRate={TickRate}, overall magnitude={Magnitude}";

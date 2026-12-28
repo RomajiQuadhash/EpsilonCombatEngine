@@ -7,6 +7,10 @@ using System.Threading.Tasks;
 
 namespace Timeline.OkazoOptionalProperties
 {
+    /// <summary>
+    /// Notes that these Okazo&lt;T&gt; objects have a tiebreaker method that can be used to compare them when all other comparisons are inconclusive.
+    /// </summary>
+    /// <typeparam name="T">The numeric type used for the timeline</typeparam>
     public interface IOkTiebreaker<T> where T : INumber<T>
     {
         /// <summary>

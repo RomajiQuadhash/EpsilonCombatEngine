@@ -35,6 +35,7 @@ namespace Combat
     /// <param name="EstimatedTime">The longest the wait can be: the turn comes after this much time if the meter hasn't arrived. 0 or more</param>
     public sealed record AwaitArrivalAction<T>(int CombatantUUID, MeterTypes Meter, Rational<long> Target, ThresholdDirection Direction, Rational<long> Rate, T EstimatedTime) : Action<T>(CombatantUUID) where T : INumber<T>
     {
+        ///<inheritdoc/>
         protected override string? ReasonNotAllowed(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             if (combat is not BaseCombat<T>)
@@ -74,6 +75,7 @@ namespace Combat
             }
             return null;
         }
+        ///<inheritdoc/>
         protected override void CommitValidatedAction(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             BaseCombat<T> baseCombat = (BaseCombat<T>)combat;

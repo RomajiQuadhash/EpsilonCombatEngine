@@ -35,12 +35,14 @@ namespace Combatants
             OwningTimeline = owningTimeline;
             OwningTimeline.Advance += OnAdvance;
         }
+        ///<inheritdoc/>
         public Timeline<T> OwningTimeline { get; }
         /// <summary>
         /// The HealthMeter that is healed.
         /// </summary>
         public HealthMeter<T> MeterAppliedTo { get; }
         AbstractMeter<T, int> IMeterChangeEvent<T, int>.MeterAppliedTo => MeterAppliedTo;
+        ///<inheritdoc/>
         public Okazo<T> AsOkazo => this;
         /// <summary>
         /// How much this tries to heal.
@@ -58,16 +60,29 @@ namespace Combatants
         /// The time until the healing.
         /// </summary>
         public T TimeToEvent { get; set; }
+        ///<inheritdoc/>
         public PriorityRank? Priority { get; set; }
+        /// <summary>
+        /// TimeToEvent as a TimeOrNever
+        /// </summary>
         public override TimeOrNever<T> TimeRemaining { get => new(TimeToEvent); set { throw new InvalidOperationException("Set the time with TimeToEvent"); } }
+        /// <summary>
+        /// Always True
+        /// </summary>
         public override bool CouldOccur { get => true; set { throw new InvalidOperationException("An InstantHealEvent always can occur."); } }
+        ///<inheritdoc/>
         public override bool HaltsInstantAction { get; set; } = false;
         /// <summary>
         /// Guarantee that there's at least one difference between two events
         /// UNLESS YOU'RE A UNIT TEST, NEVER SET THIS
         /// </summary>
         public override int UUID { get; set; } = Guid.NewGuid().GetHashCode();
-
+        /// <summary>
+        /// Reduces the amount of time remaining
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="timeElapsed"></param>
+        /// <exception cref="InvalidOperationException"></exception>
         public override void OnAdvance(object? sender, T timeElapsed)
         {
             if (sender != OwningTimeline)
@@ -137,6 +152,10 @@ namespace Combatants
             }
         }
         #endregion
+        /// <summary>
+        /// Includes the UUID, meter amount and if it's applied yet
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"{GetType().Name} (UUID: {UUID}) of {Amount} on {MeterAppliedTo}, " + (IsFinished ? $"finished having healed {AppliedHealing}" : $"in {TimeToEvent}");

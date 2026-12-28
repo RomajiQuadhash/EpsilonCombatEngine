@@ -49,11 +49,23 @@ namespace Combatants
             }
             return 0;
         }
+        /// <summary>
+        /// Makes the guard state card (though will re-link with the new health meter)
+        /// </summary>
+        /// <param name="timeToEvent"></param>
+        /// <param name="owningTimeline"></param>
+        /// <returns></returns>
         protected override BaseCard<T> CreateEmptyForClone(T timeToEvent, Timeline<T> owningTimeline)
         {
             //There is no clone context here, so this starts with the original's health meter and CopyPropertiesForClone swaps it for the clone's
             return new GuardStateCard<T>(Health, Face, Sequence, owningTimeline) { TimeToEvent = timeToEvent };
         }
+        /// <summary>
+        /// Moves the other properties over and changes the health meter to the clone.
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         protected override void CopyPropertiesForClone(BaseCard<T> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);

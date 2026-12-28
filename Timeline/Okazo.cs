@@ -90,9 +90,16 @@ namespace Timeline
         /// </summary>
         public bool Equals(Okazo<T>? other) =>
             other is not null && other.GetType() == GetType() && other.UUID == UUID;
-
+        /// <summary>
+        /// Determines whether the specified object is equal to the current Okazo&lt;T&gt; instance.
+        /// </summary>
+        /// <param name="obj">The object to compare with the current Okazo&lt;T&gt; instance.</param>
+        /// <returns>true if the specified object is equal to the current Okazo&lt;T&gt; instance; otherwise, false.</returns>
         public override bool Equals(object? obj) => Equals(obj as Okazo<T>);
-
+        /// <summary>
+        /// Hash code generation for Okazo&lt;T&gt; based on its type and UUID. This ensures that two Okazo&lt;T&gt; instances with the same type and UUID will have the same hash code, which is important for collections that rely on hashing, such as dictionaries or hash sets.
+        /// </summary>
+        /// <returns></returns>
         public override int GetHashCode() => HashCode.Combine(GetType(), UUID);
 
         /// <summary>

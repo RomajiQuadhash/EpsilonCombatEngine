@@ -47,11 +47,23 @@ namespace Combatants
                 _ => player ? PriorityRank.PlayerRes : PriorityRank.EnemyRes,
             };
         }
+        /// <summary>
+        /// Makes the Combatant state card
+        /// </summary>
+        /// <param name="timeToEvent"></param>
+        /// <param name="owningTimeline"></param>
+        /// <returns></returns>
         protected override BaseCard<T> CreateEmptyForClone(T timeToEvent, Timeline<T> owningTimeline)
         {
             //There is no clone context here, so this starts with the original's combatant and CopyPropertiesForClone swaps it for the clone's
             return new CombatantStateCard<T>(Combatant, Face, owningTimeline) { TimeToEvent = timeToEvent };
         }
+        /// <summary>
+        /// Brings over the combatant
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         protected override void CopyPropertiesForClone(BaseCard<T> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);
@@ -62,6 +74,10 @@ namespace Combatants
             }
             throw new UnrecoverableCloneException("Somehow, we cloned a CombatantStateCard and got a different type back. This should never happen.");
         }
+        /// <summary>
+        /// Adds what combatant and what change it is to the Card.
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"{Change} for {Combatant}. " + base.ToString();

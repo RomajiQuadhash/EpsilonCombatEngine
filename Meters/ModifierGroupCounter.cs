@@ -23,6 +23,7 @@ namespace Meters
             GroupsMade = checked(GroupsMade + 1);
             return GroupsMade;
         }
+        /// <inheritdoc/>
         public object Clone(CloneContext context)
         {
             if (context.TryGet(this, out ModifierGroupCounter existingClone))
@@ -34,6 +35,10 @@ namespace Meters
             clone.GroupsMade = GroupsMade;
             return clone;
         }
+        /// <summary>
+        /// Gets a string representation of the modifier group counter for debugging purposes.
+        /// </summary>
+        /// <returns>Name and number of groups</returns>
         public override string ToString()
         {
             return $"{nameof(ModifierGroupCounter)} that has numbered {GroupsMade} groups";

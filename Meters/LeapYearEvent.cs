@@ -59,6 +59,10 @@ namespace Meters
         /// On a floating point timeline times aren't rounded down, so this does nothing there.
         /// </remarks>
         public bool HoldUntilTimeMoves { get; set; }
+        /// <summary>
+        /// How much time is left until the leap year event is due
+        /// </summary>
+        /// <returns>The time remaining for event sorting</returns>
         protected override TimeOrNever<T> ComputeTimeRemaining()
         {
             TimeOrNever<T> time = base.ComputeTimeRemaining();
@@ -95,10 +99,21 @@ namespace Meters
                 _instantFlag = true;
             }
         }
+        /// <summary>
+        /// Makes a clone of this event, with the same state and the same meter and timeline. The clone is not on the timeline yet.
+        /// </summary>
+        /// <param name="owningTimeline">The timeline of the clone</param>
+        /// <param name="context">The clone context</param>
+        /// <returns>The cloned event as a ReachThresholdEvent</returns>
         protected override ReachThresholdEvent<T, Rational<long>> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             return new LeapYearEvent<T, M>(context.GetOrClone(OwningMeter), ThresholdPoint, Priority, owningTimeline, _instantFlag, _allowNegative);
         }
+        /// <summary>
+        /// Copies relevant properties to the specified clone, including HoldUntilTimeMoves if applicable.
+        /// </summary>
+        /// <param name="clone">The ReachThresholdEvent instance to receive copied properties.</param>
+        /// <param name="context">The context for the cloning operation.</param>
         protected override void CopyPropertiesForClone(ReachThresholdEvent<T, Rational<long>> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);

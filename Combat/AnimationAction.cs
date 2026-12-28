@@ -21,10 +21,12 @@ namespace Combat
     /// <param name="Duration">How long it takes. 0 or more</param>
     public sealed record AnimationAction<T>(int CombatantUUID, int TargetSlot, string Name, T Duration) : EffectAction<T>(CombatantUUID, TargetSlot) where T : INumber<T>
     {
+        ///<inheritdoc/>
         protected override string? ReasonNotAllowed(AbstractCombat<T> combat, Combatant<T> combatant)
         {
             return T.IsNegative(Duration) ? "a length of time can't be negative" : base.ReasonNotAllowed(combat, combatant);
         }
+        /// <inheritdoc/>
         protected override void Apply(BaseCombat<T> combat, Combatant<T> user, Combatant<T> target)
         {
             combat.StartEvent(new Card<T, AnimationCue>(T.Zero, combat.Timeline, PriorityRank.AnimPhaseStart) { Face = new AnimationCue(Name, user.UUID, target.UUID, false) });

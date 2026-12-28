@@ -20,6 +20,9 @@ namespace Meters
     public abstract class AbstractTempChange<T, M>:Okazo<T>,IOkPriority,IMeterChangeEvent<T, M>,ITwoPhaseEvent where T : INumber<T> where M : INumber<M>
     {
         //Owners.
+        /// <summary>
+        /// What timeline this event is on.
+        /// </summary>
         public abstract Timeline<T> OwningTimeline { get; }
         /// <summary>
         /// The singular meter the change should apply to. 
@@ -37,8 +40,11 @@ namespace Meters
         /// If this event is going to apply a new change, or is it going to end the change it made?
         /// </summary>
         public ApplyOrRemove LifeCyclePhase { get; set; }
-
+        /// <summary>
+        /// Has this event finished applying and removing its change? If so, it should be removed from the timeline.
+        /// </summary>
         public virtual bool IsFinished { get; protected set; }=false;
+        ///<inheritdoc/>
         public Okazo<T> AsOkazo => this;
         /// <summary>
         /// Checks if the priority is a recommended priority for a temporary change.
@@ -111,7 +117,13 @@ namespace Meters
     /// </summary>
     public enum ApplyOrRemove
     {
+        /// <summary>
+        /// This event when it is triggered will apply its change to the meter, and then turn to Remove and add itself to PossibleEvents.
+        /// </summary>
         Apply,
+        /// <summary>
+        /// This event when it is triggered will remove its change from the meter, and then be permanently removed from the timeline.
+        /// </summary>
         Remove
     }
 }

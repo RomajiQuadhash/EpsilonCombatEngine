@@ -10,7 +10,19 @@ namespace Combatants;
 /// </summary>
 public class TurnClashException : Exception
 {
+    /// <summary>
+    /// Included for completeness
+    /// </summary>
     public TurnClashException() { }
+    /// <summary>
+    /// Use to tell why the turn clash occurred
+    /// </summary>
+    /// <param name="message"></param>
     public TurnClashException(string message) : base(message) { }
+    /// <summary>
+    /// Use if there's an exception that caused this exception
+    /// </summary>
+    /// <param name="message"></param>
+    /// <param name="inner"></param>
     public TurnClashException(string message, Exception inner) : base(message, inner) { }
 }

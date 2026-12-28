@@ -78,6 +78,12 @@ namespace Combatants
             }
             return new BleedEvent<T>(Target, Owner, Damage, waitingTime, TimeLeftWhenEnded, ApplyPriority, RemovePriority);
         }
+        /// <summary>
+        /// Makes a bleed event for the new timeline
+        /// </summary>
+        /// <param name="owningTimeline">The new timeline</param>
+        /// <param name="context">Existing clone information</param>
+        /// <returns>The clone, typed as a TimedTempChange</returns>
         protected override TimedTempChange<T, int> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             //The combatants are not cloned here. They are swapped in by CopyPropertiesForClone, once this clone is registered.
@@ -86,6 +92,12 @@ namespace Combatants
             //Rewiring is what makes the cloned target listen to it.
             return new BleedEvent<T>(Target, Owner, context.GetOrClone(MeterAppliedTo), owningTimeline, Damage, WaitingTime, ApplyTime, ApplyPriority, RemovePriority);
         }
+        /// <summary>
+        /// Brings over the owner and target along with the base properties
+        /// </summary>
+        /// <param name="clone">The newly cloned bleed event</param>
+        /// <param name="context">Where the combatants are.</param>
+        /// <exception cref="UnrecoverableCloneException">If we don't have a BleedEvent</exception>
         protected override void CopyPropertiesForClone(TimedTempChange<T, int> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);
@@ -97,6 +109,10 @@ namespace Combatants
             }
             throw new UnrecoverableCloneException("Somehow, we cloned a BleedEvent and got a different type back. This should never happen.");
         }
+        /// <summary>
+        /// Adds the bleed target to the base class info
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"Bleed on {Target}. " + base.ToString();

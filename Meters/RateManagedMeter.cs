@@ -1208,6 +1208,12 @@ namespace Meters
             _rateChangedWhilePaused = original._rateChangedWhilePaused;
         }
         #endregion
+        /// <summary>
+        /// Returns a string that describes the current state, including modifier count, rate, spillover, pause status,
+        /// leap year state, blending, leaching, pending rate changes, accumulated values, and upcoming leap year
+        /// transitions.
+        /// </summary>
+        /// <returns>A string representation of the object's current state and properties.</returns>
         public override string ToString()
         {
             return base.ToString() + $", {Modifiers.Count} modifiers asking for {TrueRate} per time unit, spillover {CurrentSpilloverFraction}"

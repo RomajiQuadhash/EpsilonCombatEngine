@@ -17,20 +17,30 @@ namespace Meters
     /// <typeparam name="M">The numeric type used for this meter's value.</typeparam>
     public class InstantChangeMeter<T, M> : AbstractMeter<T,M> where T : INumber<T> where M : INumber<M>
     {
-
+        /// <summary>
+        /// What the meter currently is.
+        /// </summary>
         protected M _currentValue;
         private M _minValue;
         private M _maxValue;
         private M _instantChange;
+        /// <inheritdoc/>
         public override Timeline<T> OwningTimeline { get; }
+        /// <inheritdoc/>
         public override M CurrentValue => _currentValue;
         /// <summary>
         /// Always 0 since no continuous change will ever apply
         /// </summary>
         public override M Derivative => M.Zero;
+        /// <summary>
+        /// Always 1 since no continuous change will ever apply
+        /// </summary>
         public override T DerivativeDenominator => T.One;
+        /// <inheritdoc/>
         public override M InstantChange => _instantChange;
+        /// <inheritdoc/>
         public override M MinValue => _minValue;
+        /// <inheritdoc/>
         public override M MaxValue => _maxValue;
         /// <summary>
         /// Creates an InstantChangeMeter with InstantChange at 0 and the rest as set
@@ -107,6 +117,7 @@ namespace Meters
             }
             return new(!DidInstantlyCross(threshold,false));
         }
+        /// <inheritdoc/>
         public override object Clone(CloneContext context)
         {
             if (context.TryGet(this,out var existingClone))
@@ -125,6 +136,10 @@ namespace Meters
             clone.UUID = UUID;
             return clone;
         }
+        /// <summary>
+        /// The value and range of the meter, for debugging purposes
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"{GetType()} with range [{MinValue},{MaxValue}] and current value {CurrentValue}";

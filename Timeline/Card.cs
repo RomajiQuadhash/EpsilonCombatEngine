@@ -27,7 +27,11 @@ namespace Timeline
         /// Data store to contain arbitrary information, that can be used for tiebreaking if it supports comparison.
         /// </summary>
         public F? Face { get; set; }
-
+        /// <summary>
+        /// Creates a new card with the specified time to event, owning timeline and no Priority.
+        /// </summary>
+        /// <param name="timeToEvent">How far in the future this card is</param>
+        /// <param name="owningTimeline">What timeline this Card should be owned by</param>
         public Card(T timeToEvent, Timeline<T> owningTimeline) : this(timeToEvent, owningTimeline, null) { }
 
         #region Overrides
@@ -35,7 +39,10 @@ namespace Timeline
         // Equals is inherited from BaseCard<T> and compares only type + UUID (identity).
         // For a "same kind of effect" / content comparison, compare the relevant properties
         // at the call site (or add a dedicated method), not via Equals.
-
+        /// <summary>
+        /// A basic string representation of the card, including the face and priority
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             string faceData = $"face of type {nameof(F)}";

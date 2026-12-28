@@ -10,18 +10,27 @@ using System.Threading.Tasks;
 namespace Meters
 {
     /// <summary>
-    /// Gets what the maximum of a stat is across all the 
+    /// Gets what the maximum of a stat is across all the meters that are being aggregated.
     /// </summary>
     /// <typeparam name="T">The numeric type used for the timeline</typeparam>
     /// <typeparam name="M">The type of the stat modification meter to use</typeparam>
     public class MaxStatAggregator<T,M> : ICombatCloneable where T : INumber<T> where M : StatModificationMeter<T>
     {
+        /// <summary>
+        /// The meters that are being aggregated.
+        /// </summary>
         public ISet<M> Meters { get; }
-
+        /// <summary>
+        /// An aggregator with no meters
+        /// </summary>
         public MaxStatAggregator()
         {
             Meters = new HashSet<M>();
         }
+        /// <summary>
+        /// What is the maximum of the stat across all the meters being aggregated?
+        /// </summary>
+        /// <returns></returns>
         public Rational<long> GetMaximum()
         {
             Rational<long> ret = 0;
@@ -35,7 +44,7 @@ namespace Meters
             }
             return ret;
         }
-
+        /// <inheritdoc/>
         public object Clone(CloneContext context)
         {
             if (context.TryGet(this,out var existingClone))

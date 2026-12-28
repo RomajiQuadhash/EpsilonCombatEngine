@@ -49,14 +49,30 @@ namespace Meters
                 //If we are seeing it in the future, then the tick is what we assume will change it, since InstantChange can't be predicted
                 return new(M.Zero,futureValue,OwningMeter.Derivative,OwningMeter.Range,ThresholdPoint,OwningMeter.DerivativeDenominator,true);
             } }
+        /// <summary>
+        /// Creates a DiscreteReachThresholdEvent for a LinearDiscreteMeter. Will trigger when the meter reaches the threshold point, and will have a priority if specified.
+        /// </summary>
+        /// <param name="owningMeter">The LDM that owns this event</param>
+        /// <param name="thresholdPoint">The point at which to trigger the event</param>
+        /// <param name="priority">The priority of the event</param>
+        /// <param name="owningTimeline">The timeline that owns this event</param>
         public DiscreteReachThresholdEvent(LinearDiscreteMeter<T, M> owningMeter, M thresholdPoint, PriorityRank? priority,Timeline<T> owningTimeline)
             : base(owningMeter, thresholdPoint, priority, owningTimeline)
         {
         }
+        /// <summary>
+        /// Constructor for cloning, allowing setting otherwise hidden properties. This is protected since it is only for cloning and not for public use.
+        /// </summary>
         protected DiscreteReachThresholdEvent(LinearDiscreteMeter<T, M> owningMeter, M thresholdPoint, PriorityRank? priority, Timeline<T> owningTimeline, bool instantFlag, bool allowNegative)
             : base(owningMeter, thresholdPoint, priority, owningTimeline, instantFlag, allowNegative)
         {
         }
+        /// <summary>
+        /// Makes a new DiscreteReachThresholdEvent for the same meter, threshold point, and priority, but on a different timeline. Used for cloning.
+        /// </summary>
+        /// <param name="owningTimeline">The timeline that will own the cloned event</param>
+        /// <param name="context">The context for cloning</param>
+        /// <returns>A new instance of DiscreteReachThresholdEvent, boxed as a ReachThresholdEvent </returns>
         protected override ReachThresholdEvent<T, M> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             return new DiscreteReachThresholdEvent<T, M>(context.GetOrClone(OwningMeter), ThresholdPoint, Priority, owningTimeline, _instantFlag, _allowNegative);

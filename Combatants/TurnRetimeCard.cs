@@ -37,11 +37,23 @@ namespace Combatants
             Combatant = combatant;
             Face = baseDelay;
         }
+        /// <summary>
+        /// Makes the card that retimes it
+        /// </summary>
+        /// <param name="timeToEvent"></param>
+        /// <param name="owningTimeline"></param>
+        /// <returns></returns>
         protected override BaseCard<T> CreateEmptyForClone(T timeToEvent, Timeline<T> owningTimeline)
         {
             //There is no clone context here, so this starts with the original's combatant and CopyPropertiesForClone swaps it for the clone's
             return new TurnRetimeCard<T>(Combatant, BaseDelay, timeToEvent, Priority, owningTimeline);
         }
+        /// <summary>
+        /// Adds the combatant this is for
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         protected override void CopyPropertiesForClone(BaseCard<T> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);
@@ -52,6 +64,10 @@ namespace Combatants
             }
             throw new UnrecoverableCloneException("Somehow, we cloned a TurnRetimeCard and got a different type back. This should never happen.");
         }
+        /// <summary>
+        /// Adds the combatant
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return $"Attack over for {Combatant}. " + base.ToString();

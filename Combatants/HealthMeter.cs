@@ -969,6 +969,14 @@ namespace Combatants
         }
         #endregion
         #region Cloning
+        /// <summary>
+        /// Males a new Health meter with all of the context. Also clones the Guard and Defense if not yet cloned.
+        /// </summary>
+        /// <param name="owningTimeline">The timeline that should own the clone</param>
+        /// <param name="spilloverFraction">The clone of this meter's spillover meter, for the clone to use as its own</param>
+        /// <param name="sources">The clone of this meter's group of modifiers, for the clone to use as its own</param>
+        /// <param name="context">The clone context, in case the subclass needs the clones of other objects to make itself</param>
+        /// <returns>A clone as a RateManagedMeter</returns>
         protected override RateManagedMeter<T, int> CreateEmptyForClone(Timeline<T> owningTimeline, LinearContinuousMeter<T, Rational<long>> spilloverFraction, ModifierGroup<T, int> sources, CloneContext context)
         {
             //None of these know anything about this meter, so they are safe to clone before this is registered.
@@ -976,6 +984,12 @@ namespace Combatants
             return new HealthMeter<T>(owningTimeline, CurrentValue - InstantChange, MinValue, MaxValue, spilloverFraction, sources, context.GetOrClone(_damage), context.GetOrClone(Defense), context.GetOrClone(GroupCounter),
                 Guard is null ? null : context.GetOrClone(Guard), GuardStrength is null ? null : context.GetOrClone(GuardStrength));
         }
+        /// <summary>
+        /// Everything else about the health meter beyond any RMM
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         protected override void CopyPropertiesForClone(RateManagedMeter<T, int> clone, CloneContext context)
         {
             if (clone is not HealthMeter<T> healthClone)
@@ -1007,6 +1021,10 @@ namespace Combatants
             base.CopyPropertiesForClone(clone, context);
         }
         #endregion
+        /// <summary>
+        /// State of the health meter
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             return base.ToString() + $", {_damage} before a Defense of {EffectiveDefense}"

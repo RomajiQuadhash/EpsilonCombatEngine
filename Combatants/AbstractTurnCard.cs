@@ -32,6 +32,9 @@ namespace Combatants
                 base.Priority = value;
             }
         }
+        /// <summary>
+        /// Always true since you can't take a turn during instant action.
+        /// </summary>
         public override bool HaltsInstantAction { get => true; 
             set
             {
@@ -42,6 +45,10 @@ namespace Combatants
                 }
             }
         }
+        /// <summary>
+        /// Basic representation of the turn card
+        /// </summary>
+        /// <returns>The base class version but with "Turn!" at the start</returns>
         public override string ToString()
         {
             return "Turn!"+base.ToString();

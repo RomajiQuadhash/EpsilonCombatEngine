@@ -89,7 +89,9 @@ namespace Combatants
         /// True between Suppress and Unsuppress. The damage phase carries on counting down as usual, but its damage is kept off the health meter.
         /// </summary>
         public bool IsSuppressed { get; private set; }
-
+        /// <summary>
+        /// Adds the damage phase unless it is being suppressed 
+        /// </summary>
         protected override void ApplyChange()
         {
             if (HasEndedEarly)
@@ -105,6 +107,7 @@ namespace Combatants
             }
             Key = MeterAppliedTo.AddDamage(Damage);
         }
+        ///<inheritdoc/>
         protected override void RemoveChange()
         {
             if (Key is ModifierKey key)
@@ -194,10 +197,17 @@ namespace Combatants
             }
             return new DamagePhaseEvent<T>(MeterAppliedTo, Damage, waitingTime, TimeLeftWhenEnded, ApplyPriority, RemovePriority, OwningTimeline);
         }
+        ///<inheritdoc/>
         protected override TimedTempChange<T, int> CreateEmptyForClone(Timeline<T> owningTimeline, CloneContext context)
         {
             return new DamagePhaseEvent<T>(context.GetOrClone(MeterAppliedTo), Damage, WaitingTime, ApplyTime, ApplyPriority, RemovePriority, owningTimeline);
         }
+        /// <summary>
+        /// Adds the key, if it's ending, suppression, and other specific properties
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         protected override void CopyPropertiesForClone(TimedTempChange<T, int> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);

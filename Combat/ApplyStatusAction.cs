@@ -21,6 +21,7 @@ namespace Combat
     public sealed record ApplyStatusAction<T>(int CombatantUUID, int TargetSlot, StatusEffects Status, T Duration, bool EndsWhenUserDown = false)
         : EffectAction<T>(CombatantUUID, TargetSlot) where T : INumber<T>
     {
+        /// <inheritdoc/>
         protected override void Apply(BaseCombat<T> combat, Combatant<T> user, Combatant<T> target)
         {
             StatusCard<T> card = new(target, Status, user, T.Zero, Duration, PriorityRank.StatusEffectStart, PriorityRank.StatusEffectEnd, combat.Timeline);

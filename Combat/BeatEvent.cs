@@ -219,11 +219,23 @@ namespace Combat
         }
         #endregion
         #region Cloning
+        /// <summary>
+        /// Makes the beat event, with some parts needing to be replaced
+        /// </summary>
+        /// <param name="timeToEvent"></param>
+        /// <param name="owningTimeline"></param>
+        /// <returns></returns>
         protected override BaseCard<T> CreateEmptyForClone(T timeToEvent, Timeline<T> owningTimeline)
         {
             //There is no clone context here, so this starts with the original's combat and attacker. CopyPropertiesForClone swaps them for the clones.
             return new BeatEvent<T>(Combat, Attacker, Actions, Order, Face!, timeToEvent, owningTimeline);
         }
+        /// <summary>
+        /// Fix properties that are still the original in the clone
+        /// </summary>
+        /// <param name="clone"></param>
+        /// <param name="context"></param>
+        /// <exception cref="UnrecoverableCloneException"></exception>
         protected override void CopyPropertiesForClone(BaseCard<T> clone, CloneContext context)
         {
             base.CopyPropertiesForClone(clone, context);

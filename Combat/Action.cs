@@ -71,6 +71,13 @@ namespace Combat
             CommitValidatedAction(combat, combatant);
             return true;
         }
+        /// <summary>
+        /// Finds what the combatant should be. (might not need to be protected)
+        /// </summary>
+        /// <param name="combat"></param>
+        /// <param name="UUID"></param>
+        /// <returns></returns>
+        /// <exception cref="InvalidActionException"></exception>
         protected Combatant<T> TryGetCombatantByUUID(AbstractCombat<T> combat,int UUID)
         {
             if (!combat.ConvertToCombatant.TryGetValue(UUID, out var combatant))

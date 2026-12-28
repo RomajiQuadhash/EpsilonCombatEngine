@@ -9,6 +9,10 @@ using System.Threading.Tasks;
 
 namespace Timeline
 {
+    /// <summary>
+    /// Represents a timeline for managing events in a combat scenario.
+    /// </summary>
+    /// <typeparam name="T">The numeric type used for the timeline</typeparam>
     public class Timeline<T> : ICombatCloneable where T : INumber<T>
     {
         /// <summary>
@@ -51,6 +55,9 @@ namespace Timeline
         /// You should always check this before deleting the timeline!
         /// </summary>
         public TerminationType TerminationReason { get; private set; }
+        /// <summary>
+        /// Makes a new empty timeline, ready to have events added to it. The timeline starts in the Open phase, and must be in the Open phase for events to be added or adjusted.
+        /// </summary>
         public Timeline()
         {
             _Events = [];
@@ -430,6 +437,7 @@ namespace Timeline
         }
         #endregion
         #region Cloning
+        /// <inheritdoc/>
         public object Clone(CloneContext context)
         {
             PhaseValid([TimelinePhase.Open]); //We shouldn't be cloning a timeline that is in the middle of processing events, since the point is making decisions and that only can happen in Open phase.
@@ -463,27 +471,75 @@ namespace Timeline
     /// </summary>
     public enum TimelinePhase
     {
-        Open, // The timeline is open for events to be added and adjusted. Must be here before advancing time.
-        Purged, // Any event that is not Never among Events and PossibleEvents is in Events, and all events in PossibleEvents are Never.
-        Sorted, // All events in Events are sorted by time remaining.
-        Zeroed, // The next event to occur is at time zero, and all events that are at time zero are at the front of the list in some deterministic order.
-        PostEffect, // An event has just occurred, either from the main list or as an instant action, but we haven't checked for any consequences of this event yet. This is where we check for any events that should occur immediately as a result of this event, and if there are any, we move to the InstantAction phase to do them before moving to Cleaning.
-        InstantAction, // Only reached if a Possible Event becomes 0 or negative during the PostEffect phase. Time is rewound so the earliest of these events is at time zero, and all events that are at time zero are at the front of the list in some deterministic order. Returns to PostEffect after this.
-        Cleaning, // After PostEffect and any InstantAction phases are complete, get the timeline ready for display. Sort out Events and PossibleEvents, and remove any events that are Never and can't occur. Goes to Display
-        Display, // After Cleaning, the timeline is ready for display. A visual representation of the timeline should be generated at this point, and any events that are at time zero should be highlighted as occurring now. Set back to Open after this.
-        Terminated = 255 // The battle is over, so the timeline is terminated. No events should be added or processed at this point, and the timeline should be displayed in its final state.
+        /// <summary>
+        /// The timeline is open for events to be added and adjusted. Must be here before advancing time.
+        /// </summary>
+        Open,
+        /// <summary>
+        /// Any event that is not Never among Events and PossibleEvents is in Events, and all events in PossibleEvents are Never.
+        /// </summary>
+        Purged,
+        /// <summary>
+        /// All events in Events are sorted by time remaining.
+        /// </summary>
+        Sorted,
+        /// <summary>
+        /// The next event to occur is at time zero, and all events that are at time zero are at the front of the list in some deterministic order.
+        /// </summary>
+        Zeroed,
+        /// <summary>
+        /// An event has just occurred, either from the main list or as an instant action, but we haven't checked for any consequences of this event yet. This is where we check for any events that should occur immediately as a result of this event, and if there are any, we move to the InstantAction phase to do them before moving to Cleaning.
+        /// </summary>
+        PostEffect,
+        /// <summary>
+        /// Only reached if a Possible Event becomes 0 or negative during the PostEffect phase. Time is rewound so the earliest of these events is at time zero, and all events that are at time zero are at the front of the list in some deterministic order. Returns to PostEffect after this.
+        /// </summary>
+        InstantAction,
+        /// <summary>
+        /// After PostEffect and any InstantAction phases are complete, get the timeline ready for display. Sort out Events and PossibleEvents, and remove any events that are Never and can't occur. Goes to Display
+        /// </summary>
+        Cleaning,
+        /// <summary>
+        /// After Cleaning, the timeline is ready for display. A visual representation of the timeline should be generated at this point, and any events that are at time zero should be highlighted as occurring now. Set back to Open after this.
+        /// </summary>
+        Display,
+        /// <summary>
+        /// The battle is over, so the timeline is terminated. No events should be added or processed at this point, and the timeline should be displayed in its final state.
+        /// </summary>
+        Terminated = 255
     }
     /// <summary>
     /// Final results of the battle.
     /// </summary>
     public enum TerminationType
     {
+        /// <summary>
+        /// The timeline is not terminated
+        /// </summary>
         NotTerminated,
+        /// <summary>
+        /// One of the sides escaped the battle
+        /// </summary>
         Escape,
+        /// <summary>
+        /// The players won the battle
+        /// </summary>
         Victory,
-        DefeatedKO,//If all players are knocked out
-        Killed, //If at least one player is killed, the battle is over, since, they're kids, they don't have the resilience to keep fighting after that.
-        NoEvents, // If there are no events left to process, the battle is over. Very likely indicates a bug, since on a player turn, they should add at least one event to the timeline (a "give control back to player" event at minimum).
-        UnknownEnding // Debug option. Should never be used in a real battle, but can be used for testing purposes when the battle ends without any of the other conditions being met, such as if the timeline is terminated manually or if there is a bug that causes the battle to end prematurely.
+        /// <summary>
+        /// If all players are knocked out
+        /// </summary>
+        DefeatedKO,
+        /// <summary>
+        /// If at least one player is killed, the battle is over, since, they're kids, they don't have the resilience to keep fighting after that.
+        /// </summary>
+        Killed,
+        /// <summary>
+        ///  If there are no events left to process, the battle is over. Very likely indicates a bug, since on a player turn, they should add at least one event to the timeline (a "give control back to player" event at minimum).
+        /// </summary>
+        NoEvents,
+        /// <summary>
+        /// Debug option. Should never be used in a real battle, but can be used for testing purposes when the battle ends without any of the other conditions being met, such as if the timeline is terminated manually or if there is a bug that causes the battle to end prematurely.
+        /// </summary>
+        UnknownEnding
     }
 }

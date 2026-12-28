@@ -31,6 +31,17 @@ namespace Meters
         /// Almost always positive, but it can be negative if the instant change was in the opposite direction of the threshold crossing (only possible if JustTicked is true and the progressiveChange overpowered the instantChange)
         /// </summary>
         public M InstantChange { get; protected init; }
+        /// <summary>
+        /// Creates a DiscreteTransitionData for a discrete meter, which has a tick rate rather than a continuous derivative. This is used to compare events triggered by crossing a threshold.
+        /// </summary>
+        /// <param name="instantChange">What was the instant change at the time of crossing the threshold?</param>
+        /// <param name="after">The value after the change</param>
+        /// <param name="progressiveChange">The progressive change</param>
+        /// <param name="range">The range of the meter</param>
+        /// <param name="threshold">The threshold point</param>
+        /// <param name="tickRate">The tick rate</param>
+        /// <param name="justTicked">When this transition was created, did it just tick? If so, the tick might have caused the crossing</param>
+        /// <exception cref="ArgumentException">If no change occurred or the tick rate is less than 0</exception>
         public DiscreteTransitionData(M instantChange, M after, M progressiveChange, M range, M threshold, T tickRate, bool justTicked) : base(instantChange + (justTicked ? progressiveChange : M.Zero), after, progressiveChange, range, threshold)
         {
             if (tickRate <= T.Zero)
@@ -55,6 +66,13 @@ namespace Meters
                 InstantChange = M.Abs(instantChange); //Assume the instant change is in the direction of the threshold crossing otherwise.
             }
         }
+        /// <summary>
+        /// Which transition is "sooner" and should be handled first? This is used to sort events that are triggered by crossing a threshold. The order is:
+        /// Biggest instant change (scaled by range) first, then fastest tick rate, then the base class comparisons.
+        /// </summary>
+        /// <param name="other"></param>
+        /// <returns>1 if this should come before the other, -1 if it should come after, 0 for inconclusive</returns>
+        /// <exception cref="InvalidOperationException">If the other transition data is not a discrete transition data and it has a derivative</exception>
         public override int CompareTo(TransitionData<M>? other)
         {
             ArgumentNullException.ThrowIfNull(other);
