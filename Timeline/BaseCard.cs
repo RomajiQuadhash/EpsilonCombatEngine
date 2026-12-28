@@ -28,7 +28,7 @@ namespace Timeline
         /// </summary>
         public T TimeToEvent { get; set; }
         /// <summary>
-        /// Always generates a time that is not Never, since this card is about a specific time in the future. Required by Okazo<T>
+        /// Always generates a time that is not Never, since this card is about a specific time in the future. Required by Okazo&lt;T&gt;
         /// </summary>
         public override TimeOrNever<T> TimeRemaining { get => new(TimeToEvent); set { throw new InvalidOperationException("Set the time with TimeToEvent"); } }
 

@@ -38,12 +38,12 @@ namespace Timeline
         public abstract int UUID { get; set; }
 
         /// <summary>
-        /// Compares the current instance with another Okazo<T> object and returns an integer that indicates their
+        /// Compares the current instance with another Okazo&lt;T&gt; object and returns an integer that indicates their
         /// relative order based on time remaining and a tiebreaker.
         /// </summary>
         /// <remarks>The comparison first considers the TimeRemaining property. If the values are equal, then checks if the events are the same. If not, goes to the comparator.
         /// </remarks>
-        /// <param name="other">The Okazo<T> instance to compare with the current object. Cannot be null.</param>
+        /// <param name="other">The Okazo&lt;T&gt; instance to compare with the current object. Cannot be null.</param>
         /// <returns>A value less than zero if the current instance should occur before the other; zero if they are equal;
         /// or greater than zero if the current instance should occur after.</returns>
         public int CompareTo(Okazo<T>? other)

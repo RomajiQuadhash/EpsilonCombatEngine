@@ -39,7 +39,7 @@ namespace Meters
         /// <param name="initialValue">The value that the meter starts at</param>
         /// <param name="minValue">Minimum of the meter</param>
         /// <param name="maxValue">Maximum of the meter</param>
-        /// <exception cref="ArgumentException">minValue<=initialValue<=maxValue and minValue!=maxValue. If you violate this, enjoy your prize</exception>
+        /// <exception cref="ArgumentException">minValue&lt;=initialValue&lt;=maxValue and minValue!=maxValue. If you violate this, enjoy your prize</exception>
         public InstantChangeMeter(Timeline<T> timeline, M initialValue,  M minValue, M maxValue)
         {
             OwningTimeline=timeline;

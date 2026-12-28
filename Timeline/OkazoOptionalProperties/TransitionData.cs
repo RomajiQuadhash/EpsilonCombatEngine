@@ -20,7 +20,7 @@ namespace Timeline.OkazoOptionalProperties
     public class TransitionData<T>: IComparable<TransitionData<T>> where T : INumber<T> 
     {
         /// <summary>
-        /// The value before crossing the threshold. Always <=0, with 0 meaning no instant change.
+        /// The value before crossing the threshold. Always &lt;=0, with 0 meaning no instant change.
         /// If it is negative, this is the amount behind the threshold the meter was before crossing the threshold.
         /// Not scaled down by the range, so - range is going from one end of the range to the other.
         /// </summary>

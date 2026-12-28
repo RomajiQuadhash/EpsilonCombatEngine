@@ -38,10 +38,10 @@ namespace CoreMetrics
 			}
 		}
         /// <summary>
-        /// Compares the current instance to another TimeOrNever<T> object and returns an integer indicating their relative
+        /// Compares the current instance to another TimeOrNever&lt;T&gt; object and returns an integer indicating their relative
         /// order. Never values are considered greater than any time value, and two Never values make an invalid comparison.
         /// </summary>
-        /// <param name="other">The TimeOrNever<T> instance to compare with the current object. Can be null.</param>
+        /// <param name="other">The TimeOrNever&lt;T&gt; instance to compare with the current object. Can be null.</param>
         /// <returns>A negative integer if the current instance precedes the other; zero if they are equal; a positive integer if the
         /// current instance follows the other.
 		/// If both instances are Never, throws a NeverIsNotATimeException.

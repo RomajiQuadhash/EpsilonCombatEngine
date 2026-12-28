@@ -69,7 +69,7 @@ namespace Combatants
         /// HP at 0 and not bleeding or was KO'd when bleeding started?
         /// Cleared if the combatant is healed above 0 or if they die.
         /// </summary>
-        /// <remarks>Will need slightly more logic than just "HP<=0?". Be careful using HP<=0.</remarks>
+        /// <remarks>Will need slightly more logic than just "HP&lt;=0?". Be careful using HP&lt;=0.</remarks>
         public abstract bool IsKOd { get; }
         /// <summary>
         /// Is the combatant unable to act but not dead or KO'd? Check specific flags for more details

@@ -16,7 +16,7 @@ namespace Combat
         /// <summary>
         /// Asks a yes no question with a probability yes of P. (in simulations, this might be entirely deterministic)
         /// </summary>
-        /// <param name="p">Probability of Yes/true. If >=1, will always be true, <=0 always false, and NaN throws</param>
+        /// <param name="p">Probability of Yes/true. If &gt;=1, will always be true, &lt;=0 always false, and NaN throws</param>
         /// <param name="reason">Why you're calling RNG. Mostly used in a simulation to give "reasonable" guesses</param>
         /// <returns>True if yes, false if no</returns>
         bool Roll(double p,ReasonForRNG reason);

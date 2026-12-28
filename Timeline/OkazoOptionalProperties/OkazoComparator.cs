@@ -10,7 +10,7 @@ namespace Timeline.OkazoOptionalProperties
     internal static class OkazoComparator<T> where T : INumber<T>
     {
         /// <summary>
-        /// Tiebreaker comparator for Okazo<T> that tries to use optional properties to compare consistently
+        /// Tiebreaker comparator for Okazo&lt;T&gt; that tries to use optional properties to compare consistently
         /// Should make sure that x!=y and that they both are occurring at the time before calling this.
         /// </summary>
         /// <param name="x">The first event to consider</param>
@@ -97,11 +97,11 @@ namespace Timeline.OkazoOptionalProperties
             throw new ArgumentException("Two events can't be compared but are not equal.");
         }
         /// <summary>
-        /// Attempts to retrieve the generic type argument from an IOkTransition<> interface implemented by the
-        /// specified object. Should only be used on Okazo<T> objects, as they are the only ones that should implement IOkTransition<>,
-        /// but we shouldn't be here if they aren't Okazo<T> objects since this is a private method.
+        /// Attempts to retrieve the generic type argument from an IOkTransition&lt;&gt; interface implemented by the
+        /// specified object. Should only be used on Okazo&lt;T&gt; objects, as they are the only ones that should implement IOkTransition&lt;&gt;,
+        /// but we shouldn't be here if they aren't Okazo&lt;T&gt; objects since this is a private method.
         /// </summary>
-        /// <param name="obj">The object to inspect for an IOkTransition<> implementation.</param>
+        /// <param name="obj">The object to inspect for an IOkTransition&lt;&gt; implementation.</param>
         /// <param name="transitionType">When this method returns, contains the transition type if found; otherwise, null.</param>
         /// <returns>true if the transition type was successfully retrieved; otherwise, false.</returns>
         private static bool TryGetTransitionType(object obj, out Type? transitionType)
