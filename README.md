@@ -102,7 +102,7 @@ The file can have `//` comments and trailing commas. An exact number can be a wh
 
 ## Using it in a game
 
-A game talks to `Combat`, not to TestMachine.
+A game talks to `Combat` and possibly `ScenarioLoading`, not to `TestMachine`.
 
 - Build a `Combat<T>`, add combatants (from a `CombatConfig` or in code), and drive it with `Run`, or with `Step` and `SubmitTurn` if your loop can't wait inside a call.
 - Listen to the combat's events to show what happened. Ask it for a forecast to show what a choice would do.
