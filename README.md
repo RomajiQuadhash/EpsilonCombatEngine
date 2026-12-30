@@ -1,5 +1,5 @@
 # EpsilonCombatEngine
-Please do not use this in a Commercial product without my involvement. Do not erase my credit (Romaji Quadhash on Github) if you adapt this or use it in a free project.
+Please see LICENSE.md for licensing information. At the bottom are trademark notices.
 
 ## What it is
 
@@ -115,8 +115,31 @@ A game talks to `Combat`, not to TestMachine.
 | `Combat/Combat.md` | Every rule Combat follows, with the reason for it. |
 | `Combatants/Combatants.md` | The same for Combatants: Guard, knock out, bleeding, death, status effects. |
 | `Meters/RateManagedMeter.md` | Why the most complicated meter is the way it is. Read it before changing that meter. |
-| `CLAUDE.md` | How Claude should work in this repository when building scenarios. |
+| `CLAUDE.md` | How Claude/Other coding agents should work in this repository when building scenarios. |
 
 ## State of things
 
-The engine is in development and its interfaces still change. `TestMachine` and its sample fight are for trying the engine as a whole, and are where most of the current work is.
+The engine is in development and its interfaces still change. `TestMachine` and its sample fights are for trying the engine as a whole, and are where most of the current work is.
+
+# Trademarks
+
+"Epsilon", "Epsilon Combat Engine", and any related names or marks, are trademarks of Romaji Milton Amulo (GitHub username: RomajiQuadhash). This license grants no rights to use these marks.
+
+**Permitted (descriptive/attribution use):**
+You may use the name "Epsilon Combat Engine" in a factual, descriptive
+way to credit the engine you are using — for example, in your game's
+credits, documentation, or store description ("Built on Epsilon Combat
+Engine"). This is the required attribution notice and does not require
+separate permission.
+
+**Not permitted:**
+You may not use "Epsilon", "Epsilon Combat Engine", or any related names or marks:
+- as part of your game's title, product name, or logo;
+- in a way that suggests your project is an official Epsilon game,
+  sequel, spinoff, or is endorsed by or affiliated with Romaji Milton Amulo;
+- in your marketing in a way that is likely to cause confusion about
+  the source of your product.
+
+**Other uses:**
+Any use not expressly permitted above requires prior written permission.
+Trademark rights are reserved.
